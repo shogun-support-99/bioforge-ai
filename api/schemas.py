@@ -1,0 +1,83 @@
+"""Pydantic v2 contracts for the BioForge AI UI v2 API."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+DEFAULT_SEED_SMILES = "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1"
+
+
+class HealthResponse(BaseModel):
+    status: str
+    cpu_pct: float
+    ram_used_gb: float
+    ram_total_gb: float
+    disk_free_gb: float
+    disk_total_gb: float
+    cache: dict[str, Any]
+    providers: list[dict[str, Any]]
+    free_models: int
+    policy: str
+    timestamp: str
+
+
+class HitToLeadRunRequest(BaseModel):
+    target: str = Field(default="EGFR", min_length=1, max_length=40)
+    seed_smiles: str = Field(default=DEFAULT_SEED_SMILES, min_length=4, max_length=400)
+    analog_count: int = Field(default=15, ge=5, le=15)
+    dock: bool = True
+
+    @field_validator("seed_smiles")
+    @classmethod
+    def strip_smiles(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("seed_smiles must not be empty")
+        return value
+
+
+class CritiqueRequest(BaseModel):
+    target: str = "EGFR"
+    seed_smiles: str = DEFAULT_SEED_SMILES
+    chembl: dict[str, Any] = Field(default_factory=dict)
+    candidates: list[dict[str, Any]] = Field(min_length=1, max_length=30)
+    dock: dict[str, Any] | None = None
+    dock_name: str | None = None
+
+
+class DiseaseTriageRequest(BaseModel):
+    model_key: Literal["cardiovascular", "diabetes"] = "cardiovascular"
+    features: dict[str, float] = Field(
+        default_factory=lambda: {
+            "age": 72,
+            "systolic_bp": 168,
+            "cholesterol": 285,
+            "glucose": 182,
+            "bmi": 36.5,
+            "max_hr": 92,
+        }
+    )
+    include_pubmed: bool = True
+    include_llm: bool = False
+
+
+class MutationFoldRequest(BaseModel):
+    sequence: str = Field(min_length=8, max_length=1024)
+    mutation: str = Field(default="T790M", min_length=3, max_length=12)
+    offset: int = Field(default=0, ge=-999, le=9999)
+    ligand_smiles: str = Field(default=DEFAULT_SEED_SMILES, min_length=4, max_length=400)
+    dock: bool = True
+
+
+class MutationAnalyzeRequest(BaseModel):
+    wt_score: float = -7.78
+    mut_score: float = -7.14
+    wt_contact: float = 3.18
+    mut_contact: float = 3.69
+    mutation: str = "T790M"
+
+
+class ErrorResponse(BaseModel):
+    detail: str

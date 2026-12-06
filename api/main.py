@@ -1,0 +1,445 @@
+"""FastAPI layer for BioForge AI UI v2.
+
+Wraps the verified v1 modules under core/ and ml/ without modifying them.
+Run with: uvicorn api.main:app --host 0.0.0.0 --port 8000
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import shutil
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import psutil
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from api.schemas import (
+    CritiqueRequest,
+    DiseaseTriageRequest,
+    HitToLeadRunRequest,
+    MutationAnalyzeRequest,
+    MutationFoldRequest,
+)
+from core import bio_apis, bionemo_client, chem_utils
+from core import llm_router
+from ml import admet_scorer, disease_models
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+log = logging.getLogger("bioforge.api")
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PRESET_DIR = REPO_ROOT / "data" / "presets"
+DIST_DIR = REPO_ROOT / "frontend" / "dist"
+POCKET_CENTER = (-50.5, -0.73, -21.56)
+BOX_SIZE = 22.0
+
+PUBMED_TERMS = {
+    "age": "age",
+    "systolic_bp": "systolic blood pressure",
+    "cholesterol": "total cholesterol",
+    "glucose": "fasting glucose",
+    "bmi": "body mass index",
+    "max_hr": "maximal heart rate",
+}
+PUBMED_CONTEXT = {
+    "cardiovascular": "cardiovascular disease risk",
+    "diabetes": "type 2 diabetes risk",
+}
+
+app = FastAPI(
+    title="BioForge AI API v2",
+    version="2.0.0",
+    description="Thin FastAPI wrapper over the verified BioForge AI science engine.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _load_preset(name: str) -> dict[str, Any]:
+    return json.loads((PRESET_DIR / name).read_text("utf-8"))
+
+
+def _read_preset_text(name: str) -> str:
+    return (PRESET_DIR / name).read_text("utf-8")
+
+
+def _first_pose(sdf: str | None) -> str:
+    if not sdf:
+        return ""
+    head = sdf.split("$$$$")[0].strip()
+    return head + "$$$$" if head else ""
+
+
+def _seed_metrics(smiles: str) -> dict[str, Any]:
+    row = chem_utils.ligand_properties(smiles)
+    row.update(admet_scorer.score_smiles(smiles))
+    return row
+
+
+def _chembl_line(context: dict[str, Any]) -> str:
+    if context.get("ok"):
+        return (
+            f"ChEMBL {context.get('target_chembl_id')} · {context.get('pref_name')} · "
+            f"{context.get('n_activities')} IC50 values · median "
+            f"{context.get('median_ic50_nm')} nM"
+        )
+    return f"ChEMBL unavailable · {context.get('error', 'no context')}"
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    cpu = psutil.cpu_percent(interval=0.1)
+    vm = psutil.virtual_memory()
+    disk_path = "/data" if Path("/data").exists() else "/"
+    du = shutil.disk_usage(disk_path)
+    providers = [
+        {
+            "name": p["name"],
+            "label": p["label"],
+            "configured": bool(p["configured"]),
+            "free_model_count": int(p["free_model_count"]),
+        }
+        for p in llm_router.provider_status()
+    ]
+    catalog = llm_router.catalog_info()
+    return {
+        "status": "ok",
+        "cpu_pct": round(float(cpu), 1),
+        "ram_used_gb": round(vm.used / (1024 ** 3), 2),
+        "ram_total_gb": round(vm.total / (1024 ** 3), 2),
+        "disk_free_gb": round(du.free / (1024 ** 3), 2),
+        "disk_total_gb": round(du.total / (1024 ** 3), 2),
+        "cache": bionemo_client.cache_stats(),
+        "providers": providers,
+        "free_models": sum(p["free_model_count"] for p in providers),
+        "policy": catalog.get("policy", "free-only"),
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+    }
+
+
+@app.get("/api/hit-to-lead/preset")
+def hit_to_lead_preset() -> dict[str, Any]:
+    bundle = _load_preset("hit_to_lead_demo.json")
+    pdb_name = bundle.get("protein_preset") or "2ity.pdb"
+    try:
+        seed = _seed_metrics(bundle["seed_smiles"])
+    except Exception as exc:  # noqa: BLE001
+        log.warning("seed metrics unavailable: %s", exc)
+        seed = {}
+    return {
+        "bundle": bundle,
+        "seed": seed,
+        "protein_pdb": _read_preset_text(pdb_name),
+        "protein_preset": pdb_name,
+        "pocket_center": list(POCKET_CENTER),
+        "box_size": BOX_SIZE,
+    }
+
+
+@app.post("/api/hit-to-lead/run")
+def hit_to_lead_run(request: HitToLeadRunRequest) -> dict[str, Any]:
+    try:
+        context = bio_apis.chembl_target_context(request.target or "EGFR")
+    except Exception as exc:  # noqa: BLE001
+        log.warning("ChEMBL context failed: %s", exc)
+        context = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+
+    try:
+        rows = chem_utils.generate_analogs(request.seed_smiles, request.analog_count)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"invalid SMILES: {exc}") from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"analog generation failed: {exc}") from exc
+
+    if not rows:
+        raise HTTPException(status_code=422, detail="no valid analogs generated")
+
+    predictions = admet_scorer.predict_batch([row["smiles"] for row in rows])
+    for row, prediction in zip(rows, predictions):
+        row.update(prediction)
+    rows = chem_utils.rank_candidates(rows)
+    top = rows[0]
+
+    pdb_text = _read_preset_text("2ity.pdb")
+    dock = None
+    if request.dock:
+        try:
+            dock = bionemo_client.dock_ligand(
+                pdb_text,
+                ligand_smiles=top["smiles"],
+                num_poses=3,
+                cpu=2,
+                center=POCKET_CENTER,
+                box_size=BOX_SIZE,
+                exhaustiveness=6,
+            )
+        except Exception as exc:  # noqa: BLE001
+            log.warning("docking failed: %s", exc)
+            dock = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+
+    try:
+        seed = _seed_metrics(request.seed_smiles)
+    except Exception:  # noqa: BLE001
+        seed = {}
+
+    return {
+        "target": request.target,
+        "seed_smiles": request.seed_smiles,
+        "seed": seed,
+        "chembl": context,
+        "candidates": rows,
+        "top_candidate": top,
+        "top_dock": dock,
+        "protein_pdb": pdb_text,
+        "protein_preset": "2ity.pdb",
+        "pocket_center": list(POCKET_CENTER),
+        "box_size": BOX_SIZE,
+    }
+
+
+@app.post("/api/hit-to-lead/critique")
+def hit_to_lead_critique(request: CritiqueRequest) -> dict[str, Any]:
+    top_lines = " | ".join(chem_utils.summarize_candidate(row) for row in request.candidates[:5])
+    dock_line = "no pose docked yet"
+    if request.dock and request.dock.get("ok") and request.dock.get("scores"):
+        dock_line = (
+            f"{request.dock_name or request.candidates[0].get('name', 'candidate')} best Vina score "
+            f"{float(request.dock['scores'][0]):.2f} kcal/mol"
+        )
+    prompt = (
+        f"Target: {request.target}. ChEMBL context: {_chembl_line(request.chembl)}.\n"
+        f"Seed ligand: Gefitinib, SMILES {request.seed_smiles}.\n"
+        f"Top ranked analogs: {top_lines}.\n"
+        f"Docking: {dock_line}.\n\n"
+        "Write a concise hit-to-lead review with three short sections: "
+        "(1) critique of the top two analogs, referencing QED, Lipinski and "
+        "the predicted Tox21/hERG liabilities; (2) three concrete R-group "
+        "edits likely to improve potency or safety; (3) the single biggest "
+        "risk before synthesis. Do not invent measured assay values."
+    )
+    response = llm_router.ask_free_llm(
+        prompt,
+        system=(
+            "You are a senior medicinal chemist reviewing a computational "
+            "hit-to-lead series. Be specific, quantitative and brief."
+        ),
+        max_tokens=430,
+        timeout=45,
+    )
+    return response.to_dict()
+
+
+@app.post("/api/disease-triage/predict")
+def disease_triage_predict(request: DiseaseTriageRequest) -> dict[str, Any]:
+    try:
+        result = disease_models.predict(request.model_key, request.features)
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"prediction failed: {exc}") from exc
+
+    meta = disease_models.model_metadata()
+    model_meta = (meta.get("models") or {}).get(request.model_key, {})
+
+    evidence: list[dict[str, Any]] = []
+    if request.include_pubmed:
+        for driver in result["top_factors"]:
+            query = [PUBMED_TERMS.get(driver["feature"], driver["feature"]), PUBMED_CONTEXT[request.model_key]]
+            evidence.append(
+                {
+                    "driver": driver,
+                    "papers": bio_apis.pubmed_search(query, retmax=2),
+                }
+            )
+
+    llm_result = None
+    if request.include_llm:
+        feature_line = ", ".join(f"{k}={v:g}" for k, v in request.features.items())
+        evidence_lines: list[str] = []
+        for item in evidence:
+            driver = item["driver"]
+            evidence_lines.append(
+                f"Factor {driver['label']}: value {driver['value']:.1f} {driver['unit']}, "
+                f"SHAP {driver['shap']:+.4f} ({driver['direction']} risk)."
+            )
+            for paper in (item["papers"].get("papers") or [])[:2]:
+                evidence_lines.append(
+                    f"PMID {paper['pmid']} ({paper['year']}): {paper['title']}. "
+                    f"{(paper.get('abstract') or '')[:520]}"
+                )
+        prompt = (
+            f"Patient biomarkers: {feature_line}.\n"
+            f"Model: {result['model_label']} (test AUC {model_meta.get('auc')}).\n"
+            f"Predicted risk: {result['risk_pct']:.1f}% ({result['tier']['label']}).\n"
+            "SHAP drivers, largest first: "
+            + "; ".join(f"{d['label']} {d['shap']:+.3f}" for d in result["drivers"][:4])
+            + ".\n\nPubMed evidence:\n"
+            + "\n".join(evidence_lines)
+            + "\n\nWrite a 4-6 sentence clinical explanation of why this patient "
+            "scores at this risk level. Cite each factual claim inline as [PMID xxxx] "
+            "using only the PMIDs above. End with one sentence on the most modifiable "
+            "factor. Do not invent citations or values."
+        )
+        response = llm_router.ask_free_llm(
+            prompt,
+            system=(
+                "You are a clinical explainability assistant. Use only the supplied "
+                "patient data and PubMed abstracts. Never invent citations, lab "
+                "values or diagnoses. This is a research demo, not medical advice."
+            ),
+            max_tokens=540,
+            timeout=50,
+        )
+        llm_result = response.to_dict()
+
+    return {
+        "prediction": result,
+        "model_meta": model_meta,
+        "evidence": evidence,
+        "llm": llm_result,
+    }
+
+
+@app.get("/api/mutation-docking/preset")
+def mutation_docking_preset() -> dict[str, Any]:
+    bundle = _load_preset("mutation_docking_demo.json")
+    wt_pdb = _read_preset_text(bundle["wt"]["pdb_file"])
+    mutant_pdb = _read_preset_text(bundle["mutant"]["pdb_file"])
+    return {
+        "bundle": bundle,
+        "wt_pdb": wt_pdb,
+        "mutant_pdb": mutant_pdb,
+        "pocket_center": list(POCKET_CENTER),
+        "box_size": BOX_SIZE,
+    }
+
+
+@app.post("/api/mutation-docking/fold")
+def mutation_docking_fold(request: MutationFoldRequest) -> dict[str, Any]:
+    mutation = bionemo_client.mutate_sequence(request.sequence, request.mutation, offset=request.offset)
+    if not mutation.get("ok"):
+        raise HTTPException(status_code=400, detail=mutation.get("error", "mutation failed"))
+
+    wt_fold = bionemo_client.fold_sequence_esmfold(request.sequence, timeout=180)
+    if not wt_fold.get("ok"):
+        raise HTTPException(status_code=502, detail=f"wild-type folding failed: {wt_fold.get('error')}")
+
+    mut_fold = bionemo_client.fold_sequence_esmfold(mutation["sequence"], timeout=180)
+    if not mut_fold.get("ok"):
+        raise HTTPException(status_code=502, detail=f"mutant folding failed: {mut_fold.get('error')}")
+
+    wt_dock = None
+    mut_dock = None
+    if request.dock:
+        try:
+            wt_dock = bionemo_client.dock_ligand(
+                wt_fold["pdb"],
+                ligand_smiles=request.ligand_smiles,
+                num_poses=3,
+                cpu=2,
+                center=POCKET_CENTER,
+                box_size=BOX_SIZE,
+                exhaustiveness=6,
+            )
+            mut_dock = bionemo_client.dock_ligand(
+                mut_fold["pdb"],
+                ligand_smiles=request.ligand_smiles,
+                num_poses=3,
+                cpu=2,
+                center=POCKET_CENTER,
+                box_size=BOX_SIZE,
+                exhaustiveness=6,
+            )
+        except Exception as exc:  # noqa: BLE001
+            log.warning("custom docking failed: %s", exc)
+
+    def _score(dock: dict[str, Any] | None) -> float | None:
+        if dock and dock.get("ok") and dock.get("scores"):
+            return float(dock["scores"][0])
+        return None
+
+    wt_score = _score(wt_dock)
+    mut_score = _score(mut_dock)
+    delta = (mut_score - wt_score) if wt_score is not None and mut_score is not None else None
+
+    return {
+        "mutation": mutation,
+        "wt": wt_fold,
+        "mutant": mut_fold,
+        "wt_dock": wt_dock,
+        "mut_dock": mut_dock,
+        "wt_score": wt_score,
+        "mut_score": mut_score,
+        "delta": delta,
+        "ligand_smiles": request.ligand_smiles,
+        "pocket_center": list(POCKET_CENTER),
+        "box_size": BOX_SIZE,
+    }
+
+
+@app.post("/api/mutation-docking/analyze")
+def mutation_docking_analyze(request: MutationAnalyzeRequest) -> dict[str, Any]:
+    delta = request.mut_score - request.wt_score
+    direction = "weaker" if delta > 0 else "stronger"
+    prompt = (
+        f"EGFR wild-type (2ITY) versus {request.mutation} (3UG2 aligned to 2ITY) with gefitinib. "
+        f"AutoDock Vina best scores: WT {request.wt_score:.2f} kcal/mol, mutant {request.mut_score:.2f} kcal/mol, "
+        f"delta {delta:+.2f} kcal/mol ({direction}). Gatekeeper residue 790 closest ligand "
+        f"contact: WT THR {request.wt_contact} A, mutant MET {request.mut_contact} A. "
+        "Established fact: T790M increases the kinase affinity for ATP, and because "
+        "gefitinib is ATP-competitive this shifts the competition toward ATP and lowers "
+        "inhibitor potency; do not claim that T790M reduces ATP affinity. "
+        "Write 4-6 sentences covering: (1) the steric and physicochemical effect of the "
+        "T790M gatekeeper methionine, (2) how the increased ATP affinity shifts the "
+        "competition with ATP, (3) how third-generation inhibitors such as osimertinib "
+        "overcome T790M, (4) one caveat about Vina scoring a rigid receptor."
+    )
+    response = llm_router.ask_free_llm(
+        prompt,
+        system=(
+            "You are a structural biologist explaining drug resistance. Use only the "
+            "supplied measurements and established mechanism. This is a research demo."
+        ),
+        max_tokens=520,
+        timeout=50,
+    )
+    result = response.to_dict()
+    result["delta"] = round(delta, 3)
+    result["direction"] = direction
+    return result
+
+
+if (DIST_DIR / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def spa_fallback(full_path: str):
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="unknown API route")
+    if DIST_DIR.is_dir():
+        target = (DIST_DIR / full_path).resolve()
+        if DIST_DIR.resolve() in target.parents and target.is_file():
+            return FileResponse(target)
+        index = DIST_DIR / "index.html"
+        if index.is_file():
+            return FileResponse(index)
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": "frontend is not built yet",
+            "hint": "run npm install && npm run build inside ~/bioforge-ai/frontend",
+        },
+    )
