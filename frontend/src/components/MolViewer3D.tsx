@@ -30,9 +30,10 @@ export function MolViewer3D({
   const hostRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<any>(null);
   const paintRef = useRef<(() => void) | null>(null);
+  const sticksRef = useRef(true);
   const [surface, setSurface] = useState(false);
   const [spin, setSpin] = useState(false);
-  const [sticks, setSticks] = useState(false);
+  const [sticks, setSticks] = useState(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,9 +62,10 @@ export function MolViewer3D({
       }
 
       const proteinStyle = () => {
-        if (colorMode === "spectrum") return { cartoon: { color: "spectrum" } };
-        if (colorMode === "chain") return { cartoon: { colorscheme: "chain" } };
-        return { cartoon: { colorscheme: { prop: "b", gradient: "roygb", min: 50, max: 90 } } };
+        const opacity = ligand ? 0.7 : 1;
+        if (colorMode === "spectrum") return { cartoon: { color: "spectrum", opacity } };
+        if (colorMode === "chain") return { cartoon: { colorscheme: "chain", opacity } };
+        return { cartoon: { colorscheme: { prop: "b", gradient: "roygb", min: 50, max: 90 }, opacity } };
       };
 
       const paint = () => {
@@ -72,9 +74,9 @@ export function MolViewer3D({
         if (ligand) {
           viewer.setStyle(
             { model: 1 },
-            sticks
-              ? { stick: { radius: 0.24, colorscheme: "cyanCarbon" }, sphere: { radius: 0.3, opacity: 0.55 } }
-              : { stick: { radius: 0.16, colorscheme: "cyanCarbon" } }
+            sticksRef.current
+              ? { stick: { radius: 0.24, colorscheme: "cyanCarbon" }, sphere: { radius: 0.3, colorscheme: "cyanCarbon" } }
+              : { stick: { radius: 0.18, colorscheme: "cyanCarbon" } }
           );
         }
         if (highlightResi != null) {
@@ -138,13 +140,9 @@ export function MolViewer3D({
   }, [pdb, sdf, colorMode, highlightResi, highlightLabel]);
 
   useEffect(() => {
-    const viewer = viewerRef.current;
-    if (!viewer || !ready) return;
-    if (sticks) {
-      paintRef.current?.();
-    } else {
-      paintRef.current?.();
-    }
+    if (!ready) return;
+    sticksRef.current = sticks;
+    paintRef.current?.();
   }, [sticks, ready]);
 
   useEffect(() => {
@@ -182,6 +180,7 @@ export function MolViewer3D({
     setSurface(false);
     setSpin(false);
     setSticks(false);
+    sticksRef.current = false;
     viewer.spin(false);
     viewer.removeAllSurfaces();
     paintRef.current?.();

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Command } from "cmdk";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Activity,
   Command as CommandIcon,
@@ -193,6 +194,10 @@ export function StudioShell() {
         label="Command palette"
         className="fixed left-1/2 top-[16%] z-[100] w-[min(92vw,560px)] -translate-x-1/2 overflow-hidden rounded-xl border border-hairline bg-panel shadow-2xl"
       >
+        <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
+        <DialogPrimitive.Description className="sr-only">
+          Jump to a studio module or load a preset.
+        </DialogPrimitive.Description>
         <div className="flex items-center gap-2 border-b border-hairline px-4">
           <Search className="h-4 w-4 text-zinc-500" />
           <Command.Input

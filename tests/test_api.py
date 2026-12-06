@@ -104,6 +104,16 @@ def test_hit_to_lead_bad_smiles(monkeypatch):
     assert "invalid SMILES" in response.json()["detail"]
 
 
+def test_hit_to_lead_dock(monkeypatch):
+    monkeypatch.setattr(
+        "api.main.bionemo_client.dock_ligand",
+        lambda *args, **kwargs: {"ok": True, "engine": "vina", "scores": [-7.4], "poses_sdf": "MOCK"},
+    )
+    response = client.post("/api/hit-to-lead/dock", json={"smiles": "CCO", "name": "BF-01"})
+    assert response.status_code == 200, response.text
+    assert response.json()["dock"]["scores"] == [-7.4]
+
+
 def test_hit_to_lead_critique(monkeypatch):
     monkeypatch.setattr("api.main.llm_router.ask_free_llm", lambda *args, **kwargs: _llm("Section 1. Mock."))
     response = client.post(

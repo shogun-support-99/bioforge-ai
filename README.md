@@ -4,11 +4,86 @@ Computational biotech & disease-intelligence suite: hit-to-lead screening,
 explainable disease triage, and 3D mutation-to-docking — running on a free
 InstaBox machine with a free-only, 3-provider LLM fleet.
 
-## Live demo
+
+## UI v2 — Dark Precision Studio
+
+Primary interface: **https://8000-agreuhtr6h6pp5g7qutq4mdbg4.instabox.tech**
+
+A single-page React studio served by FastAPI on one public HTTPS port. The v1
+Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
+`ml/`, and `data/presets/` were not modified.
+
+### Routes
+
+| Route | Screen | What it does |
+|---|---|---|
+| `/` | Landing | InstancedMesh DNA hero, verified metrics, three module cards, benchmark strip |
+| `/studio/hit-to-lead` | Hit-to-Lead Lab | 15 ranked EGFR analogs, sortable table, QED×Tox21 scatter, docked 3Dmol viewer, free-LLM critique |
+| `/studio/disease-triage` | Disease Triage | Six-slider rail, risk gauge, exact SHAP bars, PubMed evidence, cited LLM synthesis |
+| `/studio/mutation-docking` | Mutation Docking | WT vs T790M split viewers, delta telemetry, contact geometry, ESMFold drawer, AI resistance analysis |
+
+### Architecture
+
+    frontend/            React 18 + Vite + TypeScript + Tailwind CSS
+      src/components/    HeroHelix3D (three/R3F), MolViewer3D (3Dmol 3.0.0), StudioShell
+      src/pages/         Landing + three studio workspaces
+      src/lib/api.ts     typed API client
+    api/                 FastAPI wrapper (schemas + routes + SPA fallback)
+    core/, ml/, data/    unchanged v1 science engine and presets
+    app.py               unchanged v1 Streamlit Mission Control (fallback)
+
+- Production: `uvicorn api.main:app --host 0.0.0.0 --port 8000`.
+- `/api/*` is JSON; `/assets/*` is the hashed Vite bundle; every other path
+  returns `frontend/dist/index.html` for client-side routing.
+- All RDKit, ADMET, docking, folding, PubMed and LLM work stays on the remote
+  machine. The browser only receives JSON, PDB and SDF text.
+- Free-only model policy is unchanged (NVIDIA NIM → TokenHarbor → OneAIAPIKey).
+
+### API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | CPU/RAM/disk, cache, 3 providers, 39 free models |
+| GET | `/api/hit-to-lead/preset` | EGFR showcase bundle + seed metrics + 2ITY PDB |
+| POST | `/api/hit-to-lead/run` | ChEMBL → RDKit analogs → ADMET → rank → Vina |
+| POST | `/api/hit-to-lead/dock` | Dock a selected analog |
+| POST | `/api/hit-to-lead/critique` | Free-LLM medicinal-chemistry review |
+| POST | `/api/disease-triage/predict` | LightGBM risk + SHAP + PubMed + cited LLM |
+| GET | `/api/mutation-docking/preset` | WT/T790M bundle + both PDBs |
+| POST | `/api/mutation-docking/fold` | ESMFold WT + mutant + optional docking |
+| POST | `/api/mutation-docking/analyze` | Free-LLM resistance mechanism |
+
+### Build and run (remote only)
+
+    cd ~/bioforge-ai
+    source ~/biotech-env/bin/activate
+    pip install -r api/requirements.txt
+    cd frontend && npm install && npm run build && cd ..
+    uvicorn api.main:app --host 0.0.0.0 --port 8000
+    # publish on InstaBox:
+    instabox-port publish 8000 --public --name "BioForge AI v2" --json
+    # API tests:
+    pytest tests/test_api.py -q
+
+### v2 verification
+
+| Check | Result |
+|---|---|
+| `pytest tests/test_api.py -q` | **12 passed** (every route, external calls mocked) |
+| `npm run build` (tsc + Vite) | pass, 2,288 modules |
+| Playwright at 1440×900, all 4 routes | **0 console errors, 0 page errors, 0 failed requests** |
+| Three.js hero on studio entry | unmounts; hero node absent, no WebGL errors |
+| Studio data | 15 analogs, 6 SHAP bars, 4 PubMed citations, 2 structures, fold drawer, ⌘K palette |
+| Live free-LLM actions | NIM answered all three endpoints in 2.1–2.7 s |
+| Secret scan | no live keys; `.env.example` holds only x-placeholders |
+| Snapshot | `bioforge-ui-v2` |
+
+## v1 Streamlit fallback
 
 **https://8501-agreuhtr6h6pp5g7qutq4mdbg4.instabox.tech**
 
-Running on the free InstaBox sandbox (4 vCPU / 8 GiB). Nothing is installed
+The original Streamlit app remains live on port 8501 while the v2 studio is the
+primary interface. Running on the free InstaBox sandbox (4 vCPU / 8 GiB). Nothing is installed
 locally and no API key is needed in the browser: analog generation, ADMET
 scoring, docking, folding and every LLM call execute on the remote machine.
 The link is live while the sandbox is running.
@@ -32,7 +107,9 @@ The link is live while the sandbox is running.
 | Runtime | Python 3.11 (`~/biotech-env`) |
 | Cheminformatics | RDKit, Meeko, AutoDock Vina, Open Babel |
 | ML | PyTDC, scikit-learn, LightGBM, SHAP |
-| UI | Streamlit + 3Dmol.js 3.0.0 WebGL |
+| UI v2 | React 18 + Vite + TypeScript + Tailwind + Three.js + 3Dmol.js 3.0.0 |
+| API | FastAPI + Uvicorn, one public port (8000) |
+| UI v1 | Streamlit + 3Dmol.js 3.0.0 WebGL (fallback, port 8501) |
 | LLMs | NVIDIA NIM → TokenHarbor → OneAIAPIKey (39 free models) |
 
 ## Modules
@@ -117,7 +194,7 @@ Checked live from `biotech-lab` (values never printed):
 | Secret scan (<code>nvapi-*</code>, <code>sk-*</code>, <code>ibp_*</code>, <code>ghp_*</code>) | no matches |
 | <code>.env</code>, <code>data/cache/</code>, <code>data/tdc/</code>, <code>__pycache__</code> | absent from git |
 
-Snapshots: <code>bioforge-base-v1</code> (clean stack) and <code>bioforge-live-v1</code> (demo-ready).
+Snapshots: <code>bioforge-base-v1</code> (clean stack), <code>bioforge-live-v1</code> (Streamlit demo-ready), and <code>bioforge-ui-v2</code> (single-port React studio).
 
 ## Showcase presets
 

@@ -127,7 +127,7 @@ function Helix() {
 
 export function HeroHelix3D({ className }: { className?: string }) {
   return (
-    <div className={className}>
+    <div className={className} data-testid="hero-helix">
       <Canvas
         dpr={[1, 1.5]}
         camera={{ position: [0, 0, 9], fov: 42 }}

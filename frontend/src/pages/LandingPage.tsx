@@ -22,7 +22,7 @@ const MODULES = [
     description: "Enumerate EGFR analogs, rank by QED and Tox21/hERG, then dock the winner into the 2ITY ATP pocket.",
     icon: FlaskConical,
     href: "/studio/hit-to-lead",
-    metric: "15 analogs · Vina -7.91",
+    metric: "15 analogs · seed Vina -7.78",
     tone: "text-accent",
   },
   {
