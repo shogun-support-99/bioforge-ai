@@ -17,6 +17,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -33,6 +34,8 @@ STANDARD_AA = set("ACDEFGHIKLMNPQRSTVWY")
 MAX_SEQUENCE_LEN = 1024
 
 ESMFOLD_URL = "https://health.api.nvidia.com/v1/biology/nvidia/esmfold"
+ESM_ATLAS_URL = "https://api.esmatlas.com/foldSequence/v1/pdb/"
+ESM_ATLAS_MAX_LEN = 400
 # The PDF uses the /biology/mit/diffdock path; NVIDIA's current API reference
 # documents /molecular-docking/diffdock/generate. Try both, in this order.
 DIFFDOCK_URLS = (
@@ -183,8 +186,17 @@ def _first_sdf_block(sdf_text: str) -> str:
 
 
 
+def _redact(text: str) -> str:
+    """Remove key-like and account-like identifiers from error text."""
+    text = re.sub(r"nvapi-[A-Za-z0-9._\-]+", "nvapi-[redacted]", text)
+    text = re.sub(r"account '[^']+'", "account '[redacted]'", text)
+    text = re.sub(r"Bearer\s+[A-Za-z0-9._\-]+", "Bearer [redacted]", text)
+    return text
+
+
 def _nim_hint(text: str) -> str:
-    """Add an actionable hint for BioNeMo entitlement failures."""
+    """Add an actionable hint for BioNeMo entitlement failures (redacted)."""
+    text = _redact(text)
     if "Function" in text and "not found for account" in text:
         return text + " | hint: this NVIDIA account has no BioNeMo access for that model; enable it at build.nvidia.com or use the local fallback"
     if "HTTP 500" in text:
@@ -195,6 +207,93 @@ def _nim_hint(text: str) -> str:
 # --------------------------------------------------------------------------- #
 # ESMFold
 # --------------------------------------------------------------------------- #
+
+
+
+def _fold_esm_atlas(sequence: str, key: str, timeout: float) -> dict[str, Any] | None:
+    """Free public ESMFold fallback (ESM Metagenomic Atlas), capped at 400 aa."""
+    if len(sequence) > ESM_ATLAS_MAX_LEN:
+        return None
+    started = time.perf_counter()
+    try:
+        response = requests.post(
+            ESM_ATLAS_URL,
+            data=sequence.encode("utf-8"),
+            headers={"Content-Type": "text/plain", "Accept": "text/plain"},
+            timeout=min(float(timeout), 240.0),
+        )
+        if response.status_code >= 400:
+            log.warning("ESM Atlas HTTP %s: %s", response.status_code, response.text[:160])
+            return None
+        pdb_text = response.text
+        if "ATOM" not in pdb_text:
+            return None
+        return {
+            "ok": True,
+            "pdb": pdb_text,
+            "mean_plddt": mean_plddt_from_pdb(pdb_text),
+            "length": len(sequence),
+            "provider": "esm-atlas",
+            "cached": False,
+            "elapsed_s": round(time.perf_counter() - started, 2),
+            "cache_key": key,
+            "sequence_stats": {"kept_len": len(sequence), "max_len": ESM_ATLAS_MAX_LEN},
+        }
+    except Exception as exc:  # noqa: BLE001
+        log.warning("ESM Atlas failed: %s", type(exc).__name__)
+        return None
+
+
+
+
+
+def mutate_sequence(sequence: str, notation: str, offset: int = 0) -> dict[str, Any]:
+    """Apply a single point mutation such as T790M to a protein sequence.
+
+    The notation uses full-length numbering; offset is the full-length number
+    of the position immediately before the first sequence residue (0 when the
+    sequence starts at residue 1).
+    """
+    cleaned, stats = clean_sequence(sequence)
+    text = (notation or "").strip().upper().replace(" ", "")
+    match = re.fullmatch(r"([ACDEFGHIKLMNPQRSTVWY])([0-9]{1,4})([ACDEFGHIKLMNPQRSTVWY])", text)
+    if not match:
+        return {"ok": False, "error": "mutation must look like T790M", "sequence_stats": stats}
+    wt_aa, position_text, mut_aa = match.groups()
+    full_position = int(position_text)
+    position = full_position - int(offset)
+    if position < 1 or position > len(cleaned):
+        return {
+            "ok": False,
+            "error": (
+                f"position {full_position} maps to index {position} with offset {offset}, "
+                f"outside the {len(cleaned)}-residue sequence"
+            ),
+            "sequence_stats": stats,
+        }
+    observed = cleaned[position - 1]
+    if observed != wt_aa:
+        return {
+            "ok": False,
+            "error": f"sequence has {observed}{position}, not {wt_aa}{position}",
+            "sequence_stats": stats,
+        }
+    if wt_aa == mut_aa:
+        return {"ok": False, "error": "wild-type and mutant residues are identical", "sequence_stats": stats}
+    mutated = cleaned[: position - 1] + mut_aa + cleaned[position:]
+    return {
+        "ok": True,
+        "sequence": mutated,
+        "position": position,
+        "full_position": full_position,
+        "offset": int(offset),
+        "wt_aa": wt_aa,
+        "mut_aa": mut_aa,
+        "notation": f"{wt_aa}{full_position}{mut_aa}",
+        "sequence_stats": stats,
+    }
+
+
 def fold_sequence_esmfold(
     sequence: str,
     use_cache: bool = True,
@@ -215,6 +314,8 @@ def fold_sequence_esmfold(
     if use_cache:
         hit = cache_get(key)
         if hit:
+            if hit.get("nim_error"):
+                hit["nim_error"] = _redact(hit["nim_error"])
             hit["cached"] = True
             return hit
 
@@ -250,6 +351,13 @@ def fold_sequence_esmfold(
     except Exception as exc:  # noqa: BLE001
         err = _nim_hint(f"{type(exc).__name__}: {exc}"[:500])
         log.warning("ESMFold failed: %s", err)
+        atlas = _fold_esm_atlas(cleaned, key, timeout)
+        if atlas is not None:
+            atlas["nim_error"] = err
+            atlas["fallback_from"] = "nvidia-esmfold"
+            if use_cache:
+                cache_put(key, atlas)
+            return atlas
         if fallback_pdb:
             pdb_text = Path(fallback_pdb).read_text("utf-8") if Path(fallback_pdb).exists() else fallback_pdb
             return {
@@ -562,7 +670,7 @@ def dock_vina(
         return {
             "ok": False,
             "engine": "vina",
-            "error": f"{type(exc).__name__}: {exc}"[:500],
+            "error": _redact(f"{type(exc).__name__}: {exc}")[:500],
             "elapsed_s": round(time.perf_counter() - started, 2),
             "cache_key": key,
         }
@@ -579,6 +687,7 @@ def dock_ligand(
     cpu: int = 2,
     center: tuple[float, float, float] | None = None,
     box_size: float = 22.0,
+    exhaustiveness: int = 8,
 ) -> dict[str, Any]:
     """DiffDock NIM first, local Vina on failure (or when requested)."""
     diff = dock_diffdock(protein_pdb, ligand_smiles, ligand_sdf, num_poses)
@@ -595,6 +704,7 @@ def dock_ligand(
         cpu=cpu,
         center=center,
         box_size=box_size,
+        exhaustiveness=exhaustiveness,
     )
     vina["fallback_from"] = "diffdock"
     vina["diffdock_error"] = diff.get("error")

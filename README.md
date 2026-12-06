@@ -25,6 +25,7 @@ InstaBox machine with a free-only, 3-provider LLM fleet.
 | `ml/disease_models.py` | Cardiovascular / diabetes LightGBM + exact SHAP TreeExplainer drivers; synthetic cohort. |
 | `pages/1_Hit_to_Lead.py` | EGFR / Gefitinib inputs, ranked analog table, QED×Tox21 scatter, 2ITY pocket docking in 3Dmol.js, LLM critique. |
 | `pages/2_Disease_Triage.py` | Six clinical sliders, semicircular risk gauge, SHAP bars, PubMed grounding, cited LLM explanation. |
+| `pages/3_Mutation_Docking.py` | WT vs T790M side-by-side docking, delta telemetry, gatekeeper contacts, ESMFold/ESM Atlas custom folding, LLM resistance summary. |
 
 ### Measured demo metrics
 
@@ -36,13 +37,14 @@ InstaBox machine with a free-only, 3-provider LLM fleet.
 | Diabetes (synthetic) | ROC-AUC **0.718** |
 | Gefitinib → 2ITY ATP pocket | Vina **−7.78 kcal/mol** |
 | Top analog BF-06 | Vina **−7.91 kcal/mol** |
+| Gefitinib WT → T790M | Vina **−7.78 → −7.14 kcal/mol** (Δ +0.64, weaker) |
 
 ## Core engine (Prompt 2)
 
 | File | Responsibility |
 |---|---|
 | `core/llm_router.py` | Ordered OpenAI-compatible failover across the whole free pool; returns text + provider/model/latency + per-attempt trace. Key-free error redaction. |
-| `core/bionemo_client.py` | SHA-1 disk cache; ESMFold NIM (20-AA filter, ≤1024 aa, CA pLDDT); DiffDock NIM; AutoDock Vina + Meeko CPU fallback. |
+| `core/bionemo_client.py` | SHA-1 disk cache; ESMFold NIM (20-AA filter, ≤1024 aa, CA pLDDT) with free ESM Atlas fallback (≤400 aa); DiffDock NIM; AutoDock Vina + Meeko CPU fallback. |
 | `core/viewer_3dmol.py` | 3Dmol.js 3.0.0 CDN viewer, `#060913` canvas, pLDDT cartoon, ligand sticks, coral mutant highlight, HUD toggles. |
 | `core/ui_theme.py` | HUD header, KPI/module cards, provider dots, cached telemetry, shared sidebar nav, dark Plotly theme. |
 | `app.py` | Mission Control with on-demand live diagnostics (5-token pings, toolchain, cache, disk). |
@@ -81,7 +83,7 @@ Checked live from `biotech-lab` (values never printed):
 | NVIDIA NIM (LLM) | **works** | 12 free chat models |
 | TokenHarbor (LLM) | **works — free lane** | 4 `:free` models; paid models 402 (no plan) |
 | OneAIAPIKey (LLM) | **works** | 23 `:free` models, serialised |
-| NVIDIA ESMFold | **not entitled** | 404 `Function not found for account`; enable BioNeMo on build.nvidia.com |
+| NVIDIA ESMFold | **not entitled** | 404 `Function not found for account`; the free public ESM Atlas fallback works (≤400 aa) |
 | NVIDIA DiffDock | **not entitled** | HTTP 500 even with NVIDIA's sample payload; Vina fallback is used |
 
 ## Showcase presets
@@ -93,6 +95,9 @@ Checked live from `biotech-lab` (values never printed):
 * `admet_*.txt` + `admet_models.json` — 12 Tox21 boosters + hERG booster and metrics.
 * `disease_cvd.txt` / `disease_diabetes.txt` + `disease_models.json` — risk boosters, feature metadata, AUCs.
 * `free_models.json` — free-model catalog used by the router.
+* `egfr_t790m.pdb` — T790M coordinates from 3UG2 aligned to 2ITY (unrelated G719S reverted).
+* `mutation_docking_demo.json` — paired WT/T790M poses, delta telemetry and gatekeeper contacts.
+* `egfr_kinase_sequence.txt` — 169-aa EGFR fragment used by the custom fold demo.
 
 ## Setup
 
@@ -130,5 +135,7 @@ data/tdc/              raw PyTDC downloads (gitignored)
 * `pyarrow==17.0.0` is pinned because newer wheels require NumPy 2; Streamlit
   tables need a NumPy-1.26-compatible build.
 * `requirements.txt` adds `gemmi` (Meeko) and `setuptools<81` (PyTDC's `pkg_resources`).
+* The T790M preset is a controlled comparison: 3UG2 aligned to 2ITY at 1.06 Å CA-RMSD; the unrelated G719S was reverted to glycine.
+* ESMFold NIM requires BioNeMo entitlement; `fold_sequence_esmfold` automatically falls back to the free public ESM Atlas service (≤400 aa).
 * Research demo only — predicted toxicity, risk and docking scores are
   computational hypotheses, not experimental measurements or medical advice.
