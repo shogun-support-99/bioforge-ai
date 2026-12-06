@@ -135,7 +135,7 @@ for index, feature in enumerate(dm.FEATURES):
 preset_a, preset_b, preset_c, preset_d = st.columns([0.85, 0.85, 0.85, 2.6])
 with preset_a:
     st.button(
-        "High-risk preset",
+        "High risk",
         icon=":material/warning:",
         use_container_width=True,
         on_click=_apply,
@@ -143,7 +143,7 @@ with preset_a:
     )
 with preset_b:
     st.button(
-        "Healthy preset",
+        "Healthy",
         icon=":material/eco:",
         use_container_width=True,
         on_click=_apply,

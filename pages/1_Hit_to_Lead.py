@@ -123,14 +123,26 @@ with bar_right:
 section_label("Screening inputs", "EGFR / Gefitinib preset")
 in_a, in_b, in_c, in_d = st.columns([1.0, 2.3, 1.15, 0.95])
 with in_a:
-    target = st.text_input("Target", key="htl_target")
+    target = st.text_input("Target", value=st.session_state.get("htl_target", "EGFR"))
 with in_b:
-    seed_smiles = st.text_input("Seed ligand SMILES", key="htl_seed")
+    seed_smiles = st.text_input(
+        "Seed ligand SMILES",
+        value=st.session_state.get("htl_seed", chem_utils.DEFAULT_SEED_SMILES),
+    )
 with in_c:
-    analog_count = st.slider("Analog count", 5, 15, key="htl_count")
+    analog_count = st.slider(
+        "Analog count",
+        5,
+        15,
+        value=max(5, min(15, int(st.session_state.get("htl_count", 15)))),
+    )
 with in_d:
     st.write("")
     run_pipeline = st.button("Run pipeline", type="primary", use_container_width=True)
+
+st.session_state["htl_target"] = target
+st.session_state["htl_seed"] = seed_smiles
+st.session_state["htl_count"] = analog_count
 
 if run_pipeline:
     with st.spinner("ChEMBL context, RDKit analogs and Tox21/hERG scoring..."):
@@ -163,10 +175,16 @@ if not rows:
 df = pd.DataFrame(rows)
 df["ro5"] = df["lipinski_violations"].map(lambda v: "PASS" if int(v) == 0 else f"-{int(v)}")
 table = df[
-    ["name", "transform", "smiles", "mw", "logp", "qed", "tox21", "herg", "score", "ro5"]
+    ["name", "transform", "qed", "tox21", "herg", "score"]
 ].copy()
 
-seed_row = _seed_scored(seed_smiles)
+seed_smiles = (seed_smiles or "").strip() or st.session_state.get("htl_seed") or chem_utils.DEFAULT_SEED_SMILES
+try:
+    seed_row = _seed_scored(seed_smiles)
+except ValueError:
+    seed_smiles = chem_utils.DEFAULT_SEED_SMILES
+    st.session_state["htl_seed"] = seed_smiles
+    seed_row = _seed_scored(seed_smiles)
 
 if context.get("ok"):
     chembl_line = (
@@ -207,7 +225,7 @@ kpi_row(
 )
 st.caption(chembl_line)
 
-left, right = st.columns([1.32, 1.0], gap="large")
+left, right = st.columns([1.45, 1.0], gap="large")
 
 with left:
     section_label("Ranked candidates", "sortable table")
@@ -219,14 +237,10 @@ with left:
         column_config={
             "name": st.column_config.TextColumn("ID", width="small"),
             "transform": st.column_config.TextColumn("Edit", width="medium"),
-            "smiles": st.column_config.TextColumn("Canonical SMILES", width="large"),
-            "mw": st.column_config.NumberColumn("MW", format="%.1f"),
-            "logp": st.column_config.NumberColumn("logP", format="%.2f"),
             "qed": st.column_config.NumberColumn("QED", format="%.3f"),
             "tox21": st.column_config.NumberColumn("Tox21", format="%.3f"),
             "herg": st.column_config.NumberColumn("hERG", format="%.3f"),
             "score": st.column_config.NumberColumn("Lead score", format="%.3f"),
-            "ro5": st.column_config.TextColumn("Ro5", width="small"),
         },
     )
 
@@ -322,7 +336,7 @@ with right:
             PROTEIN_PDB,
             ligand_sdf=_first_pose(dock.get("poses_sdf")),
             highlight_resi=GATEKEEPER_RESI,
-            highlight_label="M790 gatekeeper",
+            highlight_label="T790 gatekeeper",
             height=418,
             color_mode="spectrum",
             title=f"{picked} · docked",
@@ -337,7 +351,7 @@ with right:
         render_3dmol(
             PROTEIN_PDB,
             highlight_resi=GATEKEEPER_RESI,
-            highlight_label="M790 gatekeeper",
+            highlight_label="T790 gatekeeper",
             height=418,
             color_mode="spectrum",
             title="2ITY · apo ATP pocket",

@@ -64,16 +64,15 @@ def section_label(text: str, hint: str | None = None) -> None:
 
 def kpi_row(items: list[dict[str, str]]) -> None:
     cards = "".join(
-        f"""
-        <div class="bf-kpi bf-accent-{item.get('accent', 'cyan')}">
-          <div class="bf-kpi-label">{item['label']}</div>
-          <div class="bf-kpi-value">{item['value']}</div>
-          <div class="bf-kpi-sub">{item.get('sub', '')}</div>
-        </div>
-        """
+        f'<div class="bf-kpi bf-accent-{item.get("accent", "cyan")}">'
+        f'<div class="bf-kpi-label">{item["label"]}</div>'
+        f'<div class="bf-kpi-value">{item["value"]}</div>'
+        f'<div class="bf-kpi-sub">{item.get("sub", "")}</div>'
+        f'</div>'
         for item in items
     )
-    st.markdown(f'<div class="bf-kpi-grid">{cards}</div>', unsafe_allow_html=True)
+    grid_class = "bf-kpi-grid bf-kpi-grid-4" if len(items) == 4 else "bf-kpi-grid"
+    st.markdown(f'<div class="{grid_class}">{cards}</div>', unsafe_allow_html=True)
 
 
 def module_card(
@@ -86,14 +85,12 @@ def module_card(
 ) -> None:
     tag_html = "".join(f'<span class="bf-tag">{t}</span>' for t in (tags or []))
     st.markdown(
-        f"""
-        <div class="bf-card bf-accent-{accent}">
-          <div class="bf-card-index">{index}</div>
-          <div class="bf-card-title">{title}</div>
-          <div class="bf-card-desc">{description}</div>
-          <div class="bf-tags">{tag_html}</div>
-        </div>
-        """,
+        f'<div class="bf-card bf-accent-{accent}">'
+        f'<div class="bf-card-index">{index}</div>'
+        f'<div class="bf-card-title">{title}</div>'
+        f'<div class="bf-card-desc">{description}</div>'
+        f'<div class="bf-tags">{tag_html}</div>'
+        f'</div>',
         unsafe_allow_html=True,
     )
     st.page_link(page, label="Open module", icon=":material/arrow_forward:")

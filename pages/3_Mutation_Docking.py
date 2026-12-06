@@ -294,10 +294,13 @@ if mode == "Showcase preset":
                 f"AutoDock Vina best scores: WT {wt_score:.2f} kcal/mol, T790M {mut_score:.2f} kcal/mol, "
                 f"delta {delta:+.2f} kcal/mol ({direction}). Gatekeeper residue 790 closest ligand "
                 f"contact: WT THR {wt_contact} A, mutant MET {mut_contact} A. "
+                "Established fact: T790M increases the kinase's affinity for ATP, and because "
+                "gefitinib is ATP-competitive this shifts the competition toward ATP and lowers "
+                "inhibitor potency; do not claim that T790M reduces ATP affinity. "
                 "Write 4-6 sentences covering: (1) the steric and physicochemical effect of the "
-                "T790M gatekeeper methionine, (2) why increased ATP affinity matters for competitive "
-                "inhibitors, (3) how third-generation inhibitors such as osimertinib overcome T790M, "
-                "(4) one caveat about Vina scoring a rigid receptor."
+                "T790M gatekeeper methionine, (2) how the increased ATP affinity shifts the "
+                "competition with ATP, (3) how third-generation inhibitors such as osimertinib "
+                "overcome T790M, (4) one caveat about Vina scoring a rigid receptor."
             ),
             "md_llm_preset",
         ),

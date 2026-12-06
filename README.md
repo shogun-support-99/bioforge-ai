@@ -4,6 +4,26 @@ Computational biotech & disease-intelligence suite: hit-to-lead screening,
 explainable disease triage, and 3D mutation-to-docking — running on a free
 InstaBox machine with a free-only, 3-provider LLM fleet.
 
+## Live demo
+
+**https://8501-agreuhtr6h6pp5g7qutq4mdbg4.instabox.tech**
+
+Running on the free InstaBox sandbox (4 vCPU / 8 GiB). Nothing is installed
+locally and no API key is needed in the browser: analog generation, ADMET
+scoring, docking, folding and every LLM call execute on the remote machine.
+The link is live while the sandbox is running.
+
+### 60-second tour
+
+1. **Mission Control** — press *Run live diagnostics* to ping all three free
+   providers, check the toolchain, cache and disk.
+2. **Hit-to-Lead Lab** — the EGFR/gefitinib showcase is preloaded: 15 ranked
+   analogs, Tox21/hERG predictions, a 3Dmol.js pose, and a free-LLM critique.
+3. **Disease Triage** — move the six clinical sliders, then generate a cited
+   explanation grounded in PubMed abstracts.
+4. **Mutation Docking** — the WT vs T790M preset renders two linked 3D
+   viewers, delta telemetry, gatekeeper contacts, and a resistance summary.
+
 ## Stack
 
 | Layer | Choice |
@@ -86,6 +106,19 @@ Checked live from `biotech-lab` (values never printed):
 | NVIDIA ESMFold | **not entitled** | 404 `Function not found for account`; the free public ESM Atlas fallback works (≤400 aa) |
 | NVIDIA DiffDock | **not entitled** | HTTP 500 even with NVIDIA's sample payload; Vina fallback is used |
 
+## Verification
+
+| Check | Result |
+|---|---|
+| <code>python -m compileall app.py core ml pages</code> | pass |
+| Streamlit <code>AppTest</code> — home + all three pages, incl. navigation round-trips | 0 exceptions, 0 <code>st.error</code> |
+| Live Playwright pass at 1440×900 over the HTTPS proxy | all four titles correct, 0 <code>stException</code>, no tracebacks, no raw HTML |
+| Live free-LLM actions | NVIDIA NIM answered in 2.0–2.5 s on all three pages |
+| Secret scan (<code>nvapi-*</code>, <code>sk-*</code>, <code>ibp_*</code>, <code>ghp_*</code>) | no matches |
+| <code>.env</code>, <code>data/cache/</code>, <code>data/tdc/</code>, <code>__pycache__</code> | absent from git |
+
+Snapshots: <code>bioforge-base-v1</code> (clean stack) and <code>bioforge-live-v1</code> (demo-ready).
+
 ## Showcase presets
 
 `data/presets/` ships everything needed for an instant first paint:
@@ -105,8 +138,17 @@ Checked live from `biotech-lab` (values never printed):
 cd ~/bioforge-ai
 cp .env.example .env          # fill in locally; on InstaBox use Org Secrets
 uv pip install --python ~/biotech-env/bin/python --no-cache -r requirements.txt
-~/biotech-env/bin/streamlit run app.py --server.port 8501 --server.address 0.0.0.0
+~/biotech-env/bin/streamlit run app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true --server.enableCORS false --server.enableXsrfProtection false
 ```
+
+The CORS/XSRF flags are required only because the InstaBox HTTPS proxy terminates
+TLS in front of Streamlit's WebSocket. On a normal host, omit them.
+
+To expose the port from inside the sandbox:
+
+~~~bash
+instabox-port publish 8501 --public --name "BioForge AI" --json
+~~~
 
 Secrets are never committed. On InstaBox they arrive as `ibsec_...` proxy
 placeholders and are swapped for real values by the outbound proxy. Each base
