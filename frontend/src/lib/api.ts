@@ -70,6 +70,20 @@ export type HitToLeadPreset = {
   box_size: number;
 };
 
+export type HitToLeadRunResponse = {
+  target: string;
+  seed_smiles: string;
+  seed: Record<string, unknown>;
+  chembl: Record<string, unknown>;
+  candidates: Candidate[];
+  top_candidate: Candidate;
+  top_dock: DockResult | null;
+  protein_pdb: string;
+  protein_preset: string;
+  pocket_center: number[];
+  box_size: number;
+};
+
 export type LLMResult = {
   ok: boolean;
   text: string;
@@ -160,7 +174,12 @@ export const api = {
   health: () => request<Health>("/api/health"),
   hitToLeadPreset: () => request<HitToLeadPreset>("/api/hit-to-lead/preset"),
   hitToLeadRun: (body: { target: string; seed_smiles: string; analog_count: number; dock?: boolean }) =>
-    request<HitToLeadPreset>("/api/hit-to-lead/run", { method: "POST", body: JSON.stringify(body) }),
+    request<HitToLeadRunResponse>("/api/hit-to-lead/run", { method: "POST", body: JSON.stringify(body) }),
+  hitToLeadDock: (body: { smiles: string; name?: string }) =>
+    request<{ dock: DockResult; protein_pdb: string; name: string | null }>("/api/hit-to-lead/dock", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   hitToLeadCritique: (body: Record<string, unknown>) =>
     request<LLMResult>("/api/hit-to-lead/critique", { method: "POST", body: JSON.stringify(body) }),
   diseasePredict: (body: Record<string, unknown>) =>

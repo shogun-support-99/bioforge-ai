@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from api.schemas import (
     CritiqueRequest,
     DiseaseTriageRequest,
+    DockRequest,
     HitToLeadRunRequest,
     MutationAnalyzeRequest,
     MutationFoldRequest,
@@ -207,6 +208,26 @@ def hit_to_lead_run(request: HitToLeadRunRequest) -> dict[str, Any]:
         "pocket_center": list(POCKET_CENTER),
         "box_size": BOX_SIZE,
     }
+
+
+@app.post("/api/hit-to-lead/dock")
+def hit_to_lead_dock(request: DockRequest) -> dict[str, Any]:
+    pdb_text = _read_preset_text("2ity.pdb")
+    try:
+        dock = bionemo_client.dock_ligand(
+            pdb_text,
+            ligand_smiles=request.smiles,
+            num_poses=3,
+            cpu=2,
+            center=POCKET_CENTER,
+            box_size=BOX_SIZE,
+            exhaustiveness=6,
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=f"docking failed: {exc}") from exc
+    if not dock.get("ok"):
+        raise HTTPException(status_code=502, detail=str(dock.get("error", "docking failed")))
+    return {"dock": dock, "protein_pdb": pdb_text, "name": request.name}
 
 
 @app.post("/api/hit-to-lead/critique")

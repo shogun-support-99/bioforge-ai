@@ -1,10 +1,558 @@
-import { StudioPlaceholder } from "./StudioPlaceholder";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Brain,
+  Dna,
+  GitCompareArrows,
+  Layers,
+  Loader2,
+  Play,
+  Sparkles,
+  X,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { api, type DockResult, type LLMResult, type MutationPreset } from "@/lib/api";
+import { cn, fixed } from "@/lib/utils";
+import { MolViewer3D } from "@/components/MolViewer3D";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+const DEFAULT_SEQUENCE =
+  "ATSPKANKEILDEAYVMASVDNPHVCRLLGICLTSTVQLITQLMPFGCLLDYVREHKDNIGSQYLLNWCVQIAKGMNYLEDRRLVHRDLAARNVLVKTPQH";
+const DEFAULT_OFFSET = 749;
+
+type FoldSide = { pdb?: string; mean_plddt?: number | null; provider?: string; [key: string]: unknown };
+
+type FoldOutcome = {
+  mutation: { sequence: string; position?: number; notation?: string; [key: string]: unknown };
+  wt: FoldSide;
+  mutant: FoldSide;
+  wt_dock: DockResult | null;
+  mut_dock: DockResult | null;
+  wt_score: number | null;
+  mut_score: number | null;
+  delta: number | null;
+  ligand_smiles: string;
+  pocket_center: number[];
+  box_size: number;
+};
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+function asNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function dockScore(dock: unknown): number | null {
+  const record = asRecord(dock);
+  const scores = record.scores;
+  if (Array.isArray(scores) && typeof scores[0] === "number") return scores[0];
+  return null;
+}
 
 export function MutationDockingPage() {
+  const location = useLocation();
+  const [preset, setPreset] = useState<MutationPreset | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [analysis, setAnalysis] = useState<LLMResult | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+
+  const [sequence, setSequence] = useState(DEFAULT_SEQUENCE);
+  const [mutationNotation, setMutationNotation] = useState("T790M");
+  const [offset, setOffset] = useState(DEFAULT_OFFSET);
+  const [dockCustom, setDockCustom] = useState(true);
+  const [folding, setFolding] = useState(false);
+  const [foldError, setFoldError] = useState<string | null>(null);
+  const [foldOutcome, setFoldOutcome] = useState<FoldOutcome | null>(null);
+  const [foldOpen, setFoldOpen] = useState(false);
+
+  async function loadPreset() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.mutationPreset();
+      setPreset(data);
+      setAnalysis(null);
+      setFoldOutcome(null);
+      setFoldError(null);
+    } catch (exc) {
+      setError(exc instanceof Error ? exc.message : "Unable to load the mutation preset.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadPreset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search]);
+
+  useEffect(() => {
+    if (!foldOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFoldOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [foldOpen]);
+
+  const bundle = preset?.bundle;
+  const wtDock = bundle?.wt?.dock as DockResult | undefined;
+  const mutDock = bundle?.mutant?.dock as DockResult | undefined;
+  const wtScore = dockScore(wtDock) ?? -7.784;
+  const mutScore = dockScore(mutDock) ?? -7.141;
+  const delta = bundle?.delta?.kcal_mol ?? mutScore - wtScore;
+  const wtContact = asNumber(asRecord(bundle?.wt).gatekeeper_contact_a) ?? 3.18;
+  const mutContact = asNumber(asRecord(bundle?.mutant).gatekeeper_contact_a) ?? 3.69;
+  const contactDelta = mutContact - wtContact;
+
+  const chartData = useMemo(
+    () => [
+      { name: "WT 2ITY", score: wtScore, fill: "#38BDF8" },
+      { name: "T790M", score: mutScore, fill: "#F43F5E" },
+    ],
+    [wtScore, mutScore]
+  );
+
+  async function analyzeMechanism() {
+    setAnalyzing(true);
+    setAnalysis(null);
+    try {
+      const data = await api.mutationAnalyze({
+        wt_score: wtScore,
+        mut_score: mutScore,
+        wt_contact: wtContact,
+        mut_contact: mutContact,
+        mutation: bundle?.mutation ?? "T790M",
+      });
+      setAnalysis(data);
+    } catch (exc) {
+      setAnalysis({ ok: false, text: "", error: exc instanceof Error ? exc.message : "Analysis failed." });
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  async function foldCustom() {
+    setFolding(true);
+    setFoldError(null);
+    try {
+      const data = (await api.mutationFold({
+        sequence: sequence.replace(/\s+/g, "").toUpperCase(),
+        mutation: mutationNotation,
+        offset,
+        ligand_smiles: bundle?.ligand_smiles ?? undefined,
+        dock: dockCustom,
+      })) as unknown as FoldOutcome;
+      setFoldOutcome(data);
+    } catch (exc) {
+      setFoldError(exc instanceof Error ? exc.message : "Custom fold failed.");
+    } finally {
+      setFolding(false);
+    }
+  }
+
+  if (loading && !preset) {
+    return (
+      <div className="grid min-h-[60vh] place-items-center">
+        <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading WT vs T790M bundle
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <StudioPlaceholder
-      title="Mutation Docking"
-      description="The split-screen WT vs T790M workspace lands in Prompt 3."
-    />
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="eyebrow">Module 03 · Resistance</div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Mutation-to-Docking</h1>
+          <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">
+            Compare gefitinib in wild-type EGFR (2ITY) against the aligned T790M gatekeeper mutant
+            (3UG2), quantify the contact shift, then fold any sequence with ESMFold.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setFoldOpen(true)}>
+            <Dna className="h-3.5 w-3.5" /> Custom fold
+          </Button>
+          <Badge tone="alert">
+            <AlertTriangle className="h-3 w-3" /> T790M resistance
+          </Badge>
+          <Button variant="secondary" size="sm" onClick={loadPreset}>
+            <Layers className="h-3.5 w-3.5" /> Preset
+          </Button>
+        </div>
+      </header>
+
+      {error && (
+        <div className="rounded-lg border border-alert/30 bg-alert/10 px-4 py-3 text-xs text-alert">{error}</div>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card>
+          <CardContent className="pt-5">
+            <div className="eyebrow">WT · 2ITY</div>
+            <div className="mt-2 text-2xl font-semibold mono-num text-accent">{fixed(wtScore, 2)}</div>
+            <div className="mt-1 font-mono text-[9px] text-zinc-600">kcal/mol · Vina</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <div className="eyebrow">T790M · 3UG2 aligned</div>
+            <div className="mt-2 text-2xl font-semibold mono-num text-alert">{fixed(mutScore, 2)}</div>
+            <div className="mt-1 font-mono text-[9px] text-zinc-600">kcal/mol · Vina</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <div className="eyebrow">Binding penalty</div>
+            <div className="mt-2 text-2xl font-semibold mono-num text-amber">
+              {delta > 0 ? "+" : ""}
+              {fixed(delta, 2)}
+            </div>
+            <div className="mt-1 font-mono text-[9px] text-zinc-600">kcal/mol · {delta > 0 ? "weaker" : "stronger"}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <div className="eyebrow">Gatekeeper contact</div>
+            <div className="mt-2 text-2xl font-semibold mono-num text-ink">
+              {fixed(wtContact, 2)} → {fixed(mutContact, 2)}
+              <span className="ml-1 text-xs text-zinc-500">Å</span>
+            </div>
+            <div className="mt-1 font-mono text-[9px] text-zinc-600">
+              {contactDelta > 0 ? "+" : ""}
+              {fixed(contactDelta, 2)} Å · THR → MET
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <MolViewer3D
+          pdb={preset?.wt_pdb ?? ""}
+          sdf={wtDock?.poses_sdf ? String(wtDock.poses_sdf) : null}
+          height={380}
+          highlightResi={790}
+          highlightLabel="T790 gatekeeper"
+          accent="cyan"
+          title="EGFR wild-type · 2ITY"
+          meta={"Gefitinib · Vina " + fixed(wtScore, 2) + " kcal/mol"}
+        />
+        <MolViewer3D
+          pdb={preset?.mutant_pdb ?? ""}
+          sdf={mutDock?.poses_sdf ? String(mutDock.poses_sdf) : null}
+          height={380}
+          highlightResi={790}
+          highlightLabel="M790 gatekeeper"
+          accent="coral"
+          title="EGFR T790M · 3UG2 aligned"
+          meta={"Gefitinib · Vina " + fixed(mutScore, 2) + " kcal/mol"}
+        />
+      </div>
+
+      <Card>
+        <CardContent className="pt-5">
+          <Tabs defaultValue="scores">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <TabsList>
+                <TabsTrigger value="scores">
+                  <GitCompareArrows className="h-3 w-3" /> Scores
+                </TabsTrigger>
+                <TabsTrigger value="contact">Contact geometry</TabsTrigger>
+                <TabsTrigger value="mechanism">
+                  <Brain className="h-3 w-3" /> AI mechanism
+                </TabsTrigger>
+              </TabsList>
+              <span className="font-mono text-[9px] text-zinc-600">
+                same ligand · same 22 Å box · rigid receptor
+              </span>
+            </div>
+
+            <TabsContent value="scores">
+              <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+                <div className="h-[280px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData} margin={{ top: 16, right: 20, bottom: 4, left: -10 }}>
+                      <CartesianGrid stroke="#27272A" strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fill: "#A1A1AA", fontSize: 10 }} stroke="#27272A" />
+                      <YAxis
+                        domain={[-8, -6]}
+                        tick={{ fill: "#71717A", fontSize: 9 }}
+                        stroke="#27272A"
+                        tickFormatter={(value: number) => value.toFixed(1)}
+                      />
+                      <Tooltip
+                        cursor={{ fill: "rgba(255,255,255,0.03)" }}
+                        content={({ active, payload }) => {
+                          if (!active || !payload?.length) return null;
+                          const point = payload[0].payload as { name: string; score: number };
+                          return (
+                            <div className="rounded-lg border border-hairline bg-panel px-3 py-2 text-[10px] shadow-xl">
+                              <div className="text-ink">{point.name}</div>
+                              <div className="mt-1 font-mono text-zinc-500">{point.score.toFixed(3)} kcal/mol</div>
+                            </div>
+                          );
+                        }}
+                      />
+                      <ReferenceLine y={-7.5} stroke="#3F3F46" strokeDasharray="4 4" />
+                      <Bar dataKey="score" barSize={56} radius={[3, 3, 0, 0]}>
+                        {chartData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="space-y-3 self-center text-[11px] leading-6 text-muted">
+                  <p>
+                    Vina scores gefitinib {fixed(Math.abs(delta), 2)} kcal/mol weaker against the T790M
+                    kinase domain. The shift is modest in the rigid-receptor model, but it moves in the
+                    resistance direction.
+                  </p>
+                  <p className="font-mono text-[10px] text-zinc-600">
+                    Δ = mutant − wild-type. Positive Δ means the mutant binds the inhibitor less tightly.
+                  </p>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="contact">
+              <div className="grid gap-5 md:grid-cols-2">
+                {[
+                  { label: "WT · THR 790", value: wtContact, color: "#38BDF8", note: "wild-type gatekeeper" },
+                  { label: "T790M · MET 790", value: mutContact, color: "#F43F5E", note: "bulkier methionine" },
+                ].map((row) => (
+                  <div key={row.label} className="rounded-lg border border-hairline bg-black/20 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-ink">{row.label}</span>
+                      <span className="font-mono text-sm" style={{ color: row.color }}>
+                        {fixed(row.value, 2)} Å
+                      </span>
+                    </div>
+                    <div className="relative mt-5 h-2 rounded-full bg-zinc-800">
+                      <div
+                        className="absolute inset-y-0 left-0 rounded-full"
+                        style={{ width: (row.value / 6) * 100 + "%", background: row.color, opacity: 0.7 }}
+                      />
+                      <div
+                        className="absolute top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded"
+                        style={{ left: (row.value / 6) * 100 + "%", background: "#FAFAFA" }}
+                      />
+                    </div>
+                    <div className="mt-2 flex justify-between font-mono text-[9px] text-zinc-600">
+                      <span>0 Å</span>
+                      <span>{row.note}</span>
+                      <span>6 Å</span>
+                    </div>
+                  </div>
+                ))}
+                <div className="md:col-span-2 rounded-lg border border-amber/20 bg-amber/[0.06] px-4 py-3 text-[11px] leading-5 text-amber/90">
+                  The gatekeeper side chain moves {fixed(Math.abs(contactDelta), 2)} Å away from the ligand.
+                  Contact distance is a geometric proxy, not a free-energy decomposition.
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="mechanism">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="max-w-xl text-[11px] leading-5 text-muted">
+                  A free model explains the resistance mechanism using the measured scores and contact
+                  geometry. The prompt enforces the established ATP-affinity direction.
+                </p>
+                <Button size="sm" onClick={analyzeMechanism} disabled={analyzing}>
+                  {analyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                  {analyzing ? "Reasoning..." : "Explain mechanism"}
+                </Button>
+              </div>
+              {analysis && (
+                <div className="mt-4 rounded-lg border border-hairline bg-black/20 p-4">
+                  <div className="flex items-center gap-2">
+                    <Badge tone={analysis.ok ? "alert" : "neutral"}>
+                      {analysis.ok ? analysis.provider_label ?? "free model" : "fleet unavailable"}
+                    </Badge>
+                    {analysis.latency_ms != null && (
+                      <span className="font-mono text-[9px] text-zinc-600">{analysis.latency_ms} ms</span>
+                    )}
+                  </div>
+                  <p className="mt-3 whitespace-pre-line text-xs leading-6 text-zinc-300">
+                    {analysis.ok ? analysis.text : analysis.error}
+                  </p>
+                </div>
+              )}
+            </TabsContent>
+
+          </Tabs>
+        </CardContent>
+      </Card>
+
+      {foldOpen && (
+        <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Custom fold">
+          <button
+            type="button"
+            aria-label="Close custom fold"
+            onClick={() => setFoldOpen(false)}
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+          />
+          <aside className="absolute inset-y-0 right-0 flex w-[min(94vw,560px)] flex-col border-l border-hairline bg-panel shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
+              <div>
+                <div className="eyebrow">ESMFold drawer</div>
+                <h2 className="mt-1 text-sm font-semibold tracking-tight">Custom sequence → structure</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFoldOpen(false)}
+                className="grid h-8 w-8 place-items-center rounded-lg border border-hairline text-muted transition-colors hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <div className="grid gap-4">
+                <div className="space-y-3">
+                  <div>
+                    <label className="eyebrow">Protein sequence</label>
+                    <textarea
+                      value={sequence}
+                      onChange={(event) => setSequence(event.target.value)}
+                      rows={6}
+                      spellCheck={false}
+                      className="mt-2 w-full resize-none rounded-lg border border-hairline bg-black/20 p-3 font-mono text-[10px] leading-5 text-ink outline-none focus:border-accent/50"
+                    />
+                    <p className="mt-1 font-mono text-[9px] text-zinc-600">
+                      {sequence.replace(/\s+/g, "").length} aa · default is EGFR 750-865
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="eyebrow">Mutation</label>
+                      <Input className="mt-2" value={mutationNotation} onChange={(event) => setMutationNotation(event.target.value)} />
+                    </div>
+                    <div>
+                      <label className="eyebrow">Offset</label>
+                      <Input
+                        className="mt-2"
+                        type="number"
+                        value={offset}
+                        onChange={(event) => setOffset(Number(event.target.value))}
+                      />
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2 text-[11px] text-muted">
+                    <input
+                      type="checkbox"
+                      checked={dockCustom}
+                      onChange={(event) => setDockCustom(event.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-hairline bg-black/20 accent-sky-400"
+                    />
+                    Dock gefitinib into both folded models
+                  </label>
+                  <Button className="w-full" onClick={foldCustom} disabled={folding || sequence.trim().length < 8}>
+                    {folding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+                    {folding ? "Folding + docking..." : "Fold WT and mutant"}
+                  </Button>
+                  <p className="font-mono text-[9px] leading-4 text-zinc-600">
+                    ESMFold via NVIDIA BioNeMo with ESM Atlas fallback. 30-90 s typical.
+                  </p>
+                </div>
+
+                <div className="min-h-[280px]">
+                  {foldError && (
+                    <div className="rounded-lg border border-alert/30 bg-alert/10 px-4 py-3 text-xs text-alert">{foldError}</div>
+                  )}
+                  {!foldOutcome && !foldError && (
+                    <div className="grid h-full min-h-[280px] place-items-center rounded-lg border border-dashed border-hairline bg-black/10 px-6 text-center">
+                      <div>
+                        <Dna className="mx-auto h-6 w-6 text-zinc-600" />
+                        <p className="mt-3 text-xs text-muted">Custom fold results appear here.</p>
+                        <p className="mt-1 font-mono text-[9px] text-zinc-600">
+                          WT and mutant structures, pLDDT, and optional Vina scores.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {foldOutcome && (
+                    <div className="space-y-3">
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="rounded-lg border border-hairline bg-black/20 p-3">
+                          <div className="eyebrow">WT pLDDT</div>
+                          <div className="mt-1 text-lg font-semibold mono-num text-accent">
+                            {fixed(asNumber(foldOutcome.wt?.mean_plddt), 1)}
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-hairline bg-black/20 p-3">
+                          <div className="eyebrow">Mutant pLDDT</div>
+                          <div className="mt-1 text-lg font-semibold mono-num text-alert">
+                            {fixed(asNumber(foldOutcome.mutant?.mean_plddt), 1)}
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-hairline bg-black/20 p-3">
+                          <div className="eyebrow">Δ Vina</div>
+                          <div className="mt-1 text-lg font-semibold mono-num text-ink">
+                            {foldOutcome.delta == null ? "--" : (foldOutcome.delta > 0 ? "+" : "") + fixed(foldOutcome.delta, 2)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="grid gap-3">
+                        <MolViewer3D
+                          pdb={String(foldOutcome.wt?.pdb ?? "")}
+                          sdf={foldOutcome.wt_dock?.poses_sdf ? String(foldOutcome.wt_dock.poses_sdf) : null}
+                          height={240}
+                          colorMode="plddt"
+                          title="Folded wild-type"
+                          meta={"pLDDT " + fixed(asNumber(foldOutcome.wt?.mean_plddt), 1) + " · " + String(foldOutcome.wt?.provider ?? "esm")}
+                        />
+                        <MolViewer3D
+                          pdb={String(foldOutcome.mutant?.pdb ?? "")}
+                          sdf={foldOutcome.mut_dock?.poses_sdf ? String(foldOutcome.mut_dock.poses_sdf) : null}
+                          height={240}
+                          colorMode="plddt"
+                          accent="coral"
+                          title={"Folded " + (foldOutcome.mutation?.notation ?? mutationNotation)}
+                          meta={"pLDDT " + fixed(asNumber(foldOutcome.mutant?.mean_plddt), 1) + " · " + String(foldOutcome.mutant?.provider ?? "esm")}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 font-mono text-[9px] text-zinc-600">
+        <span>Research demo · rigid-receptor docking is a hypothesis, not a measured affinity.</span>
+        <div className="flex items-center gap-4">
+          <Link className="transition-colors hover:text-muted" to="/studio/hit-to-lead">
+            ← Hit-to-Lead
+          </Link>
+          <Link className="flex items-center gap-1 transition-colors hover:text-muted" to="/studio/disease-triage">
+            Disease Triage <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

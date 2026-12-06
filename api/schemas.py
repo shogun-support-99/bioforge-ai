@@ -25,7 +25,7 @@ class HealthResponse(BaseModel):
 
 class HitToLeadRunRequest(BaseModel):
     target: str = Field(default="EGFR", min_length=1, max_length=40)
-    seed_smiles: str = Field(default=DEFAULT_SEED_SMILES, min_length=4, max_length=400)
+    seed_smiles: str = Field(default=DEFAULT_SEED_SMILES, min_length=1, max_length=400)
     analog_count: int = Field(default=15, ge=5, le=15)
     dock: bool = True
 
@@ -36,6 +36,11 @@ class HitToLeadRunRequest(BaseModel):
         if not value:
             raise ValueError("seed_smiles must not be empty")
         return value
+
+
+class DockRequest(BaseModel):
+    smiles: str = Field(min_length=1, max_length=400)
+    name: str | None = None
 
 
 class CritiqueRequest(BaseModel):
@@ -67,7 +72,7 @@ class MutationFoldRequest(BaseModel):
     sequence: str = Field(min_length=8, max_length=1024)
     mutation: str = Field(default="T790M", min_length=3, max_length=12)
     offset: int = Field(default=0, ge=-999, le=9999)
-    ligand_smiles: str = Field(default=DEFAULT_SEED_SMILES, min_length=4, max_length=400)
+    ligand_smiles: str = Field(default=DEFAULT_SEED_SMILES, min_length=1, max_length=400)
     dock: bool = True
 
 
