@@ -1,0 +1,140 @@
+{
+  "trained_at": "2026-12-06T08:04:54.748562+00:00",
+  "features": "Morgan 1024 bits r2 + 6 descriptors",
+  "tox21": {
+    "NR-AR": {
+      "label": "NR-AR",
+      "n_total": 7265,
+      "n_train": 5812,
+      "n_test": 1453,
+      "positives": 309,
+      "auc": 0.7125,
+      "accuracy": 0.9615,
+      "model_file": "admet_tox21_NR-AR.txt"
+    },
+    "NR-AR-LBD": {
+      "label": "NR-AR-LBD",
+      "n_total": 6758,
+      "n_train": 5406,
+      "n_test": 1352,
+      "positives": 237,
+      "auc": 0.7635,
+      "accuracy": 0.9749,
+      "model_file": "admet_tox21_NR-AR-LBD.txt"
+    },
+    "NR-AhR": {
+      "label": "NR-AhR",
+      "n_total": 6549,
+      "n_train": 5239,
+      "n_test": 1310,
+      "positives": 768,
+      "auc": 0.8891,
+      "accuracy": 0.8931,
+      "model_file": "admet_tox21_NR-AhR.txt"
+    },
+    "NR-Aromatase": {
+      "label": "NR-Aromatase",
+      "n_total": 5821,
+      "n_train": 4656,
+      "n_test": 1165,
+      "positives": 300,
+      "auc": 0.8635,
+      "accuracy": 0.9597,
+      "model_file": "admet_tox21_NR-Aromatase.txt"
+    },
+    "NR-ER": {
+      "label": "NR-ER",
+      "n_total": 6193,
+      "n_train": 4954,
+      "n_test": 1239,
+      "positives": 793,
+      "auc": 0.6834,
+      "accuracy": 0.8499,
+      "model_file": "admet_tox21_NR-ER.txt"
+    },
+    "NR-ER-LBD": {
+      "label": "NR-ER-LBD",
+      "n_total": 6955,
+      "n_train": 5564,
+      "n_test": 1391,
+      "positives": 350,
+      "auc": 0.816,
+      "accuracy": 0.9561,
+      "model_file": "admet_tox21_NR-ER-LBD.txt"
+    },
+    "NR-PPAR-gamma": {
+      "label": "NR-PPAR-gamma",
+      "n_total": 6450,
+      "n_train": 5160,
+      "n_test": 1290,
+      "positives": 186,
+      "auc": 0.8252,
+      "accuracy": 0.9736,
+      "model_file": "admet_tox21_NR-PPAR-gamma.txt"
+    },
+    "SR-ARE": {
+      "label": "SR-ARE",
+      "n_total": 5832,
+      "n_train": 4665,
+      "n_test": 1167,
+      "positives": 942,
+      "auc": 0.8259,
+      "accuracy": 0.8475,
+      "model_file": "admet_tox21_SR-ARE.txt"
+    },
+    "SR-ATAD5": {
+      "label": "SR-ATAD5",
+      "n_total": 7072,
+      "n_train": 5657,
+      "n_test": 1415,
+      "positives": 264,
+      "auc": 0.8852,
+      "accuracy": 0.9576,
+      "model_file": "admet_tox21_SR-ATAD5.txt"
+    },
+    "SR-HSE": {
+      "label": "SR-HSE",
+      "n_total": 6467,
+      "n_train": 5173,
+      "n_test": 1294,
+      "positives": 372,
+      "auc": 0.7718,
+      "accuracy": 0.9389,
+      "model_file": "admet_tox21_SR-HSE.txt"
+    },
+    "SR-MMP": {
+      "label": "SR-MMP",
+      "n_total": 5810,
+      "n_train": 4648,
+      "n_test": 1162,
+      "positives": 918,
+      "auc": 0.9168,
+      "accuracy": 0.9071,
+      "model_file": "admet_tox21_SR-MMP.txt"
+    },
+    "SR-p53": {
+      "label": "SR-p53",
+      "n_total": 6774,
+      "n_train": 5419,
+      "n_test": 1355,
+      "positives": 423,
+      "auc": 0.8659,
+      "accuracy": 0.924,
+      "model_file": "admet_tox21_SR-p53.txt"
+    }
+  },
+  "tox21_mean_auc": 0.8182,
+  "herg": {
+    "label": "hERG",
+    "n_total": 655,
+    "n_train": 524,
+    "n_test": 131,
+    "positives": 451,
+    "auc": 0.8678,
+    "accuracy": 0.8168,
+    "model_file": "admet_herg.txt"
+  },
+  "elapsed_s": 21.3,
+  "source": "Therapeutics Data Commons (PyTDC)",
+  "disclaimer": "Research demo only; not a regulatory toxicity assessment."
+}

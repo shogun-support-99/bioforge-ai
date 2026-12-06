@@ -22,6 +22,7 @@ biotech-env/
 # --- Runtime data / model artifacts ---
 data/cache/
 data/cache/**
+data/tdc/
 *.pkl
 *.joblib
 *.pdbqt

@@ -458,13 +458,19 @@ def dock_vina(
             return {"ok": False, "engine": "vina", "error": f"ligand prep failed: {exc}"}
 
     num_poses = max(1, min(int(num_poses), 9))
+    receptor_text = "\n".join(
+        line for line in protein_pdb.splitlines() if line.startswith("ATOM")
+    ) + "\nEND\n"
+    if "ATOM" not in receptor_text:
+        return {"ok": False, "engine": "vina", "error": "protein_pdb has no ATOM records"}
     key = sha1_key(
         {
             "endpoint": "vina",
-            "protein": hashlib.sha1(protein_pdb.encode("utf-8")).hexdigest(),
+            "protein": hashlib.sha1(receptor_text.encode("utf-8")).hexdigest(),
             "ligand": hashlib.sha1(ligand_sdf.encode("utf-8")).hexdigest(),
             "num_poses": num_poses,
             "box": box_size,
+            "center": [round(float(c), 2) for c in center] if center else None,
             "cpu": cpu,
             "exhaustiveness": exhaustiveness,
         }
@@ -479,7 +485,7 @@ def dock_vina(
     workdir = Path(tempfile.mkdtemp(prefix="bf-vina-", dir=str(cache_dir())))
     try:
         receptor = workdir / "receptor.pdb"
-        receptor.write_text(protein_pdb, "utf-8")
+        receptor.write_text(receptor_text, "utf-8")
         rec_pdbqt = workdir / "receptor.pdbqt"
         prep = subprocess.run(
             ["obabel", str(receptor), "-O", str(rec_pdbqt), "-xr", "-h"],
@@ -571,6 +577,8 @@ def dock_ligand(
     num_poses: int = 3,
     allow_vina_fallback: bool = True,
     cpu: int = 2,
+    center: tuple[float, float, float] | None = None,
+    box_size: float = 22.0,
 ) -> dict[str, Any]:
     """DiffDock NIM first, local Vina on failure (or when requested)."""
     diff = dock_diffdock(protein_pdb, ligand_smiles, ligand_sdf, num_poses)
@@ -585,6 +593,8 @@ def dock_ligand(
         ligand_sdf,
         num_poses=num_poses,
         cpu=cpu,
+        center=center,
+        box_size=box_size,
     )
     vina["fallback_from"] = "diffdock"
     vina["diffdock_error"] = diff.get("error")

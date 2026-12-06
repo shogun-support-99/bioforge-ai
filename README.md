@@ -2,7 +2,7 @@
 
 Computational biotech & disease-intelligence suite: hit-to-lead screening,
 explainable disease triage, and 3D mutation-to-docking — running on a free
-InstaBox machine with a 3-provider free LLM router.
+InstaBox machine with a free-only, 3-provider LLM fleet.
 
 ## Stack
 
@@ -13,16 +13,38 @@ InstaBox machine with a 3-provider free LLM router.
 | Cheminformatics | RDKit, Meeko, AutoDock Vina, Open Babel |
 | ML | PyTDC, scikit-learn, LightGBM, SHAP |
 | UI | Streamlit + 3Dmol.js 3.0.0 WebGL |
-| LLMs | NVIDIA NIM → TokenHarbor → OneAIAPIKey |
+| LLMs | NVIDIA NIM → TokenHarbor → OneAIAPIKey (39 free models) |
+
+## Modules
+
+| File | Responsibility |
+|---|---|
+| `core/chem_utils.py` | RDKit single-edit analog enumeration, sanitisation/canonicalisation, Lipinski Rule-of-5, QED, composite lead ranking. |
+| `core/bio_apis.py` | ChEMBL target + IC50 context, PubMed E-utilities, RCSB PDB fetch; namespaced disk cache with stale-fallback. |
+| `ml/admet_scorer.py` | TDC Tox21 (12 assays) + hERG LightGBM on Morgan FP + descriptors; transparent structural-alert fallback. |
+| `ml/disease_models.py` | Cardiovascular / diabetes LightGBM + exact SHAP TreeExplainer drivers; synthetic cohort. |
+| `pages/1_Hit_to_Lead.py` | EGFR / Gefitinib inputs, ranked analog table, QED×Tox21 scatter, 2ITY pocket docking in 3Dmol.js, LLM critique. |
+| `pages/2_Disease_Triage.py` | Six clinical sliders, semicircular risk gauge, SHAP bars, PubMed grounding, cited LLM explanation. |
+
+### Measured demo metrics
+
+| Model | Metric |
+|---|---|
+| Tox21 (12-assay mean) | ROC-AUC **0.818** |
+| hERG | ROC-AUC **0.868** |
+| Cardiovascular (synthetic) | ROC-AUC **0.764** |
+| Diabetes (synthetic) | ROC-AUC **0.718** |
+| Gefitinib → 2ITY ATP pocket | Vina **−7.78 kcal/mol** |
+| Top analog BF-06 | Vina **−7.91 kcal/mol** |
 
 ## Core engine (Prompt 2)
 
 | File | Responsibility |
 |---|---|
-| `core/llm_router.py` | Ordered OpenAI-compatible failover; returns text + provider/model/latency + per-attempt errors. Key-free error redaction. |
+| `core/llm_router.py` | Ordered OpenAI-compatible failover across the whole free pool; returns text + provider/model/latency + per-attempt trace. Key-free error redaction. |
 | `core/bionemo_client.py` | SHA-1 disk cache; ESMFold NIM (20-AA filter, ≤1024 aa, CA pLDDT); DiffDock NIM; AutoDock Vina + Meeko CPU fallback. |
 | `core/viewer_3dmol.py` | 3Dmol.js 3.0.0 CDN viewer, `#060913` canvas, pLDDT cartoon, ligand sticks, coral mutant highlight, HUD toggles. |
-| `core/ui_theme.py` | HUD header, KPI/module cards, provider dots, cached telemetry, shared sidebar nav. |
+| `core/ui_theme.py` | HUD header, KPI/module cards, provider dots, cached telemetry, shared sidebar nav, dark Plotly theme. |
 | `app.py` | Mission Control with on-demand live diagnostics (5-token pings, toolchain, cache, disk). |
 
 ### Viewer defaults (laptop-RAM friendly)
@@ -32,28 +54,52 @@ InstaBox machine with a 3-provider free LLM router.
 * One iframe per view; split-screen pages should stay to a single tab.
 * All folding/docking/LLM work happens on `biotech-lab`; the browser receives only PDB/SDF text.
 
+## Free-model fleet
+
+Discovered live from each provider's `/v1/models` and probed with a 12-token
+completion; the catalog is `data/presets/free_models.json` (policy:
+`free-only`).
+
+| Provider | Free models | Notes |
+|---|---|---|
+| NVIDIA NIM | 12 | `nvidia/nemotron-3.5-bolt-e4b` default, ~0.2–0.7 s |
+| TokenHarbor | 4 | only `:free` IDs; paid IDs return HTTP 402 |
+| OneAIAPIKey | 23 | `:free` only; **one request at a time** (free lane) |
+| **Total** | **39** | router tries the whole pool in order |
+
+The router rejects any override that is not in the free catalog (or does not
+end in `:free`) and logs a warning instead of calling a paid model. OneAI calls
+are sequential because parallel requests return HTTP 429. All calls return
+redacted errors; key values are never logged or rendered.
+
 ## Provider status
 
 Checked live from `biotech-lab` (values never printed):
 
 | Provider | State | Notes |
 |---|---|---|
-| NVIDIA NIM (LLM) | **works** | `nvidia/nemotron-3.5-bolt-e4b`, ~300 ms |
-| OneAIAPIKey | **works** | `nvidia-deepseek-v4-1-flash:free`, ~0.8–1.3 s |
-| TokenHarbor | key valid, **no plan/credits** | HTTP 402 on every model; top up or activate a plan |
+| NVIDIA NIM (LLM) | **works** | 12 free chat models |
+| TokenHarbor (LLM) | **works — free lane** | 4 `:free` models; paid models 402 (no plan) |
+| OneAIAPIKey (LLM) | **works** | 23 `:free` models, serialised |
 | NVIDIA ESMFold | **not entitled** | 404 `Function not found for account`; enable BioNeMo on build.nvidia.com |
 | NVIDIA DiffDock | **not entitled** | HTTP 500 even with NVIDIA's sample payload; Vina fallback is used |
 
-The router keeps the required NVIDIA → TokenHarbor → OneAI order. A 402 from
-TokenHarbor fails fast and falls through to OneAI. ESMFold/DiffDock failures
-return structured errors plus a hint, and docking falls back to local Vina.
+## Showcase presets
+
+`data/presets/` ships everything needed for an instant first paint:
+
+* `2ity.pdb` — EGFR kinase domain with gefitinib (IRE) co-crystal ligand.
+* `hit_to_lead_demo.json` — 15 ranked analogs, ChEMBL context, ADMET scores, and both docked poses.
+* `admet_*.txt` + `admet_models.json` — 12 Tox21 boosters + hERG booster and metrics.
+* `disease_cvd.txt` / `disease_diabetes.txt` + `disease_models.json` — risk boosters, feature metadata, AUCs.
+* `free_models.json` — free-model catalog used by the router.
 
 ## Setup
 
 ```bash
 cd ~/bioforge-ai
 cp .env.example .env          # fill in locally; on InstaBox use Org Secrets
-~/biotech-env/bin/pip install --no-cache-dir -r requirements.txt
+uv pip install --python ~/biotech-env/bin/python --no-cache -r requirements.txt
 ~/biotech-env/bin/streamlit run app.py --server.port 8501 --server.address 0.0.0.0
 ```
 
@@ -69,15 +115,20 @@ URL host must match the secret's allowed host:
 
 ```
 app.py                 Mission Control + diagnostics
-core/                  router, BioNeMo client, 3Dmol viewer, theme
-ml/                    ADMET + disease models (Prompt 3)
+core/                  router, BioNeMo client, 3Dmol viewer, theme, chem/bio APIs
+ml/                    ADMET + disease models with SHAP
 pages/                 the three workflow screens
-data/presets/          cached showcase structures
+data/presets/          cached structures, boosters, demo bundles, free-model catalog
 data/cache/            SHA-1 response cache (gitignored)
+data/tdc/              raw PyTDC downloads (gitignored)
 ```
 
 ## Notes
 
 * `py3dmol` installs the module `py3Dmol` (`import py3Dmol`).
 * PyTDC pins `numpy<2` and `rdkit<2024.3.1`, hence Python 3.11.
+* `pyarrow==17.0.0` is pinned because newer wheels require NumPy 2; Streamlit
+  tables need a NumPy-1.26-compatible build.
 * `requirements.txt` adds `gemmi` (Meeko) and `setuptools<81` (PyTDC's `pkg_resources`).
+* Research demo only — predicted toxicity, risk and docking scores are
+  computational hypotheses, not experimental measurements or medical advice.

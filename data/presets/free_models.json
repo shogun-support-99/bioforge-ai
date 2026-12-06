@@ -1,0 +1,389 @@
+{
+  "generated_at": "2026-12-06T07:57:51.931907+00:00",
+  "policy": "free-only",
+  "providers": {
+    "nvidia": {
+      "label": "NVIDIA NIM",
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "models": [
+        {
+          "id": "poolside/laguna-xs-2.1",
+          "status": "ok",
+          "latency_ms": 86,
+          "finish": "stop",
+          "content_chars": 3,
+          "reasoning_chars": 0
+        },
+        {
+          "id": "nvidia/nemotron-3.5-bolt-e4b",
+          "status": "ok",
+          "latency_ms": 209,
+          "finish": "stop",
+          "content_chars": 2,
+          "reasoning_chars": 0
+        },
+        {
+          "id": "nvidia/nemotron-3-ultra-550b-a55b",
+          "status": "ok",
+          "latency_ms": 398,
+          "finish": "length",
+          "content_chars": 2,
+          "reasoning_chars": 37
+        },
+        {
+          "id": "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
+          "status": "ok",
+          "latency_ms": 475,
+          "finish": "stop",
+          "content_chars": 24,
+          "reasoning_chars": 0
+        },
+        {
+          "id": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "status": "ok",
+          "latency_ms": 171,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 41
+        },
+        {
+          "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+          "status": "ok",
+          "latency_ms": 239,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 49
+        },
+        {
+          "id": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "status": "ok",
+          "latency_ms": 388,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 45
+        },
+        {
+          "id": "thinkingmachines/inkling-2-small",
+          "status": "ok",
+          "latency_ms": 444,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 42
+        },
+        {
+          "id": "stepfun-ai/step-5-preview",
+          "status": "ok",
+          "latency_ms": 584,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 45
+        },
+        {
+          "id": "moonshotai/kimi-k3.1-pro",
+          "status": "ok",
+          "latency_ms": 1414,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 51
+        },
+        {
+          "id": "mistralai/mistral-large-4-1t-a52b",
+          "status": "ok",
+          "latency_ms": 3315,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 46
+        },
+        {
+          "id": "minimaxai/minimax-m3.1-flash",
+          "status": "ok",
+          "latency_ms": 28061,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 46
+        }
+      ],
+      "failed": [
+        {
+          "id": "google/gemma-3-4b-it",
+          "status": "fail",
+          "latency_ms": 69,
+          "error": "NotFoundError: Error code: 404"
+        },
+        {
+          "id": "google/gemma-3-12b-it",
+          "status": "fail",
+          "latency_ms": 72,
+          "error": "NotFoundError: Error code: 404"
+        },
+        {
+          "id": "nvidia/cosmos-reason2-8b",
+          "status": "fail",
+          "latency_ms": 52,
+          "error": "NotFoundError: Error code: 404"
+        },
+        {
+          "id": "z-ai/glm-5.3-flash",
+          "status": "fail",
+          "latency_ms": 35049,
+          "error": "APITimeoutError: Request timed out."
+        }
+      ]
+    },
+    "tokenharbor": {
+      "label": "TokenHarbor",
+      "base_url": "https://tokenharbor.ai/v1",
+      "models": [
+        {
+          "id": "deepseek-v4.1-flash:free",
+          "status": "ok",
+          "latency_ms": 1066,
+          "finish": "stop",
+          "content_chars": 2,
+          "reasoning_chars": 0
+        },
+        {
+          "id": "deepseek-v4-flash:free",
+          "status": "ok",
+          "latency_ms": 1383,
+          "finish": "stop",
+          "content_chars": 3,
+          "reasoning_chars": 0
+        },
+        {
+          "id": "mimo-v2.6-flash:free",
+          "status": "ok",
+          "latency_ms": 2061,
+          "finish": "stop",
+          "content_chars": 2,
+          "reasoning_chars": 37
+        },
+        {
+          "id": "mimo-v2.5:free",
+          "status": "ok",
+          "latency_ms": 6783,
+          "finish": "stop",
+          "content_chars": 2,
+          "reasoning_chars": 35
+        }
+      ],
+      "failed": []
+    },
+    "oneai": {
+      "label": "OneAIAPIKey",
+      "base_url": "https://api.oneaiapikey.com/v1",
+      "models": [
+        {
+          "id": "qwen4-35b-abliterated:free",
+          "status": "ok",
+          "latency_ms": 565,
+          "finish": "stop",
+          "content_chars": 3,
+          "reasoning_chars": 0
+        },
+        {
+          "id": "qwen-qwen3.8-27b:free",
+          "status": "ok",
+          "latency_ms": 758,
+          "finish": "stop",
+          "content_chars": 2,
+          "reasoning_chars": 0
+        },
+        {
+          "id": "lfm-3-1-7b:free",
+          "status": "ok",
+          "latency_ms": 1575,
+          "finish": "stop",
+          "content_chars": 2,
+          "reasoning_chars": 31
+        },
+        {
+          "id": "nvidia-nemotron-3-ultra-550b-a55b-1:free",
+          "status": "ok",
+          "latency_ms": 2054,
+          "finish": "stop",
+          "content_chars": 2,
+          "reasoning_chars": 31
+        },
+        {
+          "id": "minimaxai-minimax-m3-1-flash:free",
+          "status": "ok",
+          "latency_ms": 15060,
+          "finish": "stop",
+          "content_chars": 2,
+          "reasoning_chars": 0
+        },
+        {
+          "id": "nvidia-deepseek-v4-1-flash:free",
+          "status": "ok",
+          "latency_ms": 696,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 69
+        },
+        {
+          "id": "step-5:free",
+          "status": "ok",
+          "latency_ms": 954,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "glm-4.7-flash:free",
+          "status": "ok",
+          "latency_ms": 1179,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "nemotron-3-5-lightning:free",
+          "status": "ok",
+          "latency_ms": 1188,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "nemotron-3-5-lightning-1:free",
+          "status": "ok",
+          "latency_ms": 1263,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "nemotron-3.5-super-vl:free",
+          "status": "ok",
+          "latency_ms": 1541,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "status": "ok",
+          "latency_ms": 1562,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "nvidia-nemotron-3-ultra-550b-a55b-3:free",
+          "status": "ok",
+          "latency_ms": 1612,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "hy4-flash:free",
+          "status": "ok",
+          "latency_ms": 1654,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "nemotron-3-nano-omni-30b-a3b-reasoning-1:free",
+          "status": "ok",
+          "latency_ms": 1730,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "laguna-xs-2.1:free",
+          "status": "ok",
+          "latency_ms": 1822,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "ernie-5.5-flash-preview-2:free",
+          "status": "ok",
+          "latency_ms": 2153,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "gpt-6-luna:free",
+          "status": "ok",
+          "latency_ms": 2193,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "nemotron-3.5-super-vl-2:free",
+          "status": "ok",
+          "latency_ms": 2222,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "ernie-5.5-flash-preview:free",
+          "status": "ok",
+          "latency_ms": 5835,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        },
+        {
+          "id": "deepseek-v4-flash-0731-1:free",
+          "status": "ok",
+          "latency_ms": 7399,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 62
+        },
+        {
+          "id": "redhatai-kimi-k3-nvfp4:free",
+          "status": "ok",
+          "latency_ms": 9119,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 59
+        },
+        {
+          "id": "qwen3.8-27b-uncensored:free",
+          "status": "ok",
+          "latency_ms": 16744,
+          "finish": "length",
+          "content_chars": 0,
+          "reasoning_chars": 71
+        }
+      ],
+      "failed": [
+        {
+          "id": "beam-1-0:free",
+          "status": "fail",
+          "latency_ms": 388,
+          "error": "BadRequestError: Error code: 400 - The model beam-1-0:free is currently unavailable. Use kenari-free or pick another model from /v1/models."
+        },
+        {
+          "id": "flint-v1.0-2:free",
+          "status": "fail",
+          "latency_ms": 204,
+          "error": "NotFoundError: Error code: 404 - The model could not answer this request. Try again shortly, or pick another model."
+        },
+        {
+          "id": "longcat-2.5:free",
+          "status": "fail",
+          "latency_ms": 810,
+          "error": "BadRequestError: Error code: 400 - The model longcat-2.5:free is currently unavailable. Use kenari-free or pick another model from /v1/models."
+        },
+        {
+          "id": "solar-mini4:free",
+          "status": "fail",
+          "latency_ms": 154,
+          "error": "BadRequestError: Error code: 400 - The model solar-mini4-1:free is currently unavailable. Use kenari-free or pick another model from /v1/models."
+        }
+      ]
+    }
+  }
+}

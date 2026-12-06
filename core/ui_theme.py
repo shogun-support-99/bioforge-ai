@@ -205,3 +205,44 @@ def sidebar_nav() -> None:
     st.page_link("pages/1_Hit_to_Lead.py", label="01 // Hit-to-Lead Lab", icon=":material/science:")
     st.page_link("pages/2_Disease_Triage.py", label="02 // Disease Triage", icon=":material/monitor_heart:")
     st.page_link("pages/3_Mutation_Docking.py", label="03 // Mutation Docking", icon=":material/biotech:")
+
+
+
+def style_plotly(fig, height: int = 360, title: str | None = None):
+    """Apply the BioForge dark laboratory theme to a Plotly figure."""
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(
+            family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+            color="#DDF6FF",
+            size=11,
+        ),
+        margin=dict(l=12, r=12, t=42 if title else 14, b=12),
+        height=height,
+        title=dict(text=title, font=dict(size=12, color="#7FE9FF")) if title else None,
+        legend=dict(
+            bgcolor="rgba(6,9,19,0.65)",
+            bordercolor="rgba(0,240,255,0.18)",
+            borderwidth=1,
+            font=dict(size=10),
+        ),
+        hoverlabel=dict(
+            bgcolor="#0B1220",
+            bordercolor="#00F0FF",
+            font=dict(color="#DDF6FF", size=11),
+        ),
+    )
+    fig.update_xaxes(
+        gridcolor="rgba(124,157,174,0.14)",
+        zerolinecolor="rgba(124,157,174,0.32)",
+        linecolor="rgba(124,157,174,0.32)",
+        tickfont=dict(size=10, color="#9FBECE"),
+    )
+    fig.update_yaxes(
+        gridcolor="rgba(124,157,174,0.14)",
+        zerolinecolor="rgba(124,157,174,0.32)",
+        linecolor="rgba(124,157,174,0.32)",
+        tickfont=dict(size=10, color="#9FBECE"),
+    )
+    return fig

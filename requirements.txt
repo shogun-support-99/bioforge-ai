@@ -20,6 +20,7 @@ numpy==1.26.4
 streamlit==1.68.0
 plotly==7.2.0
 pandas==2.3.3
+pyarrow==17.0.0      # NumPy 1.26-compatible; newer pyarrow needs NumPy 2
 matplotlib==3.11.2
 
 # Providers / IO
