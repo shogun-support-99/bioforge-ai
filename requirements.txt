@@ -1,0 +1,31 @@
+# BioForge AI — pinned runtime dependencies (Python 3.11)
+# Installed with: uv pip install --no-cache -r requirements.txt
+# NOTE: PyTDC pins numpy<2 and rdkit<2024.3.1, so this env is Python 3.11.
+
+# Cheminformatics / structural biology
+rdkit==2023.9.6
+biopython==1.88
+py3dmol==3.0.0        # module name is py3Dmol:  import py3Dmol
+meeko==0.8.0
+gemmi==0.7.5          # required by meeko
+
+# ML / ADMET
+PyTDC==1.1.15
+scikit-learn==1.9.1
+lightgbm==4.7.0
+shap==0.49.1
+numpy==1.26.4
+
+# App / UI
+streamlit==1.68.0
+plotly==7.2.0
+pandas==2.3.3
+matplotlib==3.11.2
+
+# Providers / IO
+openai==3.65.0
+requests==2.34.2
+psutil==7.2.2
+
+# PyTDC still imports pkg_resources, removed in setuptools 81+
+setuptools<81

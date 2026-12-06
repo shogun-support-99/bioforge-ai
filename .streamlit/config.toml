@@ -1,0 +1,28 @@
+# BioForge AI — Streamlit runtime configuration
+# Dark biotech theme, low-overhead server settings.
+
+[theme]
+base = "dark"
+primaryColor = "#00F0FF"
+backgroundColor = "#060913"
+secondaryBackgroundColor = "#0B1220"
+textColor = "#E6F7FF"
+font = "sans serif"
+
+[server]
+headless = true
+port = 8501
+address = "0.0.0.0"
+fileWatcherType = "none"
+maxUploadSize = 25
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showSidebarNavigation = false
+toolbarMode = "minimal"
+showErrorDetails = true
+
+[runner]
+fastReruns = true
