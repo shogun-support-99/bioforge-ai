@@ -141,5 +141,14 @@ class AgentChatRequest(BaseModel):
     route: str | None = Field(default=None, max_length=120)
 
 
+class DossierRequest(BaseModel):
+    """Two-page PDF dossier or raw scientific artifact export."""
+
+    lab: Literal["hit-to-lead", "disease-triage", "mutation-docking", "drug-safety"]
+    format: Literal["pdf", "sdf", "pdb", "csv"] = "pdf"
+    title: str | None = Field(default=None, max_length=120)
+    context: dict[str, Any] = Field(default_factory=dict)
+
+
 class ErrorResponse(BaseModel):
     detail: str

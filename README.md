@@ -28,7 +28,7 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 ### Architecture
 
     frontend/            React 18 + Vite + TypeScript + Tailwind CSS
-      src/components/    HeroHelix3D (three/R3F), MolViewer3D (3Dmol 3.0.0), BioAgentDrawer, StudioShell
+      src/components/    HeroHelix3D (three/R3F), MolViewer3D (3Dmol 3.0.0), BioAgentDrawer, DossierExport, StudioShell
       src/pages/         Landing + four studio workspaces
       src/lib/api.ts     typed API client
     api/                 FastAPI wrapper (schemas + routes + SPA fallback)
@@ -62,6 +62,7 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | GET | `/api/safety/openfda/{drug}` | Cached FAERS top reactions, serious split, per-event PRR |
 | POST | `/api/safety/interactions` | CYP450 matrix + pairwise conflicts, CPIC alerts, optional LLM brief |
 | POST | `/api/agent/chat` | Bounded 4-step BioAgent trace + cited markdown synthesis |
+| POST | `/api/export/dossier` | 2-page ReportLab PDF dossier or SDF/PDB/CSV artifact from the current lab state |
 
 ## v3 — Drug Safety (Prompt 1)
 
@@ -202,6 +203,43 @@ a grounded trace.
 | Live trace | collapsible pills expose `target=BRAF` and the 11→16 contact summary |
 | Live state | conversation survives mutation-docking → hit-to-lead navigation |
 | Offline fallback | 8 agent tests exercise heuristic routing, 4-step cap, citations and the no-LLM synthesis |
+
+## v3 — Lab Dossier Export (Prompt 5)
+
+Every studio top bar now has an **Export** menu that sends the current lab
+state to FastAPI and streams a deterministic **2-page PDF dossier** plus the
+raw scientific artifacts. All rendering is server-side: ReportLab for the PDF,
+RDKit for SDF/PDB assembly, and section-aware CSV writers with spreadsheet
+formula sanitization. No chemistry or PDF code runs in the browser.
+
+- **PDF** — page 1 carries run metadata, the executive summary, key metrics,
+  primary observations, the AI/analytical synthesis and the primary table.
+  Page 2 carries the detailed contact/SHAP/screening tables, methods,
+  provenance, references and the limitations box. Pagination is drawn directly
+  on a ReportLab canvas, so every payload is exactly two pages.
+- **Artifacts** — Hit-to-Lead exports PDF/SDF/CSV; Disease Triage PDF/CSV;
+  Contact Inspector PDF/PDB/SDF/CSV; Drug Safety PDF/CSV. The docking PDB is an
+  aligned complex (`protein_pdb` + ligand as `HETATM` chain L) ready for
+  PyMOL/ChimeraX; SDF prefers docked poses and falls back to the selected
+  SMILES through RDKit.
+- **API** — `POST /api/export/dossier` accepts `lab`, `format`, optional
+  `title` and a bounded `context` object, then returns bytes with
+  `Content-Disposition`, `Cache-Control: no-store` and `nosniff`. Unsupported
+  lab/format pairs return **422**. Context is capped at 8 MB.
+- **UI** — `DossierExport.tsx` is a dismissible menu with per-format download
+  states and inline errors. It is disabled until the lab has a live result.
+
+### v3 Prompt 5 verification
+
+| Check | Result |
+|---|---|
+| `pytest -q` | **61 passed** (12 v2 + 10 safety + 4 inspect + 6 contact + 8 agent + 21 dossier) |
+| `npm run build` | pass, 2,293 modules |
+| Live 1440×900 | 5 routes + BioAgent drawer, 0 console errors, 0 failed requests, 0 API errors |
+| Live downloads | 11/11 formats returned 200: H2L PDF/SDF/CSV, triage PDF/CSV, docking PDF/PDB/SDF/CSV, safety PDF/CSV |
+| PDF pagination | 2 pages for all four labs, including empty-context fallbacks |
+| Artifact validity | RDKit parses the ligand SDF; PDB contains protein `ATOM` + ligand `HETATM` + `END` |
+| Guards | SDF/PDB unsupported pairs → 422; unknown lab/format → 422; oversized context rejected |
 
 ### Build and run (remote only)
 

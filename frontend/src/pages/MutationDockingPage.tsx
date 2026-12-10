@@ -39,6 +39,7 @@ import {
 } from "@/lib/api";
 import { cn, fixed } from "@/lib/utils";
 import { ContactTable } from "@/components/ContactTable";
+import { DossierExport } from "@/components/DossierExport";
 import { MolViewer3D } from "@/components/MolViewer3D";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -264,7 +265,31 @@ export function MutationDockingPage() {
             v2 EGFR resistance model is retained below.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <DossierExport
+            lab="mutation-docking"
+            formats={["pdf", "pdb", "sdf", "csv"]}
+            title={"Contact dossier / " + (contactBundle?.label ?? contactTarget)}
+            disabled={!contactBundle}
+            context={{
+              key: contactTarget,
+              label: contactBundle?.label ?? contactMeta?.label,
+              subtitle: contactBundle?.subtitle ?? contactMeta?.subtitle,
+              pdb_id: contactBundle?.pdb_id ?? contactMeta?.pdb_id,
+              protein: contactBundle?.protein ?? contactMeta?.protein,
+              mutation: contactBundle?.mutation ?? contactMeta?.mutation,
+              ligand: contactBundle?.ligand ?? contactMeta?.ligand,
+              method: contactBundle?.method ?? contactMeta?.method,
+              chain: contactBundle?.chain,
+              summary: contactSummary ?? null,
+              thresholds: thresholdBlock ?? null,
+              contacts: contactBundle?.contacts ?? [],
+              notes: contactBundle?.notes,
+              source: contactBundle?.source,
+              protein_pdb: contactBundle?.protein_pdb,
+              ligand_sdf: contactBundle?.ligand_sdf,
+            }}
+          />
           <Button variant="secondary" size="sm" onClick={() => setFoldOpen(true)}>
             <Dna className="h-3.5 w-3.5" /> Custom fold
           </Button>

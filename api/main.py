@@ -15,13 +15,14 @@ from pathlib import Path
 from typing import Any
 
 import psutil
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.schemas import (
     AgentChatRequest,
+    DossierRequest,
     CritiqueRequest,
     DiseaseTriageRequest,
     DockRequest,
@@ -31,7 +32,7 @@ from api.schemas import (
     MutationFoldRequest,
     SafetyInteractionsRequest,
 )
-from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, openfda_client, pgx_knowledge
+from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, dossier_export, openfda_client, pgx_knowledge
 from core import llm_router
 from ml import admet_scorer, disease_models
 
@@ -661,6 +662,37 @@ def safety_interactions(request: SafetyInteractionsRequest) -> dict[str, Any]:
             "Curated research demo; not a complete DDI database and not medical advice."
         ),
     }
+
+
+@app.post("/api/export/dossier")
+def export_dossier(request: DossierRequest) -> Response:
+    """Stream a 2-page PDF dossier or an SDF/PDB/CSV artifact.
+
+    The browser sends the current lab state as context; all chemistry,
+    pagination and table rendering happen server-side so the 4 GB guardrail
+    is respected. Unsupported lab/format pairs return 422.
+    """
+    try:
+        payload, media_type, filename = dossier_export.build(
+            request.lab, request.format, request.context, request.title
+        )
+    except dossier_export.UnsupportedFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        log.exception("dossier export failed: %s", exc)
+        raise HTTPException(status_code=500, detail="dossier export failed") from exc
+
+    return Response(
+        content=payload,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 if (DIST_DIR / "assets").is_dir():

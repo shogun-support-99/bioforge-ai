@@ -422,6 +422,14 @@ export type SafetyPresetsResponse = {
   source: string;
 };
 
+export type DossierLab = "hit-to-lead" | "disease-triage" | "mutation-docking" | "drug-safety";
+export type DossierFormat = "pdf" | "sdf" | "pdb" | "csv";
+
+export type DossierDownload = {
+  blob: Blob;
+  filename: string;
+};
+
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -440,6 +448,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(detail);
   }
   return (await response.json()) as T;
+}
+
+async function download(path: string, body: unknown): Promise<DossierDownload> {
+  const response = await fetch(BASE + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    let detail = response.statusText;
+    try {
+      const payload = (await response.json()) as { detail?: string };
+      detail = payload.detail ?? detail;
+    } catch {
+      /* keep status text */
+    }
+    throw new Error(detail);
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return { blob, filename: match?.[1] ?? "bioforge-dossier" };
 }
 
 export type AgentTool =
@@ -529,4 +559,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  dossier: (body: {
+    lab: DossierLab;
+    format: DossierFormat;
+    title?: string;
+    context: Record<string, unknown>;
+  }) => download("/api/export/dossier", body),
 };

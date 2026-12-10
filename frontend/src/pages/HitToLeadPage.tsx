@@ -24,6 +24,7 @@ import {
 } from "recharts";
 import { api, type Candidate, type DockResult, type HitInspectResponse, type HitInspectRGroup, type HitToLeadPreset, type LLMResult } from "@/lib/api";
 import { cn, fixed, pct } from "@/lib/utils";
+import { DossierExport } from "@/components/DossierExport";
 import { Mol2DCard } from "@/components/Mol2DCard";
 import { MolViewer3D } from "@/components/MolViewer3D";
 import { Badge } from "@/components/ui/badge";
@@ -314,6 +315,31 @@ export function HitToLeadPage() {
           <Button variant="secondary" size="sm" onClick={loadPreset}>
             <Bolt className="h-3.5 w-3.5" /> Preset
           </Button>
+          <DossierExport
+            lab="hit-to-lead"
+            formats={["pdf", "sdf", "csv"]}
+            title={target + " hit-to-lead dossier"}
+            disabled={!preset || rows.length === 0}
+            context={{
+              target,
+              seed_smiles: seed,
+              candidates: rows,
+              selected: selectedRow ?? null,
+              inspection: inspection
+                ? {
+                    smiles: inspection.smiles,
+                    sa_score: inspection.sa_score,
+                    properties: inspection.properties,
+                    pains: inspection.pains,
+                    brenk: inspection.brenk,
+                    admet: inspection.admet,
+                  }
+                : null,
+              dock,
+              critique,
+              chembl: preset?.bundle.chembl ?? {},
+            }}
+          />
           <Button size="sm" onClick={runPipeline} disabled={running}>
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
             {running ? "Running..." : "Run pipeline"}

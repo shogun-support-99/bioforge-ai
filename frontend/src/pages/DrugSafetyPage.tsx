@@ -36,6 +36,7 @@ import {
   type SafetyPreset,
   type SafetyPresetsResponse,
 } from "@/lib/api";
+import { DossierExport } from "@/components/DossierExport";
 import { cn, fixed } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -400,6 +401,18 @@ export function DrugSafetyPage() {
             <ShieldAlert className="h-3 w-3" />
             OpenFDA + CPIC
           </Badge>
+          <DossierExport
+            lab="drug-safety"
+            formats={["pdf", "csv"]}
+            title="Drug safety dossier"
+            disabled={!interaction}
+            context={{
+              drugs: selected,
+              faers,
+              interactions: interaction,
+              brief,
+            }}
+          />
           <Button
             variant="secondary"
             size="sm"

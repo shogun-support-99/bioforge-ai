@@ -21,6 +21,7 @@ import {
   YAxis,
 } from "recharts";
 import { api, type DiseaseResponse, type Driver, type LLMResult } from "@/lib/api";
+import { DossierExport } from "@/components/DossierExport";
 import { cn, fixed, pct } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -143,7 +144,19 @@ export function DiseaseTriagePage() {
             cited free-LLM synthesis.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <DossierExport
+            lab="disease-triage"
+            formats={["pdf", "csv"]}
+            title={(prediction?.model_label ?? modelKey) + " triage dossier"}
+            disabled={!prediction}
+            context={{
+              model_key: modelKey,
+              prediction: prediction ?? null,
+              evidence: data?.evidence ?? [],
+              summary,
+            }}
+          />
           <div className="flex rounded-lg border border-hairline bg-panel p-1">
             {(["cardiovascular", "diabetes"] as ModelKey[]).map((key) => (
               <button
