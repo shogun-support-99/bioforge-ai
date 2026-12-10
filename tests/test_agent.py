@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from fastapi.testclient import TestClient
 
 from api.main import app
@@ -157,3 +159,60 @@ def test_score_tool_rejects_invalid_smiles():
     result = bio_agent._tool_score({"smiles": "not-a-valid-smiles"})
     assert result["ok"] is False
     assert "RDKit rejected" in result["summary"]
+
+
+def test_call_key_normalizes_targets_but_not_smiles():
+    upper = {"tool": "compare_mutation_preset", "args": {"target": "BRAF"}}
+    lower = {"tool": "compare_mutation_preset", "args": {"target": "braf"}}
+    assert bio_agent._call_key(upper) == bio_agent._call_key(lower)
+
+    aromatic = {"tool": "score_molecule", "args": {"smiles": "cco"}}
+    aliphatic = {"tool": "score_molecule", "args": {"smiles": "CCO"}}
+    assert bio_agent._call_key(aromatic) != bio_agent._call_key(aliphatic)
+
+
+def test_planner_case_variant_duplicate_executes_once(monkeypatch):
+    monkeypatch.setattr(bio_agent, "ask_free_llm", _fail_llm)
+    monkeypatch.setattr(
+        bio_agent,
+        "_llm_plan",
+        lambda *args, **kwargs: {
+            "calls": [
+                {"tool": "compare_mutation_preset", "args": {"target": "BRAF"}},
+                {"tool": "compare_mutation_preset", "args": {"target": "braf"}},
+            ],
+            "done": False,
+        },
+    )
+    result = bio_agent.chat("Compare BRAF WT vs V600E contacts")
+    assert [step["tool"] for step in result["steps"]] == ["compare_mutation_preset"]
+
+
+def test_synthesis_payload_carries_per_step_citation_ids(monkeypatch):
+    prompts = []
+
+    def fake_llm(prompt, **kwargs):
+        prompts.append(prompt)
+        return LLMResponse(
+            text="**Contacts**\n- WT 11 [C1] and V600E 16 [C2]",
+            provider="nvidia",
+            provider_label="NVIDIA NIM",
+            model="test-model",
+            latency_ms=1,
+            ok=True,
+        )
+
+    monkeypatch.setattr(bio_agent, "ask_free_llm", fake_llm)
+    result = bio_agent.chat("Compare BRAF WT vs V600E contacts")
+    payload = json.loads(prompts[-1])
+    assert payload["observations"][0]["tool"] == "compare_mutation_preset"
+    assert payload["observations"][0]["citation_ids"] == ["C1", "C2"]
+    assert "[C1]" in result["answer"]
+    assert result["llm"]["provider"] == "nvidia"
+
+
+def test_plain_markdown_converts_latex_symbols():
+    bs = chr(92)
+    assert bio_agent._plain_markdown("11 $" + bs + "rightarrow$ 16") == "11 → 16"
+    assert bio_agent._plain_markdown("x " + bs + "approx 3") == "x ≈ 3"
+    assert bio_agent._plain_markdown("plain markdown") == "plain markdown"

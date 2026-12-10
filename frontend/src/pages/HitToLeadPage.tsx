@@ -308,7 +308,7 @@ export function HitToLeadPage() {
             winner into the 2ITY ATP pocket.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone="accent">
             <FlaskConical className="h-3 w-3" /> EGFR / Gefitinib
           </Badge>

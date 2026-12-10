@@ -241,6 +241,39 @@ formula sanitization. No chemistry or PDF code runs in the browser.
 | Artifact validity | RDKit parses the ligand SDF; PDB contains protein `ATOM` + ligand `HETATM` + `END` |
 | Guards | SDF/PDB unsupported pairs → 422; unknown lab/format → 422; oversized context rejected |
 
+## v3 — Strict E2E Audit (final)
+
+Final cross-viewport audit at 1440×900 and 390×844, plus one live interaction
+per v3 feature. Three defects were found and fixed before release:
+
+- **Mobile overflow** — the Hit-to-Lead action cluster and the Contact Inspector
+  tab list exceeded the 390px viewport; both now wrap. The collapsed top-bar
+  icon buttons also gained `aria-label`/`aria-expanded`, so BioAgent is reachable
+  by name on mobile.
+- **BioAgent duplicate calls** — the planner emitted `BRAF` and `braf` as two
+  tool calls. `_call_key` now normalizes target/drug/query case for dedupe while
+  keeping SMILES byte-exact, so chemistry case is never collapsed.
+- **BioAgent citations** — synthesis now receives each observation's own
+  `citation_ids`, so BRAF claims cite RCSB (C2/C3) instead of the RDKit source.
+  Stray LaTeX (`$\rightarrow$`, `$\approx$`) is normalized to Unicode because
+  the drawer renders GitHub-flavored markdown only.
+
+| Check | Result |
+|---|---|
+| `pytest -q` | **65 passed** (12 v2 + 10 safety + 4 inspect + 6 contact + 12 agent + 21 dossier) |
+| `npm run build` | pass |
+| Route matrix | 5 routes × 2 viewports = 10/10, no horizontal overflow, no "Chai" placeholder text |
+| Console / network | **0 console errors, 0 failed requests, 0 HTTP ≥400** across the full matrix |
+| Cmd+J drawer | opens on every studio route at both sizes; desktop 460px panel, mobile full-width sheet |
+| R-group chip | +F changed the server SVG (19,031 → 19,553 chars) and SA 2.4 → 2.7; server compute **~22 ms** |
+| Latency note | the public InstaBox ingress adds ~650 ms per call; local FastAPI wall time stays under 30 ms |
+| 3-target switch | BRAF WT 11 → V600E 16 → Mpro 16 contacts; Mpro reports 1 covalent contact |
+| 3D contact row | CYS145 row click sets selection, draws dashed cyan cylinders and Å labels |
+| Live multi-tool agent | 2 distinct tools (`score_molecule` + `compare_mutation_preset`), 3 sources, correct per-step citations, no LaTeX |
+| Live exports | PDF 35,568 bytes starting `%PDF-1.4`; SDF 11,220 bytes; CSV 2,261 bytes; all HTTP 200 |
+| Secrets | no tracked keys/tokens; `.env.example` contains `xxxx` placeholders only; `.env` ignored |
+| Regression coverage | +4 agent tests for case dedupe, per-step citation payloads and LaTeX normalization |
+
 ### Build and run (remote only)
 
     cd ~/bioforge-ai

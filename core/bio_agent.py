@@ -66,10 +66,13 @@ PLANNER_SYSTEM = (
 
 SYNTHESIS_SYSTEM = (
     "You are BioForge BioAgent, a computational drug-discovery copilot. Answer in "
-    "GitHub-flavored markdown using ONLY the supplied tool observations. Cite every "
-    "factual claim with the matching [C1] tokens; never invent citations, numbers, "
-    "mechanisms or drug names. Use bold labels and short bullets plus a final "
-    "Limitations line. Research demo only, not medical advice. Keep it under 240 words."
+    "GitHub-flavored markdown using ONLY the supplied tool observations. Each observation "
+    "lists its own citation_ids; cite every factual claim with the exact [Cn] ids attached "
+    "to the observation that supports it. Citation ids are not global, so never reuse an id "
+    "from another observation. Never invent citations, numbers, mechanisms or drug names. "
+    "Use plain Unicode symbols; never emit LaTeX or math delimiters. Use bold labels and "
+    "short bullets plus a final Limitations line. Research demo only, "
+    "not medical advice. Keep it under 240 words."
 )
 
 SUGGESTIONS: dict[str, list[str]] = {
@@ -617,7 +620,18 @@ def _heuristic_calls(message: str) -> list[dict[str, Any]]:
 
 
 def _call_key(call: dict[str, Any]) -> str:
-    return call["tool"] + ":" + json.dumps(call.get("args") or {}, sort_keys=True)
+    """Case-insensitive identity for duplicate-planner protection.
+
+    Tool arguments that name targets, drugs or search phrases are matched
+    case-insensitively by their backends, so "BRAF" and "braf" must collapse to
+    one call. SMILES are deliberately left byte-exact: case changes chemistry.
+    """
+    args = dict(call.get("args") or {})
+    for field in ("target", "drug", "query"):
+        value = args.get(field)
+        if isinstance(value, str):
+            args[field] = value.strip().lower()
+    return call["tool"] + ":" + json.dumps(args, sort_keys=True)
 
 
 def _parse_json_object(text: str) -> dict[str, Any] | None:
@@ -1006,12 +1020,29 @@ def _history_rows(history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return rows
 
 
+def _plain_markdown(text: str) -> str:
+    """Normalize stray LaTeX from free models; the drawer renders GFM only."""
+    bs = chr(92)
+    replacements = (
+        ("$" + bs + "rightarrow$", "→"),
+        ("$" + bs + "to$", "→"),
+        (bs + "rightarrow", "→"),
+        (bs + "to", "→"),
+        ("$" + bs + "approx$", "≈"),
+        (bs + "approx", "≈"),
+    )
+    for old, new in replacements:
+        text = text.replace(old, new)
+    return text
+
+
 def _synthesize(
     message: str,
     history: list[dict[str, Any]],
     steps: list[dict[str, Any]],
     citations: list[dict[str, str]],
 ) -> tuple[str, dict[str, Any] | None]:
+    url_to_id = {row["url"]: row["id"] for row in citations}
     payload = {
         "question": _text(message, 800),
         "recent_history": history,
@@ -1023,6 +1054,13 @@ def _synthesize(
                 "ok": step["ok"],
                 "summary": step["summary"],
                 "data": step.get("data") or {},
+                "citation_ids": list(
+                    dict.fromkeys(
+                        url_to_id[source["url"]]
+                        for source in step.get("sources") or []
+                        if source.get("url") in url_to_id
+                    )
+                ),
             }
             for step in steps
         ],
@@ -1050,7 +1088,7 @@ def _synthesize(
         "model": response.model,
         "latency_ms": response.latency_ms,
     }
-    return response.text.strip(), meta
+    return _plain_markdown(response.text.strip()), meta
 
 
 def _route_key(route: str | None) -> str:

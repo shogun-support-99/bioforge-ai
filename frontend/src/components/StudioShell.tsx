@@ -165,6 +165,8 @@ export function StudioShell() {
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
+              aria-label="BioAgent copilot"
+              aria-expanded={agentOpen}
               onClick={() => setAgentOpen((value) => !value)}
               className="flex h-8 items-center gap-2 rounded-lg border border-accent/25 bg-accent/[0.07] px-3 text-[11px] text-accent transition-colors hover:bg-accent/10"
             >
@@ -177,6 +179,7 @@ export function StudioShell() {
 
             <button
               type="button"
+              aria-label="Quick jump"
               onClick={() => setOpen(true)}
               className="flex h-8 items-center gap-2 rounded-lg border border-hairline bg-panel px-3 text-[11px] text-muted transition-colors hover:border-hairline-hover hover:text-ink"
             >

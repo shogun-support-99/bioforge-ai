@@ -526,7 +526,7 @@ export function MutationDockingPage() {
         <CardContent className="pt-5">
           <Tabs defaultValue="scores">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <TabsList>
+              <TabsList className="flex-wrap">
                 <TabsTrigger value="scores">
                   <GitCompareArrows className="h-3 w-3" /> Scores
                 </TabsTrigger>
