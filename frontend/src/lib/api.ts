@@ -442,8 +442,61 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+export type AgentTool =
+  | "lookup_chembl"
+  | "score_molecule"
+  | "search_pubmed"
+  | "query_openfda"
+  | "compare_mutation_preset";
+
+export type AgentStep = {
+  index: number;
+  tool: AgentTool;
+  label: string;
+  args: Record<string, string>;
+  ok: boolean;
+  latency_ms: number;
+  summary: string;
+  citation_ids: string[];
+};
+
+export type AgentCitation = {
+  id: string;
+  label: string;
+  url: string;
+};
+
+export type AgentHistoryMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type AgentChatResponse = {
+  ok: boolean;
+  message: string;
+  answer: string;
+  steps: AgentStep[];
+  citations: AgentCitation[];
+  suggestions: string[];
+  planner: "llm" | "heuristic";
+  llm: {
+    ok: boolean;
+    provider: string | null;
+    provider_label: string | null;
+    model: string | null;
+    latency_ms: number;
+  } | null;
+  max_steps: number;
+  elapsed_ms: number;
+  source: string;
+  disclaimer: string;
+  generated_at: string;
+};
+
 export const api = {
   health: () => request<Health>("/api/health"),
+  agentChat: (body: { message: string; history: AgentHistoryMessage[]; route: string }) =>
+    request<AgentChatResponse>("/api/agent/chat", { method: "POST", body: JSON.stringify(body) }),
   contactPresets: () => request<ContactPresetIndex>("/api/contacts/presets"),
   contactPreset: (key: string) => request<ContactPresetBundle>(`/api/contacts/preset/${key}`),
   hitToLeadPreset: () => request<HitToLeadPreset>("/api/hit-to-lead/preset"),

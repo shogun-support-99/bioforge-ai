@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.schemas import (
+    AgentChatRequest,
     CritiqueRequest,
     DiseaseTriageRequest,
     DockRequest,
@@ -30,7 +31,7 @@ from api.schemas import (
     MutationFoldRequest,
     SafetyInteractionsRequest,
 )
-from core import bio_apis, bionemo_client, chem_utils, contact_analyzer, openfda_client, pgx_knowledge
+from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, openfda_client, pgx_knowledge
 from core import llm_router
 from ml import admet_scorer, disease_models
 
@@ -578,6 +579,22 @@ def mutation_docking_analyze(request: MutationAnalyzeRequest) -> dict[str, Any]:
     result["delta"] = round(delta, 3)
     result["direction"] = direction
     return result
+
+
+@app.post("/api/agent/chat")
+def agent_chat(request: AgentChatRequest) -> dict[str, Any]:
+    """Bounded 4-step BioAgent over ChEMBL, RDKit, PubMed, OpenFDA and presets."""
+    try:
+        return bio_agent.chat(
+            request.message,
+            [message.model_dump() for message in request.history],
+            request.route,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        log.exception("agent chat failed: %s", exc)
+        raise HTTPException(status_code=502, detail=f"agent unavailable: {exc}") from exc
 
 
 @app.get("/api/safety/presets")

@@ -23,12 +23,13 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | `/studio/disease-triage` | Disease Triage | Six-slider rail, risk gauge, exact SHAP bars, PubMed evidence, cited LLM synthesis |
 | `/studio/mutation-docking` | Contact Inspector | 3-target BRAF WT / BRAF V600E / Mpro contact table, clickable dashed cylinders, retained EGFR WT vs T790M model |
 | `/studio/drug-safety` | Drug Safety | FAERS PRR bars, CYP450 cross-inhibition matrix, CPIC cards, free-LLM safety brief |
+| all `/studio/*` | BioAgent drawer | ⌘J slide-over, 5 read-only tools, max 4 steps, trace pills, cited markdown |
 
 ### Architecture
 
     frontend/            React 18 + Vite + TypeScript + Tailwind CSS
-      src/components/    HeroHelix3D (three/R3F), MolViewer3D (3Dmol 3.0.0), StudioShell
-      src/pages/         Landing + three studio workspaces
+      src/components/    HeroHelix3D (three/R3F), MolViewer3D (3Dmol 3.0.0), BioAgentDrawer, StudioShell
+      src/pages/         Landing + four studio workspaces
       src/lib/api.ts     typed API client
     api/                 FastAPI wrapper (schemas + routes + SPA fallback)
     core/, ml/, data/    unchanged v1 science engine and presets
@@ -60,6 +61,7 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | GET | `/api/safety/presets` | 4 case presets, 30-drug formulary, enzyme order, cache stats |
 | GET | `/api/safety/openfda/{drug}` | Cached FAERS top reactions, serious split, per-event PRR |
 | POST | `/api/safety/interactions` | CYP450 matrix + pairwise conflicts, CPIC alerts, optional LLM brief |
+| POST | `/api/agent/chat` | Bounded 4-step BioAgent trace + cited markdown synthesis |
 
 ## v3 — Drug Safety (Prompt 1)
 
@@ -164,6 +166,43 @@ residue.
 | Live target switch | BRAF WT → BRAF V600E → Mpro with correct PDB IDs and contact counts |
 | Live covalent | Mpro filter shows 1 covalent Cys145 SG···C contact at 1.81 Å |
 
+## v3 — BioAgent Copilot (Prompt 4)
+
+Every studio screen now exposes a persistent right-side BioAgent drawer,
+opened from the top-bar button or `⌘J`. `core/bio_agent.py` exposes five
+read-only tools to the free-LLM router — `lookup_chembl`, `score_molecule`,
+`search_pubmed`, `query_openfda` and `compare_mutation_preset` — and
+caps the loop at **four tool calls**. The planner returns strict JSON; if no
+free model is reachable or the JSON is malformed, a deterministic keyword
+planner and a local markdown writer take over, so the endpoint always returns
+a grounded trace.
+
+- **Trace** — each step records tool, sanitized args, latency, status, compact
+  summary and citation ids. `BioAgentDrawer.tsx` renders collapsible pills and
+  lets a row expand to the exact args and observation.
+- **Citations** — ChEMBL target cards, RCSB PDB entries, PubMed PMIDs, the
+  openFDA FAERS endpoint and RDKit docs become `C1`-style links. The synthesis
+  prompt is restricted to the observations and must cite them inline.
+- **Starters** — three route-specific one-click prompts (Hit-to-Lead, Contact
+  Inspector, Drug Safety, Disease Triage); the drawer keeps its conversation
+  when the researcher moves between studio routes.
+- **API** — `POST /api/agent/chat` accepts `message`, up to 8 history rows
+  and the current `route`; it returns `steps`, `citations`, `suggestions`,
+  `planner`, `llm` metadata and the markdown `answer`.
+
+### v3 Prompt 4 verification
+
+| Check | Result |
+|---|---|
+| `pytest -q` | **40 passed** (12 v2 + 10 safety + 4 inspect + 6 contact + 8 agent) |
+| `npm run build` | pass, 2,292 modules |
+| Live 1440×900 | drawer opens from the top bar and via Ctrl/⌘J; 3 route starters; 0 console errors; 0 failed requests |
+| Live BRAF query | 1 tool, 2 RCSB citations, LLM-routed, 3.7 s total |
+| Live aspirin query | RDKit ADMET tool, 1 citation, 180.16 MW, 2.3 s total |
+| Live trace | collapsible pills expose `target=BRAF` and the 11→16 contact summary |
+| Live state | conversation survives mutation-docking → hit-to-lead navigation |
+| Offline fallback | 8 agent tests exercise heuristic routing, 4-step cap, citations and the no-LLM synthesis |
+
 ### Build and run (remote only)
 
     cd ~/bioforge-ai
@@ -230,6 +269,7 @@ The link is live while the sandbox is running.
 | `core/chem_utils.py` | RDKit single-edit analog enumeration, sanitisation/canonicalisation, Lipinski Rule-of-5, QED, composite lead ranking. |
 | `core/bio_apis.py` | ChEMBL target + IC50 context, PubMed E-utilities, RCSB PDB fetch; namespaced disk cache with stale-fallback. |
 | `core/contact_analyzer.py` | One closest H-bond / hydrophobic / covalent / clash contact per residue with drawable atomic coordinates. |
+| `core/bio_agent.py` | Bounded 4-step tool loop with free-LLM routing, deterministic fallback, trace and citations. |
 | `ml/admet_scorer.py` | TDC Tox21 (12 assays) + hERG LightGBM on Morgan FP + descriptors; transparent structural-alert fallback. |
 | `ml/disease_models.py` | Cardiovascular / diabetes LightGBM + exact SHAP TreeExplainer drivers; synthetic cohort. |
 | `pages/1_Hit_to_Lead.py` | EGFR / Gefitinib inputs, ranked analog table, QED×Tox21 scatter, 2ITY pocket docking in 3Dmol.js, LLM critique. |

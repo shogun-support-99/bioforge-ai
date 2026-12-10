@@ -130,5 +130,16 @@ class SafetyInteractionsRequest(BaseModel):
         return cleaned
 
 
+class AgentChatMessage(BaseModel):
+    role: Literal["user", "assistant"] = "user"
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class AgentChatRequest(BaseModel):
+    message: str = Field(min_length=2, max_length=800)
+    history: list[AgentChatMessage] = Field(default_factory=list, max_length=8)
+    route: str | None = Field(default=None, max_length=120)
+
+
 class ErrorResponse(BaseModel):
     detail: str

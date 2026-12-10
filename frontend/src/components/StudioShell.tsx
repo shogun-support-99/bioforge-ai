@@ -13,10 +13,12 @@ import {
   PanelLeftOpen,
   Pill,
   Search,
+  Sparkles,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, type Health } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { BioAgentDrawer } from "@/components/BioAgentDrawer";
 import { Badge } from "@/components/ui/badge";
 
 const NAV = [
@@ -36,6 +38,7 @@ const PRESETS = [
 export function StudioShell() {
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
   const [health, setHealth] = useState<Health | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -45,6 +48,10 @@ export function StudioShell() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setOpen((value) => !value);
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
+        event.preventDefault();
+        setAgentOpen((value) => !value);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -158,6 +165,18 @@ export function StudioShell() {
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
+              onClick={() => setAgentOpen((value) => !value)}
+              className="flex h-8 items-center gap-2 rounded-lg border border-accent/25 bg-accent/[0.07] px-3 text-[11px] text-accent transition-colors hover:bg-accent/10"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">BioAgent</span>
+              <kbd className="hidden rounded border border-accent/20 bg-black/30 px-1.5 py-0.5 font-mono text-[9px] text-accent/80 sm:inline">
+                ⌘J
+              </kbd>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setOpen(true)}
               className="flex h-8 items-center gap-2 rounded-lg border border-hairline bg-panel px-3 text-[11px] text-muted transition-colors hover:border-hairline-hover hover:text-ink"
             >
@@ -252,6 +271,8 @@ export function StudioShell() {
           </Command.Group>
         </Command.List>
       </Command.Dialog>
+
+      <BioAgentDrawer open={agentOpen} onClose={() => setAgentOpen(false)} />
     </div>
   );
 }
