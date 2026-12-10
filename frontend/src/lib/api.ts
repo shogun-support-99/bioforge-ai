@@ -41,8 +41,73 @@ export type Candidate = {
   tox21_max?: number;
   herg: number;
   score: number;
+  sa_score?: number | null;
+  pains_count?: number;
+  brenk_count?: number;
   lipinski_violations?: number;
   [key: string]: unknown;
+};
+
+export type HitInspectAlert = {
+  name: string;
+  catalog: string;
+};
+
+export type HitInspectRGroup = {
+  key: string;
+  label: string;
+  smiles: string | null;
+  ok: boolean;
+};
+
+export type HitInspectProperties = {
+  smiles: string;
+  formula: string;
+  mw: number;
+  logp: number;
+  hbd: number;
+  hba: number;
+  tpsa: number;
+  rotb: number;
+  rings: number;
+  heavy_atoms: number;
+  qed: number;
+  fsp3: number;
+  lipinski_violations: number;
+  lipinski_pass: boolean;
+};
+
+export type HitInspectResponse = {
+  ok: boolean;
+  name: string;
+  smiles: string;
+  input_smiles: string;
+  svg: string;
+  svg_bytes: number;
+  width: number;
+  height: number;
+  properties: HitInspectProperties;
+  sa_score: number | null;
+  pains: HitInspectAlert[];
+  brenk: HitInspectAlert[];
+  alert_count: number;
+  r_groups: HitInspectRGroup[];
+  admet: {
+    tox21: number | null;
+    tox21_max: number | null;
+    herg: number | null;
+    admet_model: string;
+    tox21_auc?: number | null;
+    herg_auc?: number | null;
+    tox21_assays?: Record<string, number>;
+  };
+  applied_transform: { key: string; label: string } | null;
+  pareto: boolean;
+  status: "LEAD" | "VIABLE" | "MODERATE" | "LIABILITY";
+  elapsed_ms: number;
+  server: string;
+  source: string;
+  disclaimer: string;
 };
 
 export type HitToLeadBundle = {
@@ -302,6 +367,11 @@ export const api = {
   hitToLeadPreset: () => request<HitToLeadPreset>("/api/hit-to-lead/preset"),
   hitToLeadRun: (body: { target: string; seed_smiles: string; analog_count: number; dock?: boolean }) =>
     request<HitToLeadRunResponse>("/api/hit-to-lead/run", { method: "POST", body: JSON.stringify(body) }),
+  hitToLeadInspect: (body: { smiles: string; name?: string; transform?: string }) =>
+    request<HitInspectResponse>("/api/hit-to-lead/inspect", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   hitToLeadDock: (body: { smiles: string; name?: string }) =>
     request<{ dock: DockResult; protein_pdb: string; name: string | null }>("/api/hit-to-lead/dock", {
       method: "POST",

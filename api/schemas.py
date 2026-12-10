@@ -38,6 +38,22 @@ class HitToLeadRunRequest(BaseModel):
         return value
 
 
+class HitInspectRequest(BaseModel):
+    """Server-side 2D/liability inspection request."""
+
+    smiles: str = Field(min_length=1, max_length=400)
+    name: str | None = Field(default=None, max_length=80)
+    transform: str | None = Field(default=None, max_length=24)
+
+    @field_validator("smiles")
+    @classmethod
+    def strip_inspect_smiles(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("smiles must not be empty")
+        return value
+
+
 class DockRequest(BaseModel):
     smiles: str = Field(min_length=1, max_length=400)
     name: str | None = None

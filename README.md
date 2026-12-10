@@ -19,7 +19,7 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | Route | Screen | What it does |
 |---|---|---|
 | `/` | Landing | InstancedMesh DNA hero, verified metrics, three module cards, benchmark strip |
-| `/studio/hit-to-lead` | Hit-to-Lead Lab | 15 ranked EGFR analogs, sortable table, QED×Tox21 scatter, docked 3Dmol viewer, free-LLM critique |
+| `/studio/hit-to-lead` | Hit-to-Lead Lab | Server-rendered RDKit 2D workbench, 9 R-group edits, PAINS/Brenk/SA badges, 15 ranked EGFR analogs, QED×Tox21 scatter, docked 3Dmol viewer, free-LLM critique |
 | `/studio/disease-triage` | Disease Triage | Six-slider rail, risk gauge, exact SHAP bars, PubMed evidence, cited LLM synthesis |
 | `/studio/mutation-docking` | Mutation Docking | WT vs T790M split viewers, delta telemetry, contact geometry, ESMFold drawer, AI resistance analysis |
 | `/studio/drug-safety` | Drug Safety | FAERS PRR bars, CYP450 cross-inhibition matrix, CPIC cards, free-LLM safety brief |
@@ -49,6 +49,7 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | GET | `/api/hit-to-lead/preset` | EGFR showcase bundle + seed metrics + 2ITY PDB |
 | POST | `/api/hit-to-lead/run` | ChEMBL → RDKit analogs → ADMET → rank → Vina |
 | POST | `/api/hit-to-lead/dock` | Dock a selected analog |
+| POST | `/api/hit-to-lead/inspect` | Dark RDKit SVG + PAINS/Brenk/SA + ADMET for one ligand edit (< 300 ms warm) |
 | POST | `/api/hit-to-lead/critique` | Free-LLM medicinal-chemistry review |
 | POST | `/api/disease-triage/predict` | LightGBM risk + SHAP + PubMed + cited LLM |
 | GET | `/api/mutation-docking/preset` | WT/T790M bundle + both PDBs |
@@ -89,13 +90,42 @@ the page and API responses repeat that disclaimer.
 
 | Check | Result |
 |---|---|
-| <code>pytest -q</code> | **22 passed** (12 v2 + 10 safety, OpenFDA mocked) |
+| <code>pytest -q</code> | **26 passed** (12 v2 + 10 safety + 4 inspect, OpenFDA mocked) |
 | <code>npm run build</code> | pass, 2,289 modules |
 | Live routes at 1440×900 | landing + all 4 studio modules, 0 console errors |
 | Live FAERS | clopidogrel 220,208 reports, 81.9% serious; cold 3.7 s, warm 0.0 s |
 | Live CYP450/CPIC | 5-drug preset → 3 high + 1 moderate conflict, 4 CPIC alerts |
 | Live free-LLM brief | NVIDIA NIM, ~1.5 s, grounded on curated data |
 | ⌘K palette | 01 // … 04 // Drug Safety plus a clopidogrel safety preset |
+
+## v3 — R-Group Workbench (Prompt 2)
+
+Module 01 gains a live medicinal-chemistry workbench without shipping any
+cheminformatics WASM to the browser. <code>core/chem_utils.py</code> renders a
+dark <code>MolDraw2DSVG</code> on the server, runs RDKit PAINS + Brenk
+<code>FilterCatalog</code> alerts, calculates the SA score
+(<code>RDContrib/SA_Score</code>), and applies nine deterministic R-group edits
+(+F, +CF3, +OH, +CH3, N-Me, +OMe, +Et, +Cl, +CN). <code>Mol2DCard.tsx</code>
+shows the SVG, modifier chips, liability badges and live ADMET values; clicking
+any candidate row or chip calls <code>POST /api/hit-to-lead/inspect</code> and
+recomputes everything server-side.
+
+- **Performance** — warm inspect calls return in 13–23 ms; the SVG is typically
+  18–20 KB and stays below the 30 KB guardrail.
+- **Zero client-side RDKit** — the response is a JSON string plus an inline SVG,
+  never a WASM bundle.
+- **Pareto status** — LEAD / VIABLE / MODERATE / LIABILITY is derived from QED,
+  Tox21, SA and PAINS; hERG remains a separate predicted liability.
+
+### v3 Prompt 2 verification
+
+| Check | Result |
+|---|---|
+| <code>pytest -q</code> | **26 passed** (12 v2 + 10 safety + 4 inspect) |
+| <code>npm run build</code> | pass, 2,290 modules |
+| Live 1440×900 | workbench SVG, chips, ranking table, 0 console errors, 0 failed requests |
+| Live R-group edit | +F changed the SVG and kept the chip active; round-trip 20 ms |
+| Live PAINS/Brenk | catechol → PAINS <code>catechol_A(92)</code> + Brenk <code>catechol</code> |
 
 ### Build and run (remote only)
 

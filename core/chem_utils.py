@@ -9,11 +9,16 @@ so the table only ever contains chemically valid structures.
 
 from __future__ import annotations
 
+import os
 import random
+import sys
+from functools import lru_cache
 from typing import Any
 
 from rdkit import Chem
-from rdkit.Chem import Crippen, Descriptors, Lipinski, QED, rdMolDescriptors
+from rdkit.Chem import Crippen, Descriptors, FilterCatalog, Lipinski, QED, RDConfig, rdDepictor, rdMolDescriptors
+from rdkit.Chem.Draw import rdMolDraw2D
+from rdkit.Chem.FilterCatalog import FilterCatalogParams
 
 DEFAULT_TARGET = "EGFR"
 DEFAULT_SEED_NAME = "Gefitinib"
@@ -51,6 +56,7 @@ def ligand_properties(smiles: str) -> dict[str, Any]:
     rings = int(rdMolDescriptors.CalcNumRings(mol))
     heavy = int(mol.GetNumHeavyAtoms())
     qed = float(QED.qed(mol))
+    fsp3 = float(rdMolDescriptors.CalcFractionCSP3(mol))
 
     violations = 0
     if mw > 500:
@@ -74,6 +80,7 @@ def ligand_properties(smiles: str) -> dict[str, Any]:
         "rings": rings,
         "heavy_atoms": heavy,
         "qed": round(qed, 3),
+        "fsp3": round(fsp3, 3),
         "lipinski_violations": violations,
         "lipinski_pass": violations == 0,
     }
@@ -181,6 +188,19 @@ def _mutations(mol: Chem.Mol):
                 yield label, out
 
 
+def candidate_liabilities(smiles: str) -> dict[str, Any]:
+    """Compact SA/PAINS/Brenk block for ranking tables (no SVG)."""
+    mol = mol_from_smiles(smiles)
+    if mol is None:
+        return {"sa_score": None, "pains_count": 0, "brenk_count": 0}
+    pains, brenk = structural_alerts(mol)
+    return {
+        "sa_score": synthetic_accessibility(mol),
+        "pains_count": len(pains),
+        "brenk_count": len(brenk),
+    }
+
+
 def generate_analogs(seed_smiles: str, count: int = 10, seed: int = 42) -> list[dict[str, Any]]:
     """Generate up to count valid, unique analogs of the seed ligand."""
     count = max(MIN_ANALOGS, min(int(count), MAX_ANALOGS))
@@ -215,6 +235,7 @@ def generate_analogs(seed_smiles: str, count: int = 10, seed: int = 42) -> list[
                 "transform": label,
                 "parent_smiles": parent_canon,
                 **{k: v for k, v in props.items() if k != "smiles"},
+                **candidate_liabilities(canon),
             }
         )
 
@@ -264,3 +285,272 @@ def summarize_candidate(row: dict[str, Any]) -> str:
         f"hERG {100 * float(row.get('herg', 0)):.0f}% | "
         f"Ro5 violations {row.get('lipinski_violations', 0)}"
     )
+
+# ---------------------------------------------------------------------------
+# v3 Prompt 2: server-side 2D depiction, structural alerts, SA score and
+# one-click R-group transforms. Everything here returns lightweight JSON/SVG;
+# no RDKit WASM is shipped to the browser.
+# ---------------------------------------------------------------------------
+
+_SA_SCORER = None
+
+
+def _sa_scorer():
+    global _SA_SCORER
+    if _SA_SCORER is None:
+        try:
+            sys.path.append(os.path.join(RDConfig.RDContribDir, "SA_Score"))
+            import sascorer  # type: ignore
+
+            _SA_SCORER = sascorer
+        except Exception:  # noqa: BLE001 - optional RDKit contrib module
+            _SA_SCORER = False
+    return _SA_SCORER or None
+
+
+def synthetic_accessibility(mol: Chem.Mol) -> float | None:
+    """RDKit SA score: 1 = easy, 10 = hard."""
+    scorer = _sa_scorer()
+    if scorer is None:
+        return None
+    try:
+        return round(float(scorer.calculateScore(mol)), 2)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+@lru_cache(maxsize=1)
+def _alert_catalogs():
+    def build(kind):
+        params = FilterCatalogParams()
+        params.AddCatalog(kind)
+        return FilterCatalog.FilterCatalog(params)
+
+    return {
+        "PAINS": build(FilterCatalogParams.FilterCatalogs.PAINS),
+        "Brenk": build(FilterCatalogParams.FilterCatalogs.BRENK),
+    }
+
+
+def structural_alerts(mol: Chem.Mol) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return (PAINS, Brenk) matches as compact records."""
+    catalogs = _alert_catalogs()
+    out: dict[str, list[dict[str, Any]]] = {"PAINS": [], "Brenk": []}
+    for name, catalog in catalogs.items():
+        try:
+            matches = catalog.GetMatches(mol)
+        except Exception:  # noqa: BLE001
+            matches = []
+        seen = set()
+        for match in matches:
+            description = match.GetDescription()
+            if description in seen:
+                continue
+            seen.add(description)
+            out[name].append({"name": description, "catalog": name})
+    return out["PAINS"], out["Brenk"]
+
+
+_R_GROUP_SPECS: tuple[tuple[str, str], ...] = (
+    ("fluorine", "+F"),
+    ("cf3", "+CF3"),
+    ("hydroxyl", "+OH"),
+    ("methyl", "+CH3"),
+    ("n_methyl", "N-Me"),
+    ("methoxy", "+OMe"),
+    ("ethyl", "+Et"),
+    ("chlorine", "+Cl"),
+    ("cyano", "+CN"),
+)
+
+
+def _sanitized_copy(rw: Chem.RWMol) -> Chem.Mol | None:
+    try:
+        Chem.SanitizeMol(rw)
+        if rw.GetNumAtoms() == 0:
+            return None
+        return Chem.Mol(rw)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _attach_group(mol: Chem.Mol, site: int, key: str) -> Chem.Mol | None:
+    rw = Chem.RWMol(mol)
+    if key == "fluorine":
+        idx = rw.AddAtom(Chem.Atom(9))
+        rw.AddBond(site, idx, Chem.BondType.SINGLE)
+    elif key == "chlorine":
+        idx = rw.AddAtom(Chem.Atom(17))
+        rw.AddBond(site, idx, Chem.BondType.SINGLE)
+    elif key == "hydroxyl":
+        idx = rw.AddAtom(Chem.Atom(8))
+        rw.AddBond(site, idx, Chem.BondType.SINGLE)
+    elif key == "methyl":
+        idx = rw.AddAtom(Chem.Atom(6))
+        rw.AddBond(site, idx, Chem.BondType.SINGLE)
+    elif key == "cf3":
+        cidx = rw.AddAtom(Chem.Atom(6))
+        rw.AddBond(site, cidx, Chem.BondType.SINGLE)
+        for _ in range(3):
+            fidx = rw.AddAtom(Chem.Atom(9))
+            rw.AddBond(cidx, fidx, Chem.BondType.SINGLE)
+    elif key == "methoxy":
+        oidx = rw.AddAtom(Chem.Atom(8))
+        rw.AddBond(site, oidx, Chem.BondType.SINGLE)
+        cidx = rw.AddAtom(Chem.Atom(6))
+        rw.AddBond(oidx, cidx, Chem.BondType.SINGLE)
+    elif key == "ethyl":
+        cidx = rw.AddAtom(Chem.Atom(6))
+        rw.AddBond(site, cidx, Chem.BondType.SINGLE)
+        cidx2 = rw.AddAtom(Chem.Atom(6))
+        rw.AddBond(cidx, cidx2, Chem.BondType.SINGLE)
+    elif key == "cyano":
+        cidx = rw.AddAtom(Chem.Atom(6))
+        rw.AddBond(site, cidx, Chem.BondType.SINGLE)
+        nidx = rw.AddAtom(Chem.Atom(7))
+        rw.AddBond(cidx, nidx, Chem.BondType.TRIPLE)
+    else:
+        return None
+    return _sanitized_copy(rw)
+
+
+def apply_r_group(smiles: str, key: str) -> dict[str, Any] | None:
+    """Apply one deterministic medicinal-chemistry edit to an aromatic C-H.
+
+    N-methylation targets the first aliphatic N-H (aniline N-H as a fallback).
+    The first valid aromatic C-H site is used for the other eight groups.
+    """
+    mol = mol_from_smiles(smiles)
+    if mol is None:
+        return None
+    key = (key or "").strip().lower()
+    label = dict(_R_GROUP_SPECS).get(key)
+    if label is None:
+        return None
+
+    if key == "n_methyl":
+        candidates = [
+            atom.GetIdx()
+            for atom in mol.GetAtoms()
+            if atom.GetAtomicNum() == 7 and atom.GetTotalNumHs() > 0 and not atom.GetIsAromatic()
+        ]
+        for site in candidates:
+            out = _attach_group(mol, site, "methyl")
+            if out is not None:
+                return {"key": key, "label": label, "smiles": Chem.MolToSmiles(out, canonical=True)}
+        return None
+
+    sites = [
+        atom.GetIdx()
+        for atom in mol.GetAtoms()
+        if atom.GetIsAromatic() and atom.GetAtomicNum() == 6 and atom.GetTotalNumHs() > 0
+    ]
+    for site in sites:
+        out = _attach_group(mol, site, key)
+        if out is not None:
+            canon = Chem.MolToSmiles(out, canonical=True)
+            if canon != Chem.MolToSmiles(mol, canonical=True):
+                return {"key": key, "label": label, "smiles": canon}
+    return None
+
+
+def available_r_groups(smiles: str) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for key, label in _R_GROUP_SPECS:
+        applied = apply_r_group(smiles, key)
+        out.append(
+            {
+                "key": key,
+                "label": label,
+                "smiles": applied["smiles"] if applied else None,
+                "ok": bool(applied),
+            }
+        )
+    return out
+
+
+def _annotate_r_site(svg: str, drawer: rdMolDraw2D.MolDraw2DSVG, mol: Chem.Mol) -> str:
+    """Add a subtle cyan R1 halo to a solvent-facing aromatic carbon."""
+    try:
+        candidates = [
+            atom.GetIdx()
+            for atom in mol.GetAtoms()
+            if atom.GetAtomicNum() == 6 and atom.GetIsAromatic()
+        ]
+        if not candidates:
+            return svg
+        best = max(candidates, key=lambda idx: drawer.GetDrawCoords(idx).x - drawer.GetDrawCoords(idx).y)
+        point = drawer.GetDrawCoords(best)
+        cx, cy = float(point.x), float(point.y)
+        marker = (
+            f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='17' fill='none' "
+            "stroke='#38BDF8' stroke-width='1.2' stroke-dasharray='4 3' opacity='0.9'/>"
+            f"<text x='{cx + 21:.1f}' y='{cy + 4:.1f}' fill='#38BDF8' "
+            "font-family='JetBrains Mono, monospace' font-size='12' font-weight='600'>R1</text>"
+        )
+        return svg.replace("</svg>", marker + "</svg>")
+    except Exception:  # noqa: BLE001 - annotation is cosmetic
+        return svg
+
+
+def render_2d_svg(smiles: str, width: int = 560, height: int = 380) -> tuple[str, int]:
+    """Dark Precision Studio depiction, returned as an inline SVG string."""
+    mol = mol_from_smiles(smiles)
+    if mol is None:
+        raise ValueError("invalid SMILES")
+    rdDepictor.Compute2DCoords(mol)
+    drawer = rdMolDraw2D.MolDraw2DSVG(int(width), int(height))
+    options = drawer.drawOptions()
+    options.clearBackground = False
+    options.bondLineWidth = 2.2
+    options.minFontSize = 14
+    options.maxFontSize = 22
+    options.setAtomPalette(
+        {
+            6: (0.88, 0.90, 0.94),
+            7: (0.35, 0.75, 0.98),
+            8: (0.98, 0.45, 0.58),
+            16: (0.98, 0.78, 0.35),
+            9: (0.45, 0.92, 0.70),
+            17: (0.55, 0.90, 0.45),
+            35: (0.72, 0.55, 0.95),
+        }
+    )
+    drawer.DrawMolecule(mol)
+    drawer.FinishDrawing()
+    svg = drawer.GetDrawingText()
+    svg = _annotate_r_site(svg, drawer, mol)
+    # Keep labels legible when the SVG is embedded without external CSS.
+    svg = svg.split("?>", 1)[-1].lstrip() if svg.startswith("<?xml") else svg
+    svg = svg.replace("<svg ", "<svg style=\"font-family:'JetBrains Mono',monospace\" ", 1)
+    return svg, len(svg.encode("utf-8"))
+
+
+def inspect_molecule(smiles: str, name: str = "", width: int = 560, height: int = 380) -> dict[str, Any]:
+    """Full server-side workbench payload for one molecule."""
+    mol = mol_from_smiles(smiles)
+    if mol is None:
+        raise ValueError("invalid SMILES")
+    canon = Chem.MolToSmiles(mol, canonical=True)
+    props = ligand_properties(canon)
+    pains, brenk = structural_alerts(mol)
+    sa = synthetic_accessibility(mol)
+    svg, svg_bytes = render_2d_svg(canon, width=width, height=height)
+    return {
+        "ok": True,
+        "name": name or "Seed ligand",
+        "smiles": canon,
+        "input_smiles": smiles,
+        "svg": svg,
+        "svg_bytes": svg_bytes,
+        "width": int(width),
+        "height": int(height),
+        "properties": props,
+        "sa_score": sa,
+        "pains": pains,
+        "brenk": brenk,
+        "alert_count": len(pains) + len(brenk),
+        "r_groups": available_r_groups(canon),
+        "source": "RDKit MolDraw2DSVG + FilterCatalog (PAINS/Brenk) + SA_Score",
+        "disclaimer": "Computational depiction and structural alerts; not an assay result.",
+    }

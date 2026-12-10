@@ -24,6 +24,7 @@ from api.schemas import (
     CritiqueRequest,
     DiseaseTriageRequest,
     DockRequest,
+    HitInspectRequest,
     HitToLeadRunRequest,
     MutationAnalyzeRequest,
     MutationFoldRequest,
@@ -134,6 +135,12 @@ def health() -> dict[str, Any]:
 @app.get("/api/hit-to-lead/preset")
 def hit_to_lead_preset() -> dict[str, Any]:
     bundle = _load_preset("hit_to_lead_demo.json")
+    for row in bundle.get("candidates", []):
+        if "sa_score" not in row:
+            try:
+                row.update(chem_utils.candidate_liabilities(row["smiles"]))
+            except Exception:  # noqa: BLE001 - optional enrichment
+                pass
     pdb_name = bundle.get("protein_preset") or "2ity.pdb"
     try:
         seed = _seed_metrics(bundle["seed_smiles"])
@@ -208,6 +215,77 @@ def hit_to_lead_run(request: HitToLeadRunRequest) -> dict[str, Any]:
         "protein_preset": "2ity.pdb",
         "pocket_center": list(POCKET_CENTER),
         "box_size": BOX_SIZE,
+    }
+
+
+@app.post("/api/hit-to-lead/inspect")
+def hit_to_lead_inspect(request: HitInspectRequest) -> dict[str, Any]:
+    """Dark RDKit SVG + PAINS/Brenk/SA + ADMET for one ligand edit.
+
+    Everything is computed on the server; the response is a JSON string plus
+    a compact SVG (typically < 25 KB) so the browser ships no RDKit WASM.
+    """
+    started = time.perf_counter()
+    try:
+        inspection = chem_utils.inspect_molecule(
+            request.smiles,
+            name=request.name or "Seed ligand",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"invalid SMILES: {exc}") from exc
+
+    applied_transform = None
+    if request.transform:
+        edited = chem_utils.apply_r_group(inspection["smiles"], request.transform)
+        if edited is None:
+            raise HTTPException(status_code=422, detail=f"R-group transform not applicable: {request.transform}")
+        try:
+            inspection = chem_utils.inspect_molecule(
+                edited["smiles"],
+                name=request.name or "Seed ligand",
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"invalid transformed SMILES: {exc}") from exc
+        applied_transform = {"key": edited["key"], "label": edited["label"]}
+
+    try:
+        admet = admet_scorer.predict_batch([inspection["smiles"]])[0]
+    except Exception as exc:  # noqa: BLE001
+        log.warning("inspect ADMET failed: %s", exc)
+        admet = {"tox21": None, "tox21_max": None, "herg": None, "admet_model": "unavailable"}
+
+    props = inspection["properties"]
+    tox = admet.get("tox21")
+    herg = admet.get("herg")
+    pains_count = len(inspection["pains"])
+    brenk_count = len(inspection["brenk"])
+    sa = inspection["sa_score"]
+    pareto = bool(
+        props.get("lipinski_pass")
+        and pains_count == 0
+        and sa is not None
+        and sa <= 4.0
+        and (tox is None or float(tox) < 0.3)
+        and (herg is None or float(herg) < 0.5)
+    )
+    if pareto:
+        status = "LEAD"
+    elif pains_count or (sa is not None and sa > 6.0) or (tox is not None and float(tox) > 0.7):
+        status = "LIABILITY"
+    elif pains_count == 0 and (sa is None or sa <= 4.5) and (tox is None or float(tox) < 0.5):
+        status = "VIABLE"
+    else:
+        status = "MODERATE"
+
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+    return {
+        **inspection,
+        "admet": admet,
+        "applied_transform": applied_transform,
+        "pareto": pareto,
+        "status": status,
+        "elapsed_ms": elapsed_ms,
+        "server": "FastAPI · RDKit 2023.09",
     }
 
 

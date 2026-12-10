@@ -104,6 +104,59 @@ def test_hit_to_lead_bad_smiles(monkeypatch):
     assert "invalid SMILES" in response.json()["detail"]
 
 
+def test_hit_inspect_contract():
+    response = client.post(
+        "/api/hit-to-lead/inspect",
+        json={
+            "smiles": "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1",
+            "name": "Gefitinib",
+        },
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["ok"] is True
+    assert data["name"] == "Gefitinib"
+    assert data["svg"].lstrip().startswith("<svg")
+    assert "stroke:#E0E5EF" in data["svg"]
+    assert data["svg_bytes"] < 30_000
+    assert 1.0 <= data["sa_score"] <= 10.0
+    assert len(data["r_groups"]) == 9
+    assert all({"key", "label", "smiles", "ok"} <= set(group) for group in data["r_groups"])
+    assert data["properties"]["qed"] > 0
+    assert data["admet"]["admet_model"]
+    assert data["status"] in {"LEAD", "VIABLE", "MODERATE", "LIABILITY"}
+    assert data["elapsed_ms"] >= 0
+    assert "rdkit.js" not in response.text.lower()
+
+
+def test_hit_inspect_transform_and_alerts():
+    response = client.post(
+        "/api/hit-to-lead/inspect",
+        json={"smiles": "c1ccc(O)c(O)c1", "transform": "fluorine"},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["applied_transform"] == {"key": "fluorine", "label": "+F"}
+    assert data["smiles"] != "c1ccc(O)c(O)c1"
+    assert any(alert["catalog"] == "PAINS" for alert in data["pains"])
+    assert any(alert["catalog"] == "Brenk" for alert in data["brenk"])
+
+
+def test_hit_inspect_rejects_bad_smiles():
+    response = client.post("/api/hit-to-lead/inspect", json={"smiles": "not-a-smiles"})
+    assert response.status_code == 400
+    assert "invalid SMILES" in response.json()["detail"]
+
+
+def test_hit_to_lead_preset_has_liabilities():
+    response = client.get("/api/hit-to-lead/preset")
+    assert response.status_code == 200
+    row = response.json()["bundle"]["candidates"][0]
+    assert "sa_score" in row
+    assert "pains_count" in row
+    assert "brenk_count" in row
+
+
 def test_hit_to_lead_dock(monkeypatch):
     monkeypatch.setattr(
         "api.main.bionemo_client.dock_ligand",

@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   ArrowUpDown,
+  Atom,
   Bolt,
   Crosshair,
   FlaskConical,
   Loader2,
   Play,
   Sparkles,
+  Zap,
 } from "lucide-react";
 import {
   CartesianGrid,
@@ -20,8 +22,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, type Candidate, type DockResult, type HitToLeadPreset, type LLMResult } from "@/lib/api";
+import { api, type Candidate, type DockResult, type HitInspectResponse, type HitInspectRGroup, type HitToLeadPreset, type LLMResult } from "@/lib/api";
 import { cn, fixed, pct } from "@/lib/utils";
+import { Mol2DCard } from "@/components/Mol2DCard";
 import { MolViewer3D } from "@/components/MolViewer3D";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,6 +64,11 @@ export function HitToLeadPage() {
   const [critiquing, setCritiquing] = useState(false);
   const [sortKey, setSortKey] = useState<keyof Candidate>("score");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [inspection, setInspection] = useState<HitInspectResponse | null>(null);
+  const [inspectLoading, setInspectLoading] = useState(false);
+  const [inspectError, setInspectError] = useState<string | null>(null);
+  const [activeTransform, setActiveTransform] = useState<string | null>(null);
+  const inspectSeq = useRef(0);
 
   async function loadPreset() {
     setLoading(true);
@@ -90,6 +98,42 @@ export function HitToLeadPage() {
 
   const rows = preset?.bundle.candidates ?? [];
   const selectedRow = rows.find((row) => row.name === selected) ?? rows[0];
+
+  async function runInspection(smiles: string, name?: string, transformKey: string | null = null) {
+    if (!smiles) return;
+    const seq = ++inspectSeq.current;
+    setInspectLoading(true);
+    setInspectError(null);
+    try {
+      const data = await api.hitToLeadInspect({ smiles, name });
+      if (seq !== inspectSeq.current) return;
+      setInspection(data);
+      setActiveTransform(transformKey);
+    } catch (exc) {
+      if (seq !== inspectSeq.current) return;
+      setInspectError(exc instanceof Error ? exc.message : "2D inspection failed.");
+    } finally {
+      if (seq === inspectSeq.current) setInspectLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (selectedRow?.smiles) {
+      void runInspection(selectedRow.smiles, selectedRow.name, null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRow?.smiles]);
+
+  function applyRGroup(group: HitInspectRGroup) {
+    if (!group.smiles) return;
+    void runInspection(group.smiles, selectedRow?.name, group.key);
+  }
+
+  function resetInspection() {
+    if (selectedRow?.smiles) {
+      void runInspection(selectedRow.smiles, selectedRow.name, null);
+    }
+  }
 
   const sorted = useMemo(() => {
     const copy = [...rows];
@@ -132,6 +176,9 @@ export function HitToLeadPage() {
       setDock(data.top_dock ?? null);
       setDockName(data.top_candidate?.name ?? null);
       setCritique(null);
+      if (data.top_candidate?.smiles) {
+        void runInspection(data.top_candidate.smiles, data.top_candidate.name, null);
+      }
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : "Pipeline failed.");
     } finally {
@@ -203,6 +250,41 @@ export function HitToLeadPage() {
     fill: row.herg > 0.6 ? "#F43F5E" : row.herg > 0.3 ? "#F59E0B" : "#10B981",
   }));
 
+  const ranking = [...rows].sort((a, b) => b.score - a.score).slice(0, 6);
+  const workbenchPoints = rows.map((row) => ({
+    ...row,
+    current: false,
+    fill: row.herg > 0.6 ? "#F43F5E" : row.herg > 0.3 ? "#F59E0B" : "#10B981",
+  }));
+  if (inspection) {
+    workbenchPoints.push({
+      ...(selectedRow ?? rows[0]),
+      name: "Live edit",
+      smiles: inspection.smiles,
+      qed: inspection.properties.qed,
+      tox21: inspection.admet.tox21 ?? 0,
+      herg: inspection.admet.herg ?? 0,
+      current: true,
+      fill: "#38BDF8",
+    });
+  }
+
+  function candidateStatus(row: Candidate): "LEAD" | "VIABLE" | "MODERATE" | "LIABILITY" {
+    const sa = typeof row.sa_score === "number" ? row.sa_score : null;
+    if ((row.pains_count ?? 0) > 0 || (sa != null && sa > 6) || row.tox21 > 0.7) {
+      return "LIABILITY";
+    }
+    if (row.qed >= 0.6 && row.tox21 < 0.3 && (sa == null || sa <= 4)) return "LEAD";
+    if (row.qed >= 0.45 && row.tox21 < 0.5 && (sa == null || sa <= 4.5)) return "VIABLE";
+    return "MODERATE";
+  }
+
+  function statusTone(status: string) {
+    if (status === "LEAD" || status === "VIABLE") return "safe" as const;
+    if (status === "MODERATE") return "amber" as const;
+    return "alert" as const;
+  }
+
   const chemblOk = Boolean(preset?.bundle.chembl?.ok);
   const chemblLine = chemblOk
     ? "ChEMBL " +
@@ -242,6 +324,147 @@ export function HitToLeadPage() {
       {error && (
         <div className="rounded-lg border border-alert/30 bg-alert/10 px-4 py-3 text-xs text-alert">{error}</div>
       )}
+
+      <div className="grid grid-cols-12 gap-4">
+        <div className="col-span-12 xl:col-span-8">
+          <Mol2DCard
+            data={inspection}
+            loading={inspectLoading}
+            error={inspectError}
+            activeTransform={activeTransform}
+            onTransform={applyRGroup}
+            onReset={resetInspection}
+            onCopy={() => {
+              if (inspection?.smiles) void navigator.clipboard?.writeText(inspection.smiles);
+            }}
+          />
+        </div>
+
+        <div className="col-span-12 space-y-4 xl:col-span-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Zap className="h-3.5 w-3.5 text-accent" /> Optimization space · QED vs Tox21
+                </span>
+                <Badge tone="neutral">{rows.length} r-derivatives</Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[250px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ScatterChart margin={{ top: 10, right: 14, bottom: 4, left: -14 }}>
+                    <CartesianGrid stroke="#27272A" strokeDasharray="3 3" />
+                    <XAxis
+                      type="number"
+                      dataKey="tox21"
+                      name="Tox21"
+                      domain={[0, 1]}
+                      tick={{ fill: "#71717A", fontSize: 9 }}
+                      stroke="#27272A"
+                    />
+                    <YAxis
+                      type="number"
+                      dataKey="qed"
+                      name="QED"
+                      domain={[0, 1]}
+                      tick={{ fill: "#71717A", fontSize: 9 }}
+                      stroke="#27272A"
+                    />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null;
+                        const point = payload[0].payload as Candidate & { current?: boolean };
+                        return (
+                          <div className="rounded-lg border border-hairline bg-panel px-3 py-2 text-[10px] shadow-xl">
+                            <div className="font-medium text-ink">{point.current ? "Live edit" : point.name}</div>
+                            <div className="mt-1 font-mono text-zinc-500">QED {fixed(point.qed, 3)}</div>
+                            <div className="font-mono text-zinc-500">Tox21 {fixed(point.tox21, 3)}</div>
+                            <div className="font-mono text-zinc-500">SA {point.sa_score == null ? "--" : fixed(point.sa_score, 1)}</div>
+                          </div>
+                        );
+                      }}
+                    />
+                    <ReferenceLine x={0.3} stroke="#3F3F46" strokeDasharray="4 4" />
+                    <ReferenceLine y={0.5} stroke="#3F3F46" strokeDasharray="4 4" />
+                    <Scatter data={workbenchPoints} name="Derivatives">
+                      {workbenchPoints.map((point, index) => (
+                        <Cell
+                          key={String(point.name) + index}
+                          fill={point.fill}
+                          stroke={point.current ? "#38BDF8" : "transparent"}
+                          strokeWidth={point.current ? 2 : 0}
+                        />
+                      ))}
+                    </Scatter>
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-1 flex items-center justify-between font-mono text-[9px] text-zinc-600">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" /> live edit
+                </span>
+                <span>QED ↑ · Tox21 ↓</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Atom className="h-3.5 w-3.5 text-accent" /> Live derivative ranking
+                </span>
+                <span className="font-mono text-[9px] font-normal text-zinc-600">R₁ substitutions</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-y border-hairline bg-black/20">
+                      {["#", "Derivative", "Edit", "QED", "SA", "Status"].map((label) => (
+                        <th key={label} className="px-2 py-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-zinc-600">
+                          {label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ranking.map((row, index) => {
+                      const status = candidateStatus(row);
+                      return (
+                        <tr
+                          key={row.name}
+                          onClick={() => setSelected(row.name)}
+                          className={cn(
+                            "cursor-pointer border-b border-hairline/60 text-[10px] transition-colors hover:bg-white/[0.03]",
+                            selected === row.name && "bg-accent/[0.06]"
+                          )}
+                        >
+                          <td className="px-2 py-1.5 font-mono text-[9px] text-zinc-600">{String(index + 1).padStart(2, "0")}</td>
+                          <td className="px-2 py-1.5 font-medium text-ink">{row.name}</td>
+                          <td className="px-2 py-1.5 font-mono text-[9px] text-zinc-500">{row.transform}</td>
+                          <td className="px-2 py-1.5 font-mono text-accent">{fixed(row.qed, 2)}</td>
+                          <td className="px-2 py-1.5 font-mono text-zinc-400">{row.sa_score == null ? "--" : fixed(row.sa_score, 1)}</td>
+                          <td className="px-2 py-1.5">
+                            <Badge tone={statusTone(status)} className="px-1.5 py-0 text-[8px] tracking-[0.1em]">
+                              {status}
+                            </Badge>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="px-2 py-2 font-mono text-[8px] text-zinc-600">
+                {rows.length} candidates · server-scored · click to inspect in 2D
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       <div className="grid grid-cols-12 gap-4">
         <aside className="col-span-12 space-y-4 xl:col-span-3">
