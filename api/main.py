@@ -27,8 +27,9 @@ from api.schemas import (
     HitToLeadRunRequest,
     MutationAnalyzeRequest,
     MutationFoldRequest,
+    SafetyInteractionsRequest,
 )
-from core import bio_apis, bionemo_client, chem_utils
+from core import bio_apis, bionemo_client, chem_utils, openfda_client, pgx_knowledge
 from core import llm_router
 from ml import admet_scorer, disease_models
 
@@ -440,6 +441,72 @@ def mutation_docking_analyze(request: MutationAnalyzeRequest) -> dict[str, Any]:
     result["delta"] = round(delta, 3)
     result["direction"] = direction
     return result
+
+
+@app.get("/api/safety/presets")
+def safety_presets() -> dict[str, Any]:
+    """Formulary and demo cases for the Drug Safety studio."""
+    return {
+        "presets": pgx_knowledge.get_presets(),
+        "formulary": pgx_knowledge.available_drugs(),
+        "common_co_meds": list(pgx_knowledge.COMMON_CO_MEDS),
+        "enzymes": list(pgx_knowledge.ENZYMES),
+        "cache": openfda_client.cache_stats(),
+        "source": "Curated CYP450/CPIC knowledge base + FDA FAERS via OpenFDA",
+    }
+
+
+@app.get("/api/safety/openfda/{drug}")
+def safety_openfda(drug: str) -> dict[str, Any]:
+    """Cached FAERS reaction profile for one drug (24 h SHA-1 disk cache)."""
+    try:
+        return openfda_client.fetch_faers(drug)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"invalid drug name: {exc}") from exc
+    except Exception as exc:  # noqa: BLE001
+        log.warning("safety openfda route failed: %s", exc)
+        raise HTTPException(status_code=502, detail=f"OpenFDA unavailable: {exc}") from exc
+
+
+@app.post("/api/safety/interactions")
+def safety_interactions(request: SafetyInteractionsRequest) -> dict[str, Any]:
+    """Curated CYP450 conflicts + CPIC alerts, with optional free-LLM guidance."""
+    matrix = pgx_knowledge.build_matrix(request.drugs)
+    conflicts = pgx_knowledge.find_conflicts(request.drugs)
+    alerts = pgx_knowledge.pgx_alerts(request.drugs)
+    summary = pgx_knowledge.summarize(request.drugs, conflicts, alerts)
+
+    llm_result = None
+    if request.include_llm:
+        prompt = pgx_knowledge.build_llm_prompt(
+            request.drugs, matrix, conflicts, alerts, summary
+        )
+        response = llm_router.ask_free_llm(
+            prompt,
+            system=(
+                "You are a clinical pharmacology safety reviewer. Use only the "
+                "supplied curated CYP450 and CPIC data. Never invent lab values, "
+                "citations, doses, or diagnoses. Be specific and concise. This is "
+                "a research demo, not medical advice."
+            ),
+            max_tokens=560,
+            timeout=50,
+        )
+        llm_result = response.to_dict()
+
+    return {
+        "ok": True,
+        "drugs": [row["drug"] for row in matrix],
+        "matrix": matrix,
+        "conflicts": conflicts,
+        "pgx_alerts": alerts,
+        "summary": summary,
+        "llm": llm_result,
+        "source": "Curated CYP450/CPIC knowledge base",
+        "disclaimer": (
+            "Curated research demo; not a complete DDI database and not medical advice."
+        ),
+    }
 
 
 if (DIST_DIR / "assets").is_dir():

@@ -11,6 +11,7 @@ import {
   Home,
   PanelLeftClose,
   PanelLeftOpen,
+  Pill,
   Search,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -22,12 +23,14 @@ const NAV = [
   { to: "/studio/hit-to-lead", label: "Hit-to-Lead Lab", code: "01", icon: FlaskConical },
   { to: "/studio/disease-triage", label: "Disease Triage", code: "02", icon: HeartPulse },
   { to: "/studio/mutation-docking", label: "Mutation Docking", code: "03", icon: Dna },
+  { to: "/studio/drug-safety", label: "Drug Safety", code: "04", icon: Pill },
 ];
 
 const PRESETS = [
   { label: "Load EGFR / Gefitinib showcase", to: "/studio/hit-to-lead?preset=1" },
   { label: "Load high-risk cardiometabolic patient", to: "/studio/disease-triage?preset=high" },
   { label: "Load WT vs T790M resistance preset", to: "/studio/mutation-docking?preset=1" },
+  { label: "Load clopidogrel + PPI safety case", to: "/studio/drug-safety?preset=clopidogrel-poly" },
 ];
 
 export function StudioShell() {
@@ -179,7 +182,7 @@ export function StudioShell() {
               </span>
             </div>
 
-            <Badge tone="accent" className="hidden xl:inline-flex">v2.0</Badge>
+            <Badge tone="accent" className="hidden xl:inline-flex">v3.0</Badge>
           </div>
         </header>
 
@@ -216,7 +219,7 @@ export function StudioShell() {
               return (
                 <Command.Item
                   key={item.to}
-                  value={item.label}
+                  value={item.code + " // " + item.label}
                   onSelect={() => {
                     navigate(item.to);
                     setOpen(false);
@@ -224,8 +227,8 @@ export function StudioShell() {
                   className="mt-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-muted data-[selected=true]:bg-white/[0.06] data-[selected=true]:text-ink"
                 >
                   <Icon className="h-4 w-4" />
+                  <span className="font-mono text-[9px] text-zinc-600">{item.code} //</span>
                   <span>{item.label}</span>
-                  <span className="ml-auto font-mono text-[9px] text-zinc-600">{item.code}</span>
                 </Command.Item>
               );
             })}

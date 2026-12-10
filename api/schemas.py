@@ -84,5 +84,35 @@ class MutationAnalyzeRequest(BaseModel):
     mutation: str = "T790M"
 
 
+class SafetyInteractionsRequest(BaseModel):
+    """Request for the curated CYP450/PGx interaction check.
+
+    The first drug is treated as the index compound by the UI; the backend
+    evaluates every unordered pair. Two to six distinct names are accepted so
+    the studio can model a target plus up to four co-prescribed drugs.
+    """
+
+    drugs: list[str] = Field(min_length=2, max_length=6)
+    include_llm: bool = False
+
+    @field_validator("drugs")
+    @classmethod
+    def clean_drugs(cls, values: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for value in values:
+            text = value.strip()
+            if not text:
+                continue
+            key = text.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            cleaned.append(text[:80])
+        if len(cleaned) < 2:
+            raise ValueError("at least two distinct drugs are required")
+        return cleaned
+
+
 class ErrorResponse(BaseModel):
     detail: str

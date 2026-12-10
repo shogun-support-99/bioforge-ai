@@ -150,6 +150,133 @@ export type MutationPreset = {
   box_size: number;
 };
 
+export type SafetyCell = {
+  enzyme: string;
+  severity: "high" | "moderate" | "low" | "none";
+  label: string;
+  short: string;
+  roles: { role: string; strength: string }[];
+  detail: string;
+};
+
+export type SafetyMatrixRow = {
+  drug: string;
+  key: string;
+  known: boolean;
+  drug_class: string;
+  mw: number | null;
+  prodrug: boolean;
+  cells: SafetyCell[];
+};
+
+export type SafetyConflict = {
+  id: string;
+  enzyme: string;
+  severity: "high" | "moderate" | "low";
+  victim: string;
+  perpetrator: string;
+  drugs: string[];
+  action: string;
+  mechanism: string;
+  effect: string;
+  recommendation: string;
+  source: string;
+};
+
+export type SafetyPgxAlert = {
+  gene: string;
+  phenotype: string;
+  genotype: string;
+  cpic_level: string;
+  risk: string;
+  title: string;
+  recommendation: string;
+  actionability: string;
+  variants: string;
+  source: string;
+  drug: string;
+  drug_key: string;
+  known: boolean;
+};
+
+export type SafetySummary = {
+  risk_level: "high" | "moderate" | "low";
+  conflict_count: number;
+  high_conflicts: number;
+  moderate_conflicts: number;
+  pgx_count: number;
+  high_pgx_alerts: number;
+  genes: string[];
+  known_drugs: number;
+  drug_count: number;
+};
+
+export type SafetyInteractions = {
+  ok: boolean;
+  drugs: string[];
+  matrix: SafetyMatrixRow[];
+  conflicts: SafetyConflict[];
+  pgx_alerts: SafetyPgxAlert[];
+  summary: SafetySummary;
+  llm: LLMResult | null;
+  source: string;
+  disclaimer: string;
+};
+
+export type FaersEvent = {
+  term: string;
+  count: number;
+  pct: number | null;
+  prr: number | null;
+  expected: number | null;
+  signal: boolean;
+};
+
+export type FaersResult = {
+  ok: boolean;
+  drug: string;
+  query?: string;
+  total_reports: number;
+  all_reports?: number;
+  top_events: FaersEvent[];
+  serious: { serious: number; non_serious: number; serious_pct: number | null };
+  top_prr: number | null;
+  top_prr_event: string | null;
+  risk_tier: "high" | "moderate" | "low" | "unknown";
+  source: string;
+  disclaimer?: string;
+  error?: string;
+  cached: boolean;
+  cache_ttl_hours: number;
+  cache?: { entries: number; size_kb: number; ttl_hours: number; path: string };
+  retrieved_at: string;
+};
+
+export type SafetyPreset = {
+  id: string;
+  label: string;
+  target: string;
+  co_meds: string[];
+  note: string;
+  drugs: string[];
+  target_profile: {
+    key: string;
+    name: string;
+    drug_class: string;
+    mw: number | null;
+    known: boolean;
+  };
+};
+
+export type SafetyPresetsResponse = {
+  presets: SafetyPreset[];
+  formulary: { key: string; name: string; drug_class: string; mw: number | null; pgx_count: number }[];
+  common_co_meds: string[];
+  enzymes: string[];
+  cache: { entries: number; size_kb: number; ttl_hours: number; path: string };
+  source: string;
+};
+
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -189,4 +316,12 @@ export const api = {
     request<Record<string, unknown>>("/api/mutation-docking/fold", { method: "POST", body: JSON.stringify(body) }),
   mutationAnalyze: (body: Record<string, unknown>) =>
     request<LLMResult>("/api/mutation-docking/analyze", { method: "POST", body: JSON.stringify(body) }),
+  safetyPresets: () => request<SafetyPresetsResponse>("/api/safety/presets"),
+  safetyFaers: (drug: string) =>
+    request<FaersResult>("/api/safety/openfda/" + encodeURIComponent(drug)),
+  safetyInteractions: (body: { drugs: string[]; include_llm?: boolean }) =>
+    request<SafetyInteractions>("/api/safety/interactions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };

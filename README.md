@@ -1,8 +1,9 @@
 # BioForge AI
 
 Computational biotech & disease-intelligence suite: hit-to-lead screening,
-explainable disease triage, and 3D mutation-to-docking — running on a free
-InstaBox machine with a free-only, 3-provider LLM fleet.
+explainable disease triage, 3D mutation-to-docking, and drug-safety
+pharmacovigilance — running on a free InstaBox machine with a free-only,
+3-provider LLM fleet.
 
 
 ## UI v2 — Dark Precision Studio
@@ -21,6 +22,7 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | `/studio/hit-to-lead` | Hit-to-Lead Lab | 15 ranked EGFR analogs, sortable table, QED×Tox21 scatter, docked 3Dmol viewer, free-LLM critique |
 | `/studio/disease-triage` | Disease Triage | Six-slider rail, risk gauge, exact SHAP bars, PubMed evidence, cited LLM synthesis |
 | `/studio/mutation-docking` | Mutation Docking | WT vs T790M split viewers, delta telemetry, contact geometry, ESMFold drawer, AI resistance analysis |
+| `/studio/drug-safety` | Drug Safety | FAERS PRR bars, CYP450 cross-inhibition matrix, CPIC cards, free-LLM safety brief |
 
 ### Architecture
 
@@ -52,6 +54,48 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | GET | `/api/mutation-docking/preset` | WT/T790M bundle + both PDBs |
 | POST | `/api/mutation-docking/fold` | ESMFold WT + mutant + optional docking |
 | POST | `/api/mutation-docking/analyze` | Free-LLM resistance mechanism |
+| GET | `/api/safety/presets` | 4 case presets, 30-drug formulary, enzyme order, cache stats |
+| GET | `/api/safety/openfda/{drug}` | Cached FAERS top reactions, serious split, per-event PRR |
+| POST | `/api/safety/interactions` | CYP450 matrix + pairwise conflicts, CPIC alerts, optional LLM brief |
+
+## v3 — Drug Safety (Prompt 1)
+
+Module 04 adds a pharmacovigilance workspace without touching the v2 engines:
+<code>core/openfda_client.py</code>, <code>core/pgx_knowledge.py</code>,
+<code>/api/safety/*</code>, and <code>frontend/src/pages/DrugSafetyPage.tsx</code>.
+
+### Data path
+
+- **FAERS** — OpenFDA <code>drug/event</code> REST. For one drug we resolve the
+  top 10 MedDRA reactions, total reports, the serious/non-serious split, the
+  full FAERS background count, and each reaction's background total. PRR =
+  observed ÷ expected, where expected = drug reports × (reaction total ÷ all
+  FAERS reports). PRR ≥ 2.0 is flagged as a disproportionality signal.
+- **Cache** — every OpenFDA URL is SHA-1 hashed and cached for 24 h under
+  <code>data/cache/openfda/</code> (git-ignored). Repeat views answer in ~0 ms;
+  stale entries are served with a warning if OpenFDA later fails.
+- **Curated DDI/PGx** — 30 drugs with CYP1A2/2C9/2C19/2D6/3A4/3A5 substrate,
+  inhibitor, and inducer roles; pairwise conflicts ranked high/moderate; CPIC
+  level A/B cards for CYP2C19-clopidogrel, CYP2C9/VKORC1-warfarin,
+  CYP2D6-metoprolol, SLCO1B1-simvastatin, and others.
+- **AI synthesis** — optional free-LLM narrative grounded only on the curated
+  matrix and CPIC findings, with provider, model, and latency metadata.
+
+The knowledge base is deliberately small and auditable, not a complete DDI
+database. FAERS PRR is a disproportionality statistic, not proof of causation;
+the page and API responses repeat that disclaimer.
+
+### v3 verification
+
+| Check | Result |
+|---|---|
+| <code>pytest -q</code> | **22 passed** (12 v2 + 10 safety, OpenFDA mocked) |
+| <code>npm run build</code> | pass, 2,289 modules |
+| Live routes at 1440×900 | landing + all 4 studio modules, 0 console errors |
+| Live FAERS | clopidogrel 220,208 reports, 81.9% serious; cold 3.7 s, warm 0.0 s |
+| Live CYP450/CPIC | 5-drug preset → 3 high + 1 moderate conflict, 4 CPIC alerts |
+| Live free-LLM brief | NVIDIA NIM, ~1.5 s, grounded on curated data |
+| ⌘K palette | 01 // … 04 // Drug Safety plus a clopidogrel safety preset |
 
 ### Build and run (remote only)
 
@@ -63,7 +107,7 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
     # publish on InstaBox:
     instabox-port publish 8000 --public --name "BioForge AI v2" --json
     # API tests:
-    pytest tests/test_api.py -q
+    pytest -q
 
 ### v2 verification
 
