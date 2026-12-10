@@ -21,7 +21,7 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | `/` | Landing | InstancedMesh DNA hero, verified metrics, three module cards, benchmark strip |
 | `/studio/hit-to-lead` | Hit-to-Lead Lab | Server-rendered RDKit 2D workbench, 9 R-group edits, PAINS/Brenk/SA badges, 15 ranked EGFR analogs, QED×Tox21 scatter, docked 3Dmol viewer, free-LLM critique |
 | `/studio/disease-triage` | Disease Triage | Six-slider rail, risk gauge, exact SHAP bars, PubMed evidence, cited LLM synthesis |
-| `/studio/mutation-docking` | Mutation Docking | WT vs T790M split viewers, delta telemetry, contact geometry, ESMFold drawer, AI resistance analysis |
+| `/studio/mutation-docking` | Contact Inspector | 3-target BRAF WT / BRAF V600E / Mpro contact table, clickable dashed cylinders, retained EGFR WT vs T790M model |
 | `/studio/drug-safety` | Drug Safety | FAERS PRR bars, CYP450 cross-inhibition matrix, CPIC cards, free-LLM safety brief |
 
 ### Architecture
@@ -55,6 +55,8 @@ Streamlit app remains available on port 8501 as a fallback; `app.py`, `core/`,
 | GET | `/api/mutation-docking/preset` | WT/T790M bundle + both PDBs |
 | POST | `/api/mutation-docking/fold` | ESMFold WT + mutant + optional docking |
 | POST | `/api/mutation-docking/analyze` | Free-LLM resistance mechanism |
+| GET | `/api/contacts/presets` | 3-target contact index (no PDB payloads) |
+| GET | `/api/contacts/preset/{key}` | Full PDB + ligand SDF + drawable contact rows |
 | GET | `/api/safety/presets` | 4 case presets, 30-drug formulary, enzyme order, cache stats |
 | GET | `/api/safety/openfda/{drug}` | Cached FAERS top reactions, serious split, per-event PRR |
 | POST | `/api/safety/interactions` | CYP450 matrix + pairwise conflicts, CPIC alerts, optional LLM brief |
@@ -127,6 +129,41 @@ recomputes everything server-side.
 | Live R-group edit | +F changed the SVG and kept the chip active; round-trip 20 ms |
 | Live PAINS/Brenk | catechol → PAINS <code>catechol_A(92)</code> + Brenk <code>catechol</code> |
 
+## v3 — Contact Inspector (Prompt 3)
+
+Module 03 gains a 3-target contact inspector built on cached RCSB coordinates:
+BRAF WT (4MNE), BRAF V600E + Vemurafenib (3OG7), and SARS-CoV-2 Mpro +
+Nirmatrelvir (7VH8). <code>core/contact_analyzer.py</code> classifies one closest
+contact per residue: H-bond (N/O ≤ 3.5 Å), hydrophobic (C–C ≤ 4.0 Å), covalent
+(C–S ≤ 2.05 Å, the Nirmatrelvir nitrile warhead), and clash (&lt; 2.5 Å).
+<code>scripts/build_contact_presets.py</code> precomputes the bundles;
+<code>GET /api/contacts/presets</code> serves the index and
+<code>GET /api/contacts/preset/{key}</code> serves the PDB/SDF/contact rows on
+demand. <code>ContactTable.tsx</code> filters the rows, and every click passes
+the two atomic coordinates to <code>MolViewer3D</code>, which draws dashed cyan
+cylinders for the top five contacts, an Å label, and a zoom to the selected
+residue.
+
+- **BRAF WT** — 4MNE chain B. The 4MNE ligand 573 binds MEK1, so Vemurafenib was
+  docked into the WT ATP site (Vina −8.71 kcal/mol) for a matched comparison
+  (Cys532, Gln530, Asn580).
+- **BRAF V600E** — 3OG7 co-crystal ligand 032 (Vemurafenib); DFG Gly596/Asp594
+  and hinge Cys532 contacts are surfaced.
+- **Mpro** — 7VH8 co-crystal ligand 4WI (Nirmatrelvir); the Cys145–nitrile bond
+  is surfaced as a **covalent** contact, not a steric clash.
+- The v2 EGFR WT/T790M viewers and ESMFold drawer remain below the inspector.
+
+### v3 Prompt 3 verification
+
+| Check | Result |
+|---|---|
+| <code>pytest -q</code> | **32 passed** (12 v2 + 10 safety + 4 inspect + 6 contact) |
+| <code>npm run build</code> | pass, 2,291 modules |
+| Live 1440×900 | 3 target tabs, 11/16/16 contact rows, 0 console errors, 0 failed requests |
+| Live cylinder/zoom | row click selects CYS532, draws dashed cyan cylinders and Å labels |
+| Live target switch | BRAF WT → BRAF V600E → Mpro with correct PDB IDs and contact counts |
+| Live covalent | Mpro filter shows 1 covalent Cys145 SG···C contact at 1.81 Å |
+
 ### Build and run (remote only)
 
     cd ~/bioforge-ai
@@ -192,6 +229,7 @@ The link is live while the sandbox is running.
 |---|---|
 | `core/chem_utils.py` | RDKit single-edit analog enumeration, sanitisation/canonicalisation, Lipinski Rule-of-5, QED, composite lead ranking. |
 | `core/bio_apis.py` | ChEMBL target + IC50 context, PubMed E-utilities, RCSB PDB fetch; namespaced disk cache with stale-fallback. |
+| `core/contact_analyzer.py` | One closest H-bond / hydrophobic / covalent / clash contact per residue with drawable atomic coordinates. |
 | `ml/admet_scorer.py` | TDC Tox21 (12 assays) + hERG LightGBM on Morgan FP + descriptors; transparent structural-alert fallback. |
 | `ml/disease_models.py` | Cardiovascular / diabetes LightGBM + exact SHAP TreeExplainer drivers; synthetic cohort. |
 | `pages/1_Hit_to_Lead.py` | EGFR / Gefitinib inputs, ranked analog table, QED×Tox21 scatter, 2ITY pocket docking in 3Dmol.js, LLM critique. |

@@ -1,6 +1,69 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Pause, Play, RotateCcw } from "lucide-react";
+import type { ContactRow } from "@/lib/api";
 import { cn } from "@/lib/utils";
+
+type Vec3 = [number, number, number];
+
+function lerp3(start: Vec3, end: Vec3, t: number): Vec3 {
+  return [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t, start[2] + (end[2] - start[2]) * t];
+}
+
+function addDashedCylinder(viewer: any, start: Vec3, end: Vec3, color: string, radius: number, dashes = 7) {
+  const count = Math.max(3, dashes);
+  for (let index = 0; index < count; index += 1) {
+    const t0 = (index + 0.06) / count;
+    const t1 = (index + 0.58) / count;
+    const from = lerp3(start, end, t0);
+    const to = lerp3(start, end, t1);
+    viewer.addCylinder({
+      start: { x: from[0], y: from[1], z: from[2] },
+      end: { x: to[0], y: to[1], z: to[2] },
+      radius,
+      color,
+      fromCap: 1,
+      toCap: 1,
+    });
+  }
+}
+
+function paintContacts(viewer: any, rows: ContactRow[], selectedId: string | null) {
+  if (!rows.length) return;
+  const selected = rows.find((row) => row.id === selectedId) ?? null;
+  const show = rows.slice(0, 5);
+  if (selected && !show.some((row) => row.id === selected.id)) show.push(selected);
+
+  show.forEach((row, index) => {
+    const active = row.id === selectedId;
+    const color = active ? "#A5F3FC" : "#38BDF8";
+    const radius = active ? 0.075 : 0.045;
+    addDashedCylinder(viewer, row.protein_xyz, row.ligand_xyz, color, radius, active ? 9 : 7);
+    viewer.addSphere({
+      center: { x: row.protein_xyz[0], y: row.protein_xyz[1], z: row.protein_xyz[2] },
+      radius: active ? 0.19 : 0.11,
+      color,
+      opacity: 0.95,
+    });
+    viewer.addSphere({
+      center: { x: row.ligand_xyz[0], y: row.ligand_xyz[1], z: row.ligand_xyz[2] },
+      radius: active ? 0.17 : 0.1,
+      color,
+      opacity: 0.95,
+    });
+    const middle = lerp3(row.protein_xyz, row.ligand_xyz, 0.5);
+    const stagger = (index % 3) * 0.42;
+    viewer.addLabel(row.distance.toFixed(2) + " Å", {
+      position: { x: middle[0], y: middle[1] + 0.28 + stagger, z: middle[2] },
+      fontColor: active ? "#E0F2FE" : "#7DD3FC",
+      backgroundColor: "#09090B",
+      backgroundOpacity: 0.84,
+      fontSize: active ? 10 : 9,
+      borderThickness: 1,
+      borderColor: active ? "#38BDF8" : "#164E63",
+      inFront: true,
+    });
+  });
+}
 
 type Props = {
   pdb: string;
@@ -8,10 +71,13 @@ type Props = {
   height?: number;
   highlightResi?: number | null;
   highlightLabel?: string;
+  highlightColor?: string;
   colorMode?: "plddt" | "spectrum" | "chain";
   title?: string;
   meta?: string;
   accent?: "cyan" | "coral";
+  contacts?: ContactRow[];
+  selectedContactId?: string | null;
   className?: string;
 };
 
@@ -21,16 +87,24 @@ export function MolViewer3D({
   height = 420,
   highlightResi = null,
   highlightLabel = "",
+  highlightColor = "#F43F5E",
   colorMode = "spectrum",
   title = "",
   meta = "",
   accent = "cyan",
+  contacts = [],
+  selectedContactId = null,
   className,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<any>(null);
   const paintRef = useRef<(() => void) | null>(null);
   const sticksRef = useRef(true);
+  const contactsRef = useRef<ContactRow[]>(contacts);
+  const selectedContactRef = useRef<string | null>(selectedContactId);
+  const highlightResiRef = useRef<number | null>(highlightResi);
+  const highlightLabelRef = useRef(highlightLabel);
+  const highlightColorRef = useRef(highlightColor);
   const [surface, setSurface] = useState(false);
   const [spin, setSpin] = useState(false);
   const [sticks, setSticks] = useState(true);
@@ -70,6 +144,7 @@ export function MolViewer3D({
 
       const paint = () => {
         viewer.removeAllLabels();
+        viewer.removeAllShapes();
         viewer.setStyle({ model: 0 }, proteinStyle());
         if (ligand) {
           viewer.setStyle(
@@ -79,30 +154,44 @@ export function MolViewer3D({
               : { stick: { radius: 0.18, colorscheme: "cyanCarbon" } }
           );
         }
-        if (highlightResi != null) {
+        const activeHighlight = highlightResiRef.current;
+        if (activeHighlight != null) {
           viewer.setStyle(
-            { model: 0, resi: String(highlightResi) },
-            { cartoon: { color: "#F43F5E" }, stick: { color: "#F43F5E", radius: 0.22 } }
+            { model: 0, resi: String(activeHighlight) },
+            { cartoon: { color: highlightColorRef.current }, stick: { color: highlightColorRef.current, radius: 0.22 } }
           );
           try {
-            const atoms = model.selectedAtoms({ resi: String(highlightResi) });
+            const atoms = model.selectedAtoms({ resi: String(activeHighlight) });
             if (atoms.length) {
               const atom = atoms[Math.floor(atoms.length / 2)];
-              viewer.addLabel(highlightLabel || "RES " + highlightResi, {
-                position: { x: atom.x, y: atom.y + 1.5, z: atom.z },
-                fontColor: "#F43F5E",
+              viewer.addLabel(highlightLabelRef.current || "RES " + activeHighlight, {
+                position: { x: atom.x, y: atom.y + 1.4, z: atom.z },
+                fontColor: highlightColorRef.current,
                 backgroundColor: "#09090B",
                 backgroundOpacity: 0.78,
-                fontSize: 11,
+                fontSize: 10,
                 borderThickness: 1,
-                borderColor: "#F43F5E",
+                borderColor: highlightColorRef.current,
               });
             }
           } catch {
             /* labels are optional */
           }
         }
-        viewer.zoomTo();
+
+        paintContacts(viewer, contactsRef.current, selectedContactRef.current);
+
+        const selected = contactsRef.current.find((row) => row.id === selectedContactRef.current);
+        if (selected) {
+          try {
+            viewer.zoomTo({ model: 0, chain: selected.chain, resi: String(selected.resi) });
+            viewer.zoom(0.5);
+          } catch {
+            viewer.zoomTo();
+          }
+        } else {
+          viewer.zoomTo();
+        }
         viewer.render();
       };
 
@@ -137,7 +226,20 @@ export function MolViewer3D({
       setError(exc instanceof Error ? exc.message : "Unable to render the structure.");
       return;
     }
-  }, [pdb, sdf, colorMode, highlightResi, highlightLabel]);
+  }, [pdb, sdf, colorMode]);
+
+  useEffect(() => {
+    contactsRef.current = contacts;
+    selectedContactRef.current = selectedContactId;
+    highlightResiRef.current = highlightResi;
+    highlightLabelRef.current = highlightLabel;
+    highlightColorRef.current = highlightColor;
+  }, [contacts, selectedContactId, highlightResi, highlightLabel, highlightColor]);
+
+  useEffect(() => {
+    if (!ready) return;
+    paintRef.current?.();
+  }, [contacts, selectedContactId, highlightResi, highlightLabel, highlightColor, ready]);
 
   useEffect(() => {
     if (!ready) return;

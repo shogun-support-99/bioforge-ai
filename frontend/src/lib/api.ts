@@ -110,6 +110,86 @@ export type HitInspectResponse = {
   disclaimer: string;
 };
 
+export type ContactType = "hbond" | "hydrophobic" | "clash" | "covalent";
+
+export type ContactRow = {
+  id: string;
+  type: ContactType;
+  label: string;
+  chain: string;
+  resi: number;
+  resname: string;
+  protein_atom: string;
+  ligand_atom: string;
+  distance: number;
+  protein_xyz: [number, number, number];
+  ligand_xyz: [number, number, number];
+};
+
+export type ContactThresholds = {
+  hbond: number;
+  hydrophobic: number;
+  clash: number;
+  covalent?: number;
+};
+
+export type ContactSummary = {
+  total: number;
+  hbond: number;
+  hydrophobic: number;
+  clash: number;
+  covalent?: number;
+  residues: number;
+  min_distance: number | null;
+  top_contact: string | null;
+  top_contact_detail?: string;
+};
+
+export type ContactPresetSummary = {
+  key: string;
+  label: string;
+  subtitle: string;
+  pdb_id: string;
+  protein: string;
+  mutation: string;
+  ligand: string;
+  ligand_short: string;
+  method: string;
+  summary: ContactSummary;
+  thresholds: ContactThresholds;
+  source: string;
+};
+
+export type ContactPresetIndex = {
+  ok: boolean;
+  generated_at: string;
+  thresholds: ContactThresholds;
+  presets: ContactPresetSummary[];
+  server: string;
+};
+
+export type ContactPresetBundle = {
+  ok: boolean;
+  key: string;
+  label: string;
+  subtitle: string;
+  pdb_id: string;
+  protein: string;
+  mutation: string;
+  ligand: string;
+  ligand_short: string;
+  method: string;
+  chain: string;
+  protein_pdb: string;
+  ligand_sdf: string;
+  ligand_smiles: string | null;
+  contacts: ContactRow[];
+  summary: ContactSummary;
+  thresholds: ContactThresholds;
+  source: string;
+  notes: string;
+};
+
 export type HitToLeadBundle = {
   target: string;
   seed_name?: string;
@@ -364,6 +444,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<Health>("/api/health"),
+  contactPresets: () => request<ContactPresetIndex>("/api/contacts/presets"),
+  contactPreset: (key: string) => request<ContactPresetBundle>(`/api/contacts/preset/${key}`),
   hitToLeadPreset: () => request<HitToLeadPreset>("/api/hit-to-lead/preset"),
   hitToLeadRun: (body: { target: string; seed_smiles: string; analog_count: number; dock?: boolean }) =>
     request<HitToLeadRunResponse>("/api/hit-to-lead/run", { method: "POST", body: JSON.stringify(body) }),

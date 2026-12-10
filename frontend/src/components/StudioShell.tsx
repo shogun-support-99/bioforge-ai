@@ -22,14 +22,14 @@ import { Badge } from "@/components/ui/badge";
 const NAV = [
   { to: "/studio/hit-to-lead", label: "Hit-to-Lead Lab", code: "01", icon: FlaskConical },
   { to: "/studio/disease-triage", label: "Disease Triage", code: "02", icon: HeartPulse },
-  { to: "/studio/mutation-docking", label: "Mutation Docking", code: "03", icon: Dna },
+  { to: "/studio/mutation-docking", label: "Contact Inspector", code: "03", icon: Dna },
   { to: "/studio/drug-safety", label: "Drug Safety", code: "04", icon: Pill },
 ];
 
 const PRESETS = [
   { label: "Load EGFR / Gefitinib showcase", to: "/studio/hit-to-lead?preset=1" },
   { label: "Load high-risk cardiometabolic patient", to: "/studio/disease-triage?preset=high" },
-  { label: "Load WT vs T790M resistance preset", to: "/studio/mutation-docking?preset=1" },
+  { label: "Open the 3-target contact inspector", to: "/studio/mutation-docking?preset=1" },
   { label: "Load clopidogrel + PPI safety case", to: "/studio/drug-safety?preset=clopidogrel-poly" },
 ];
 

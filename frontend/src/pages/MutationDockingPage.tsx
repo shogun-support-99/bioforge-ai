@@ -1,16 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
+  Atom,
   Brain,
+  Crosshair,
   Dna,
+  Droplets,
   GitCompareArrows,
   Layers,
   Loader2,
   Play,
+  ShieldAlert,
   Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import {
   Bar,
@@ -23,8 +28,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, type DockResult, type LLMResult, type MutationPreset } from "@/lib/api";
+import {
+  api,
+  type ContactPresetBundle,
+  type ContactPresetIndex,
+  type ContactRow,
+  type DockResult,
+  type LLMResult,
+  type MutationPreset,
+} from "@/lib/api";
 import { cn, fixed } from "@/lib/utils";
+import { ContactTable } from "@/components/ContactTable";
 import { MolViewer3D } from "@/components/MolViewer3D";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -84,6 +98,14 @@ export function MutationDockingPage() {
   const [foldOutcome, setFoldOutcome] = useState<FoldOutcome | null>(null);
   const [foldOpen, setFoldOpen] = useState(false);
 
+  const [contactIndex, setContactIndex] = useState<ContactPresetIndex | null>(null);
+  const [contactTarget, setContactTarget] = useState("braf_wt");
+  const [contactBundles, setContactBundles] = useState<Record<string, ContactPresetBundle>>({});
+  const [contactLoading, setContactLoading] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
+  const contactSeq = useRef(0);
+
   async function loadPreset() {
     setLoading(true);
     setError(null);
@@ -105,6 +127,49 @@ export function MutationDockingPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
 
+  async function loadContactTarget(key: string) {
+    const seq = ++contactSeq.current;
+    setContactTarget(key);
+    setContactError(null);
+    const cached = contactBundles[key];
+    if (cached) {
+      setContactLoading(false);
+      setSelectedContactId(cached.contacts[0]?.id ?? null);
+      return;
+    }
+    setContactLoading(true);
+    try {
+      const bundle = await api.contactPreset(key);
+      if (seq !== contactSeq.current) return;
+      setContactBundles((prev) => ({ ...prev, [key]: bundle }));
+      setSelectedContactId(bundle.contacts[0]?.id ?? null);
+    } catch (exc) {
+      if (seq !== contactSeq.current) return;
+      setContactError(exc instanceof Error ? exc.message : "Unable to load the contact preset.");
+    } finally {
+      if (seq === contactSeq.current) setContactLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .contactPresets()
+      .then((index) => {
+        if (cancelled) return;
+        setContactIndex(index);
+        const first = index.presets[0]?.key ?? "braf_wt";
+        void loadContactTarget(first);
+      })
+      .catch((exc) => {
+        if (!cancelled) setContactError(exc instanceof Error ? exc.message : "Unable to load contact targets.");
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (!foldOpen) return;
     const onKey = (event: KeyboardEvent) => {
@@ -123,6 +188,13 @@ export function MutationDockingPage() {
   const wtContact = asNumber(asRecord(bundle?.wt).gatekeeper_contact_a) ?? 3.18;
   const mutContact = asNumber(asRecord(bundle?.mutant).gatekeeper_contact_a) ?? 3.69;
   const contactDelta = mutContact - wtContact;
+
+  const contactBundle = contactBundles[contactTarget];
+  const contactMeta = contactIndex?.presets.find((item) => item.key === contactTarget);
+  const contactSummary = contactBundle?.summary ?? contactMeta?.summary;
+  const selectedContact =
+    contactBundle?.contacts.find((row) => row.id === selectedContactId) ?? contactBundle?.contacts[0] ?? null;
+  const thresholdBlock = contactBundle?.thresholds ?? contactIndex?.thresholds;
 
   const chartData = useMemo(
     () => [
@@ -184,22 +256,23 @@ export function MutationDockingPage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="eyebrow">Module 03 · Resistance</div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Mutation-to-Docking</h1>
+          <div className="eyebrow">Module 03 · Contact geometry</div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Contact Inspector</h1>
           <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">
-            Compare gefitinib in wild-type EGFR (2ITY) against the aligned T790M gatekeeper mutant
-            (3UG2), quantify the contact shift, then fold any sequence with ESMFold.
+            Precomputed heavy-atom contacts for BRAF WT (4MNE), BRAF V600E (3OG7) and SARS-CoV-2
+            Mpro (7VH8). Click any row to draw the dashed contact cylinder and zoom the camera. The
+            v2 EGFR resistance model is retained below.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" size="sm" onClick={() => setFoldOpen(true)}>
             <Dna className="h-3.5 w-3.5" /> Custom fold
           </Button>
-          <Badge tone="alert">
-            <AlertTriangle className="h-3 w-3" /> T790M resistance
+          <Badge tone="accent">
+            <Crosshair className="h-3 w-3" /> 3 targets · real PDB contacts
           </Badge>
           <Button variant="secondary" size="sm" onClick={loadPreset}>
-            <Layers className="h-3.5 w-3.5" /> Preset
+            <Layers className="h-3.5 w-3.5" /> EGFR preset
           </Button>
         </div>
       </header>
@@ -207,6 +280,159 @@ export function MutationDockingPage() {
       {error && (
         <div className="rounded-lg border border-alert/30 bg-alert/10 px-4 py-3 text-xs text-alert">{error}</div>
       )}
+
+      <section className="overflow-hidden rounded-xl border border-hairline bg-panel shadow-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
+          <div>
+            <div className="eyebrow flex items-center gap-2">
+              <Atom className="h-3 w-3 text-accent" /> 3-target contact inspector
+            </div>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight">Protein–ligand contact geometry</h2>
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted">
+              One closest contact per residue, computed from real atomic coordinates. Dashed cyan
+              cylinders mark the top five contacts; the selected row is brightened and labelled in Å.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone="accent">
+              <Zap className="h-3 w-3" /> H-bond ≤ {fixed(thresholdBlock?.hbond ?? 3.5, 1)} Å
+            </Badge>
+            <Badge tone="amber">
+              <Droplets className="h-3 w-3" /> Hydrophobic ≤ {fixed(thresholdBlock?.hydrophobic ?? 4.0, 1)} Å
+            </Badge>
+            <Badge tone="alert">
+              <ShieldAlert className="h-3 w-3" /> Clash &lt; {fixed(thresholdBlock?.clash ?? 2.5, 1)} Å
+            </Badge>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1 border-b border-hairline bg-black/20 px-3 py-2">
+          {(contactIndex?.presets ?? []).map((target) => (
+            <button
+              key={target.key}
+              type="button"
+              onClick={() => void loadContactTarget(target.key)}
+              className={cn(
+                "flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors",
+                contactTarget === target.key
+                  ? "border-accent/40 bg-accent/10"
+                  : "border-transparent hover:border-hairline hover:bg-white/[0.03]"
+              )}
+            >
+              <span
+                className={cn(
+                  "font-mono text-[10px] uppercase tracking-[0.12em]",
+                  contactTarget === target.key ? "text-accent" : "text-zinc-400"
+                )}
+              >
+                {target.label}
+              </span>
+              <span className="font-mono text-[8px] text-zinc-600">
+                {target.pdb_id} · {target.summary.total} contacts
+              </span>
+            </button>
+          ))}
+          {!contactIndex && (
+            <span className="flex items-center gap-1.5 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-600">
+              <Loader2 className="h-3 w-3 animate-spin text-accent" /> Loading targets
+            </span>
+          )}
+        </div>
+
+        {contactError && (
+          <div className="border-b border-alert/20 bg-alert/[0.06] px-4 py-2 text-[10px] text-alert">{contactError}</div>
+        )}
+
+        <div className="grid gap-0 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div className="border-b border-hairline lg:border-b-0 lg:border-r">
+            {contactBundle ? (
+              <MolViewer3D
+                pdb={contactBundle.protein_pdb}
+                sdf={contactBundle.ligand_sdf}
+                height={430}
+                contacts={contactBundle.contacts}
+                selectedContactId={selectedContactId}
+                highlightResi={selectedContact?.resi ?? null}
+                highlightLabel={
+                  selectedContact ? selectedContact.resname + " " + selectedContact.resi : ""
+                }
+                highlightColor="#38BDF8"
+                accent={contactTarget === "braf_v600e" ? "coral" : "cyan"}
+                title={contactBundle.label + " · " + contactBundle.pdb_id}
+                meta={contactBundle.ligand + " · " + contactBundle.method}
+                className="rounded-none border-0"
+              />
+            ) : (
+              <div className="grid h-[430px] place-items-center bg-canvas">
+                <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading protein + ligand
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="h-[430px] p-3">
+            <ContactTable
+              rows={contactBundle?.contacts ?? []}
+              selectedId={selectedContactId}
+              onSelect={(row: ContactRow) => setSelectedContactId(row.id)}
+              thresholds={thresholdBlock}
+              loading={contactLoading}
+              className="h-full rounded-lg shadow-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-2 border-t border-hairline px-3 py-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-lg border border-hairline bg-black/20 px-3 py-2">
+            <div className="eyebrow">H-bonds</div>
+            <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold text-accent">
+              {contactSummary?.hbond ?? "—"}
+              <span className="font-mono text-[9px] font-normal text-zinc-600">polar ≤ 3.5 Å</span>
+            </div>
+          </div>
+          <div className="rounded-lg border border-hairline bg-black/20 px-3 py-2">
+            <div className="eyebrow">Hydrophobic</div>
+            <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold text-amber">
+              {contactSummary?.hydrophobic ?? "—"}
+              <span className="font-mono text-[9px] font-normal text-zinc-600">carbon ≤ 4.0 Å</span>
+            </div>
+          </div>
+          <div className="rounded-lg border border-hairline bg-black/20 px-3 py-2">
+            <div className="eyebrow">Clashes / covalent</div>
+            <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold text-alert">
+              {contactSummary?.clash ?? "—"}
+              <span className="font-mono text-[9px] font-normal text-zinc-600">
+                {contactSummary?.covalent ? "+" + contactSummary.covalent + " covalent" : "steric < 2.5 Å"}
+              </span>
+            </div>
+          </div>
+          <div className="rounded-lg border border-hairline bg-black/20 px-3 py-2">
+            <div className="eyebrow">Ligand</div>
+            <div className="mt-1 truncate text-sm font-medium text-ink">{contactBundle?.ligand ?? contactMeta?.ligand ?? "—"}</div>
+            <div className="mt-0.5 font-mono text-[8px] text-zinc-600">{contactBundle?.method ?? contactMeta?.method ?? ""}</div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-black/20 px-3 py-2 font-mono text-[8px] text-zinc-600">
+          <span className="max-w-3xl">{contactBundle?.notes ?? "Contact rows are cached from RCSB coordinates; no client-side chemistry."}</span>
+          <a
+            href={contactBundle?.source ?? "https://www.rcsb.org/"}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent/80 transition-colors hover:text-accent"
+          >
+            RCSB {contactBundle?.pdb_id ?? ""} ↗
+          </a>
+        </div>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-1">
+        <div>
+          <div className="eyebrow">v2 model · retained</div>
+          <h2 className="mt-1 text-sm font-semibold tracking-tight">EGFR WT vs T790M resistance model</h2>
+        </div>
+        <span className="font-mono text-[9px] text-zinc-600">2ITY / 3UG2 · rigid-receptor Vina</span>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card>

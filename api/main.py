@@ -30,7 +30,7 @@ from api.schemas import (
     MutationFoldRequest,
     SafetyInteractionsRequest,
 )
-from core import bio_apis, bionemo_client, chem_utils, openfda_client, pgx_knowledge
+from core import bio_apis, bionemo_client, chem_utils, contact_analyzer, openfda_client, pgx_knowledge
 from core import llm_router
 from ml import admet_scorer, disease_models
 
@@ -72,6 +72,65 @@ app.add_middleware(
 
 def _load_preset(name: str) -> dict[str, Any]:
     return json.loads((PRESET_DIR / name).read_text("utf-8"))
+
+
+_CONTACT_BUNDLE: dict[str, Any] | None = None
+
+
+def _contact_bundle() -> dict[str, Any]:
+    global _CONTACT_BUNDLE
+    if _CONTACT_BUNDLE is None:
+        _CONTACT_BUNDLE = _load_preset("contact_presets.json")
+    return _CONTACT_BUNDLE
+
+
+@app.get("/api/contacts/presets")
+def contact_presets() -> dict[str, Any]:
+    """Cached 3-target contact inspector index (no PDB payloads)."""
+    bundle = _contact_bundle()
+    items = []
+    for key, preset in bundle.get("presets", {}).items():
+        items.append(
+            {
+                "key": key,
+                "label": preset.get("label"),
+                "subtitle": preset.get("subtitle"),
+                "pdb_id": preset.get("pdb_id"),
+                "protein": preset.get("protein"),
+                "mutation": preset.get("mutation"),
+                "ligand": preset.get("ligand"),
+                "ligand_short": preset.get("ligand_short"),
+                "method": preset.get("method"),
+                "summary": preset.get("summary", {}),
+                "thresholds": preset.get("thresholds", bundle.get("thresholds", {})),
+                "source": preset.get("source"),
+            }
+        )
+    return {
+        "ok": True,
+        "generated_at": bundle.get("generated_at"),
+        "thresholds": bundle.get("thresholds", contact_analyzer_thresholds()),
+        "presets": items,
+        "server": "FastAPI · Biopython contact geometry",
+    }
+
+
+@app.get("/api/contacts/preset/{key}")
+def contact_preset(key: str) -> dict[str, Any]:
+    """Full protein PDB, ligand SDF and drawable contact rows for one target."""
+    bundle = _contact_bundle()
+    preset = bundle.get("presets", {}).get(key)
+    if not preset:
+        raise HTTPException(status_code=404, detail=f"unknown contact preset: {key}")
+    return {"ok": True, **preset}
+
+
+def contact_analyzer_thresholds() -> dict[str, float]:
+    return {
+        "hbond": contact_analyzer.HBOND_MAX_A,
+        "hydrophobic": contact_analyzer.HYDROPHOBIC_MAX_A,
+        "clash": contact_analyzer.CLASH_MAX_A,
+    }
 
 
 def _read_preset_text(name: str) -> str:
