@@ -6,10 +6,11 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   ArrowUp,
   BookOpen,
   Check,
@@ -25,10 +26,12 @@ import {
 } from "lucide-react";
 import {
   api,
+  type AgentAction,
   type AgentChatResponse,
   type AgentCitation,
   type AgentStep,
 } from "@/lib/api";
+import { useAgentContext } from "@/lib/agentContext";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_STARTERS = [
@@ -79,6 +82,8 @@ type Props = {
 
 export function BioAgentDrawer({ open, onClose }: Props) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const agentContext = useAgentContext();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -141,7 +146,9 @@ export function BioAgentDrawer({ open, onClose }: Props) {
       const response = await api.agentChat({
         message,
         history,
+        messages: [...history, { role: "user" as const, content: message }],
         route: location.pathname,
+        context: { ...agentContext, route: location.pathname },
       });
       if (requestId.current !== currentRequest) return;
       setEntries([
@@ -164,6 +171,21 @@ export function BioAgentDrawer({ open, onClose }: Props) {
     } finally {
       if (requestId.current === currentRequest) setBusy(false);
     }
+  }
+
+  function handleAction(action: AgentAction) {
+    const params = new URLSearchParams();
+    if (action.kind === "smiles" && action.smiles) {
+      params.set("smiles", action.smiles);
+      if (action.name) params.set("name", action.name);
+    } else if (action.kind === "drugs" && action.drugs?.length) {
+      params.set("drugs", action.drugs.join(","));
+    } else if (action.kind === "target" && action.target) {
+      params.set("preset", action.target);
+    }
+    const query = params.toString();
+    navigate(action.route + (query ? "?" + query : ""));
+    onClose();
   }
 
   function reset() {
@@ -272,7 +294,11 @@ export function BioAgentDrawer({ open, onClose }: Props) {
                   </div>
                 </div>
               ) : (
-                <AssistantBlock key={entry.id} response={entry.response} />
+                <AssistantBlock
+                  key={entry.id}
+                  response={entry.response}
+                  onAction={handleAction}
+                />
               )
             )}
             {busy && (
@@ -332,7 +358,13 @@ export function BioAgentDrawer({ open, onClose }: Props) {
   );
 }
 
-function AssistantBlock({ response }: { response: AgentChatResponse }) {
+function AssistantBlock({
+  response,
+  onAction,
+}: {
+  response: AgentChatResponse;
+  onAction: (action: AgentAction) => void;
+}) {
   return (
     <div className="space-y-2">
       <TracePanel steps={response.steps} citations={response.citations} />
@@ -349,6 +381,24 @@ function AssistantBlock({ response }: { response: AgentChatResponse }) {
                   citations={response.citations}
                   withLabel
                 />
+              ))}
+            </div>
+          </div>
+        )}
+        {response.actions?.length > 0 && (
+          <div className="mt-3 border-t border-hairline pt-2">
+            <div className="eyebrow mb-1.5">Next step</div>
+            <div className="flex flex-wrap gap-1.5">
+              {response.actions.map((action) => (
+                <button
+                  key={action.label}
+                  type="button"
+                  onClick={() => onAction(action)}
+                  className="inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[10px] text-ink transition-colors hover:bg-accent/20"
+                >
+                  <ArrowRight className="h-3 w-3 text-accent" />
+                  {action.label}
+                </button>
               ))}
             </div>
           </div>

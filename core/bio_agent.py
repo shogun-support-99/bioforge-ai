@@ -44,23 +44,36 @@ TOOL_LABELS = {
     "search_pubmed": "PubMed",
     "query_openfda": "OpenFDA FAERS",
     "compare_mutation_preset": "Mutation preset",
+    "check_ddi_pgx": "CYP450 / CPIC",
+}
+
+# Prompt-4 canonical tool names mapped to their existing handlers.
+TOOL_ALIASES = {
+    "inspect_smiles": "score_molecule",
+    "search_chembl": "lookup_chembl",
+    "get_mutation_preset": "compare_mutation_preset",
 }
 
 TOOL_HELP = (
-    "- lookup_chembl(target): resolve a protein target and summarize ChEMBL IC50 bioactivity.\n"
-    "- score_molecule(smiles): RDKit descriptors, QED, SA score, PAINS/Brenk alerts.\n"
+    "- inspect_smiles(smiles): RDKit descriptors, QED, SA score, PAINS/Brenk alerts.\n"
+    "- search_chembl(target): resolve a protein target and summarize ChEMBL IC50 bioactivity.\n"
     "- search_pubmed(query): up to three PubMed papers with abstracts and PMID links.\n"
     "- query_openfda(drug): FAERS report totals, serious outcomes, top reactions and PRR signals.\n"
-    "- compare_mutation_preset(target): BRAF WT vs V600E, Mpro, or EGFR T790M comparison."
+    "- check_ddi_pgx(drugs): CYP450 substrate/inhibitor conflicts and CPIC pharmacogenomic alerts.\n"
+    "- get_mutation_preset(target): BRAF WT vs V600E, Mpro, or EGFR T790M contacts and docking."
 )
 
 PLANNER_SYSTEM = (
     "You are the BioForge BioAgent router. Choose at most four read-only tool calls "
     "that best answer the researcher. Use only the supplied tools. Prefer one to three "
     "calls. A molecule score requires a valid SMILES; never invent a SMILES for a drug "
-    "name. If the request is a greeting or the completed steps already answer it, choose "
-    "final. Reply with one JSON object and no prose: either {\"tool\":\"final\"} or "
-    "{\"calls\":[{\"tool\":\"lookup_chembl\",\"args\":{\"target\":\"EGFR\"}}]}. "
+    "name. Do not call tools for general conceptual or conversational questions that can "
+    "be answered from established science; call tools when the user asks about a specific "
+    "molecule, target, drug, paper, dataset or live safety signal. Resolve 'this molecule', "
+    "'its' and 'these drugs' from the active workspace context. If the request is a "
+    "greeting or the completed steps already answer it, choose final. Reply with one JSON "
+    "object and no prose: either {\"tool\":\"final\"} or "
+    "{\"calls\":[{\"tool\":\"search_chembl\",\"args\":{\"target\":\"EGFR\"}}]}. "
     "Never repeat a call listed in the completed steps."
 )
 
@@ -358,6 +371,205 @@ def _tool_openfda(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+
+_METRIC_LABELS = (
+    ("qed", "QED", 2),
+    ("sa_score", "SA score", 2),
+    ("pains", "PAINS", 0),
+    ("herg_risk", "hERG risk", 2),
+    ("tox21", "Tox21", 2),
+    ("mw", "MW", 1),
+)
+
+
+def _normalize_context(context: Any) -> dict[str, Any]:
+    """Sanitize the live active-screen payload sent by the studio drawer."""
+    if not isinstance(context, dict):
+        return {}
+    out: dict[str, Any] = {}
+    for key, limit in (
+        ("route", 120),
+        ("active_smiles", 400),
+        ("active_target", 120),
+        ("active_name", 80),
+        ("active_drug", 80),
+    ):
+        value = _text(context.get(key), limit)
+        if value:
+            out[key] = value
+    metrics = context.get("active_metrics")
+    if isinstance(metrics, dict):
+        clean_metrics: dict[str, float] = {}
+        for key, value in list(metrics.items())[:12]:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                continue
+            name = _text(key, 40)
+            if name:
+                clean_metrics[name] = round(float(value), 4)
+        if clean_metrics:
+            out["active_metrics"] = clean_metrics
+    drugs = context.get("active_drugs")
+    if isinstance(drugs, list):
+        rows: list[str] = []
+        for item in drugs[:6]:
+            name = _text(item, 60)
+            if name and name.lower() not in {row.lower() for row in rows}:
+                rows.append(name)
+        if rows:
+            out["active_drugs"] = rows
+    return out
+
+
+def _context_brief(context: dict[str, Any]) -> str:
+    if not context:
+        return "none"
+    return json.dumps(context, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def _tool_ddi(args: dict[str, Any]) -> dict[str, Any]:
+    raw = args.get("drugs")
+    if isinstance(raw, str):
+        raw = [part.strip() for part in raw.split(",")]
+    names: list[str] = []
+    if isinstance(raw, list):
+        for item in raw[:6]:
+            name = _text(item, 60)
+            if name and name.lower() not in {row.lower() for row in names}:
+                names.append(name)
+    if len(names) < 2:
+        return _failure("check_ddi_pgx needs at least two drug names")
+    try:
+        conflicts = pgx_knowledge.find_conflicts(names)
+        alerts = pgx_knowledge.pgx_alerts(names)
+        summary_data = pgx_knowledge.summarize(names, conflicts, alerts)
+    except Exception as exc:  # noqa: BLE001 - tool isolation
+        return _failure("CYP450 / CPIC check failed", exc)
+    high = sum(1 for row in conflicts if row.get("severity") == "high")
+    summary = (
+        f"{len(names)} drugs · {len(conflicts)} CYP450 conflicts ({high} high) · "
+        f"{len(alerts)} CPIC alerts · risk {summary_data.get('risk_level')}"
+    )
+    return {
+        "ok": True,
+        "summary": summary,
+        "data": {
+            "drugs": names,
+            "risk_level": summary_data.get("risk_level"),
+            "conflicts": conflicts[:6],
+            "pgx_alerts": alerts[:6],
+            "genes": summary_data.get("genes"),
+        },
+        "sources": _clean_sources(
+            [
+                _source("CPIC guidelines", "https://cpicpgx.org/guidelines/"),
+                _source("ClinPGx / PharmGKB", "https://www.clinpgx.org/"),
+            ]
+        ),
+    }
+
+
+def _direct_context_answer(message: str, context: dict[str, Any]) -> str:
+    smiles = _text(context.get("active_smiles"), 400)
+    name = _text(context.get("active_name"), 80)
+    target = _text(context.get("active_target"), 120)
+    drugs = [str(item) for item in context.get("active_drugs") or []]
+    metrics = context.get("active_metrics") or {}
+    lines: list[str] = []
+    if smiles:
+        lines.append(
+            "You're looking at **"
+            + (name or "the active molecule")
+            + "** (`"
+            + smiles
+            + "`)."
+        )
+        bits = []
+        for key, label, digits in _METRIC_LABELS:
+            value = metrics.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                bits.append(label + " " + f"{float(value):.{digits}f}")
+        if bits:
+            lines.append("Live workspace metrics: " + " · ".join(bits) + ".")
+        lines.append(
+            "I can score it, pull FAERS events, check CYP450/CPIC interactions, or compare "
+            "mutation contacts — just ask."
+        )
+    elif drugs:
+        lines.append("Active polypharmacy set: **" + ", ".join(drugs) + "**.")
+        lines.append(
+            "I can pull FAERS signals for any of these drugs or run a CYP450 / CPIC "
+            "interaction check."
+        )
+    elif target:
+        lines.append(
+            "Active target: **"
+            + target
+            + "**. Ask for its ChEMBL bioactivity, mutation contacts or PubMed evidence."
+        )
+    else:
+        lines.append(
+            "Ask about a molecule, target, paper or FAERS signal and I'll pull the live data."
+        )
+    return "\n\n".join(lines)
+
+
+def _actions_for(
+    steps: list[dict[str, Any]],
+    context: dict[str, Any],
+) -> list[dict[str, Any]]:
+    actions: list[dict[str, Any]] = []
+    smiles = _text(context.get("active_smiles"), 400)
+    name = _text(context.get("active_name"), 80)
+    for step in steps:
+        data = step.get("data") or {}
+        if step.get("tool") == "score_molecule" and data.get("smiles"):
+            smiles = _text(data.get("smiles"), 400) or smiles
+    if smiles:
+        label = (name + " in Hit-to-Lead") if name else "this molecule in Hit-to-Lead"
+        actions.append(
+            {
+                "label": "Load " + label,
+                "route": "/studio/hit-to-lead",
+                "kind": "smiles",
+                "smiles": smiles,
+                "name": name or "BioAgent ligand",
+            }
+        )
+    drugs = [str(item) for item in context.get("active_drugs") or []][:6]
+    if drugs:
+        actions.append(
+            {
+                "label": "Open Drug Safety · " + " + ".join(drugs[:3]),
+                "route": "/studio/drug-safety",
+                "kind": "drugs",
+                "drugs": drugs,
+            }
+        )
+    target = _text(context.get("active_target"), 120)
+    if target:
+        actions.append(
+            {
+                "label": "Open Mutation 3D · " + target,
+                "route": "/studio/mutation-docking",
+                "kind": "target",
+                "target": _mutation_target(target),
+            }
+        )
+    unique: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for action in actions:
+        key = (
+            action["route"]
+            + "|"
+            + str(action.get("smiles") or action.get("target") or action.get("drugs"))
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(action)
+    return unique[:3]
+
+
 def _mutation_target(raw: str) -> str:
     text = _text(raw, 120).lower()
     if any(key in text for key in ("mpro", "nirmatrelvir", "7vh8", "cys145")):
@@ -499,6 +711,7 @@ TOOL_FUNCTIONS = {
     "search_pubmed": _tool_pubmed,
     "query_openfda": _tool_openfda,
     "compare_mutation_preset": _tool_mutation,
+    "check_ddi_pgx": _tool_ddi,
 }
 
 
@@ -569,33 +782,79 @@ def _pubmed_query(message: str) -> str:
     return query[:180] or message[:180]
 
 
-def _heuristic_calls(message: str) -> list[dict[str, Any]]:
+def _heuristic_calls(
+    message: str,
+    context: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     text = message.lower()
+    ctx = context or {}
     calls: list[dict[str, Any]] = []
 
     mutation_terms = (
         "mutation", "mutant", "v600e", "braf", "mpro", "t790m", "contact", "contacts",
         "resistance", "warhead", "covalent", "7vh8", "3og7", "4mne", "2ity", "3ug2",
     )
-    if any(term in text for term in mutation_terms):
+    mutation_intent = any(term in text for term in mutation_terms)
+    if mutation_intent:
         calls.append({"tool": "compare_mutation_preset", "args": {"target": _mutation_target(text)}})
 
+    property_terms = (
+        "sa score", "sa_score", "qed", "pains", "brenk", "admet", "property",
+        "properties", "herg", "tox21", "logp", "molecular weight", "descriptor",
+        "descriptors", "score",
+    )
     smiles = _extract_smiles(message)
+    active_smiles = _text(ctx.get("active_smiles"), 400)
     if smiles:
         calls.append({"tool": "score_molecule", "args": {"smiles": smiles}})
+    elif active_smiles and any(term in text for term in property_terms):
+        calls.append({"tool": "score_molecule", "args": {"smiles": active_smiles}})
 
-    drug = _extract_drug(message)
     safety_terms = (
         "faers", "openfda", "adverse", "safety", "signal", "signals", "reaction",
         "reactions", "serious", "report", "reports", "pharmacovigilance",
         "side effect", "side effects",
     )
-    if drug and any(term in text for term in safety_terms):
+    safety_intent = any(term in text for term in safety_terms)
+    referential = any(
+        term in text
+        for term in (
+            "this molecule", "this compound", "this analog", "the molecule", "its ",
+            "it ", "active molecule", "current molecule", "this one", "these drugs",
+            "this drug", "the drug", "this target",
+        )
+    )
+    drug = _extract_drug(message)
+    ctx_drugs = [
+        _text(item, 60) for item in (ctx.get("active_drugs") or []) if _text(item, 60)
+    ]
+    ctx_drug = _text(ctx.get("active_drug"), 80) or _text(ctx.get("active_name"), 80)
+    if drug and safety_intent:
         calls.append({"tool": "query_openfda", "args": {"drug": drug}})
+    elif safety_intent and referential:
+        if ctx_drug:
+            calls.append({"tool": "query_openfda", "args": {"drug": ctx_drug}})
+        elif len(ctx_drugs) == 1:
+            calls.append({"tool": "query_openfda", "args": {"drug": ctx_drugs[0]}})
+
+    ddi_terms = (
+        "interaction", "interactions", "ddi", "cyp450", "cyp", "pgx",
+        "pharmacogenomic", "pharmacogenomics", "cpic", "contraindication",
+        "contraindications",
+    )
+    if any(term in text for term in ddi_terms):
+        pool = list(dict.fromkeys(ctx_drugs))
+        lowered = [row.lower() for row in pool]
+        for name in _known_drugs():
+            if name in lowered:
+                continue
+            if re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text):
+                pool.append(name)
+        if len(pool) >= 2:
+            calls.append({"tool": "check_ddi_pgx", "args": {"drugs": pool[:6]}})
 
     target = _extract_target(message)
     chembl_terms = ("chembl", "ic50", "bioactivity", "assay", "look up", "lookup")
-    mutation_intent = any(term in text for term in mutation_terms)
     if target and (not mutation_intent or any(term in text for term in chembl_terms)):
         calls.append({"tool": "lookup_chembl", "args": {"target": target}})
 
@@ -617,7 +876,6 @@ def _heuristic_calls(message: str) -> list[dict[str, Any]]:
         seen.add(key)
         unique.append(call)
     return unique[:MAX_STEPS]
-
 
 def _call_key(call: dict[str, Any]) -> str:
     """Case-insensitive identity for duplicate-planner protection.
@@ -660,7 +918,8 @@ def _parse_json_object(text: str) -> dict[str, Any] | None:
 def _normalize_call(value: Any) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         return None
-    tool = str(value.get("tool") or "").strip().lower()
+    tool = str(value.get("tool") or "").strip().lower().replace("-", "_")
+    tool = TOOL_ALIASES.get(tool, tool)
     if tool not in TOOL_FUNCTIONS:
         return None
     args = value.get("args")
@@ -670,8 +929,16 @@ def _normalize_call(value: Any) -> dict[str, Any] | None:
     for key in ("target", "drug", "query", "smiles"):
         if key in args:
             clean_args[key] = _text(args.get(key), 400)
+    raw_drugs = args.get("drugs")
+    if isinstance(raw_drugs, list):
+        drugs: list[str] = []
+        for item in raw_drugs[:6]:
+            name = _text(item, 60)
+            if name and name.lower() not in {row.lower() for row in drugs}:
+                drugs.append(name)
+        if drugs:
+            clean_args["drugs"] = drugs
     return {"tool": tool, "args": clean_args}
-
 
 def _normalize_plan(obj: dict[str, Any]) -> dict[str, Any] | None:
     raw = obj.get("calls")
@@ -698,8 +965,11 @@ def _planner_prompt(
     history: list[dict[str, Any]],
     route: str | None,
     steps: list[dict[str, Any]],
+    context: dict[str, Any] | None = None,
 ) -> str:
     parts = ["Studio route: " + (route or "unknown")]
+    if context:
+        parts.append("Active workspace context (JSON): " + _context_brief(context))
     if history:
         parts.append("Recent conversation:")
         for item in history[-MAX_HISTORY:]:
@@ -719,20 +989,24 @@ def _planner_prompt(
             )
     else:
         parts.append("Completed tool steps: none")
+    parts.append(
+        "Resolve pronouns such as 'this molecule', 'its SA score' or 'these drugs' from the "
+        "active workspace context."
+    )
     parts.append("Available tools:\n" + TOOL_HELP)
     parts.append("Return the JSON object now.")
     return "\n".join(parts)
-
 
 def _llm_plan(
     message: str,
     history: list[dict[str, Any]],
     route: str | None,
     steps: list[dict[str, Any]],
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     try:
         response = ask_free_llm(
-            _planner_prompt(message, history, route, steps),
+            _planner_prompt(message, history, route, steps, context),
             system=PLANNER_SYSTEM,
             max_tokens=320,
             temperature=0.0,
@@ -745,7 +1019,6 @@ def _llm_plan(
     if not response.ok:
         return None
     return _normalize_plan(_parse_json_object(response.text) or {})
-
 
 def _execute(call: dict[str, Any], index: int) -> dict[str, Any]:
     tool = call["tool"]
@@ -979,15 +1252,11 @@ def _fallback_bullets(step: dict[str, Any], citations: list[dict[str, str]]) -> 
 def _fallback_answer(
     steps: list[dict[str, Any]],
     citations: list[dict[str, str]],
+    message: str = "",
+    context: dict[str, Any] | None = None,
 ) -> str:
     if not steps:
-        return (
-            "### BioAgent\n\n"
-            "I can query **ChEMBL**, score molecules with **RDKit/ADMET**, search **PubMed**, "
-            "check **OpenFDA FAERS** and compare **mutation contact presets**. "
-            "Try one of the starter prompts below.\n\n"
-            "**Limitations:** research demo, not medical advice."
-        )
+        return _direct_context_answer(message, context or {})
     lines = ["### BioAgent findings", ""]
     for step in steps:
         tags = _step_tags(step, citations)
@@ -1000,11 +1269,10 @@ def _fallback_answer(
         lines.extend(_fallback_bullets(step, citations))
         lines.append("")
     lines.append(
-        "**Limitations:** computed from cached public data and deterministic RDKit "
-        "descriptors; research demo, not medical advice."
+        "**Limitations:** cached public data and deterministic RDKit descriptors; "
+        "research demo, not medical advice."
     )
     return "\n".join(lines)
-
 
 def _history_rows(history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
@@ -1020,6 +1288,41 @@ def _history_rows(history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return rows
 
 
+_BOILERPLATE_HEADER = re.compile(
+    r"^(?:#{1,4}\s*)?\*{0,2}(identity|limitations?|disclaimer)\*{0,2}\s*:?\s*$",
+    re.IGNORECASE,
+)
+_HEADING_LINE = re.compile(r"^(?:#{1,4}\s+|\*\*[^*]+\*\*\s*$)")
+_BOILERPLATE_TEXT = re.compile(
+    r"research demo|not medical advice|informational purposes|consult (?:a )?(?:licensed )?physician",
+    re.IGNORECASE,
+)
+
+
+def _strip_boilerplate(text: str) -> str:
+    """Drop robotic Identity/Limitations/Disclaimer blocks from model output."""
+    lines = text.splitlines()
+    kept: list[str] = []
+    skipping = False
+    for line in lines:
+        stripped = line.strip()
+        if _BOILERPLATE_HEADER.match(stripped):
+            skipping = True
+            continue
+        if skipping:
+            if stripped and _HEADING_LINE.match(stripped):
+                skipping = False
+            else:
+                continue
+        kept.append(line)
+    cleaned = [
+        line
+        for line in kept
+        if not (line.strip() and _BOILERPLATE_TEXT.search(line))
+    ]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(cleaned)).strip()
+
+
 def _plain_markdown(text: str) -> str:
     """Normalize stray LaTeX from free models; the drawer renders GFM only."""
     bs = chr(92)
@@ -1030,9 +1333,15 @@ def _plain_markdown(text: str) -> str:
         (bs + "to", "→"),
         ("$" + bs + "approx$", "≈"),
         (bs + "approx", "≈"),
+        (bs + "delta", "δ"),
+        (bs + "Delta", "Δ"),
+        (bs + "times", "×"),
+        (bs + "pm", "±"),
+        (bs + "mu", "µ"),
     )
     for old, new in replacements:
         text = text.replace(old, new)
+    text = re.sub(r"\$([^$\n]{1,60})\$", r"\1", text)
     return text
 
 
@@ -1041,10 +1350,12 @@ def _synthesize(
     history: list[dict[str, Any]],
     steps: list[dict[str, Any]],
     citations: list[dict[str, str]],
+    context: dict[str, Any] | None = None,
 ) -> tuple[str, dict[str, Any] | None]:
     url_to_id = {row["url"]: row["id"] for row in citations}
     payload = {
         "question": _text(message, 800),
+        "active_workspace": context or {},
         "recent_history": history,
         "observations": [
             {
@@ -1067,20 +1378,21 @@ def _synthesize(
         "citations": citations,
     }
     prompt = json.dumps(payload, ensure_ascii=False, default=str)
+    system = SYNTHESIS_SYSTEM if steps else CHAT_SYSTEM
     try:
         response = ask_free_llm(
             prompt,
-            system=SYNTHESIS_SYSTEM,
+            system=system,
             max_tokens=700,
-            temperature=0.15,
+            temperature=0.2,
             timeout=SYNTHESIS_TIMEOUT_S,
             deadline_s=SYNTHESIS_DEADLINE_S,
         )
     except Exception as exc:  # noqa: BLE001 - local fallback is the point
         log.warning("agent synthesis failed: %s", exc)
-        return _fallback_answer(steps, citations), None
+        return _fallback_answer(steps, citations, message, context), None
     if not response.ok or not response.text.strip():
-        return _fallback_answer(steps, citations), None
+        return _fallback_answer(steps, citations, message, context), None
     meta = {
         "ok": True,
         "provider": response.provider,
@@ -1088,8 +1400,10 @@ def _synthesize(
         "model": response.model,
         "latency_ms": response.latency_ms,
     }
-    return _plain_markdown(response.text.strip()), meta
-
+    cleaned = _strip_boilerplate(response.text.strip())
+    if not cleaned:
+        return _fallback_answer(steps, citations, message, context), None
+    return _plain_markdown(cleaned), meta
 
 def _route_key(route: str | None) -> str:
     text = _text(route, 120).rstrip("/")
@@ -1101,18 +1415,34 @@ def suggestions_for(route: str | None) -> list[str]:
 
 
 def chat(
-    message: str,
+    message: str | None = None,
     history: list[dict[str, Any]] | None = None,
     route: str | None = None,
+    context: dict[str, Any] | None = None,
+    messages: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Run the bounded agent loop and return trace, answer and citations."""
+    """Run the bounded agent loop and return trace, answer, citations and action chips."""
+    thread = _history_rows(messages) if messages else []
+    if thread:
+        last_user = next(
+            (index for index in range(len(thread) - 1, -1, -1) if thread[index].get("role") == "user"),
+            None,
+        )
+        if last_user is not None and not _text(message, 800):
+            message = thread[last_user].get("content")
+        if not history:
+            history = thread[:last_user] if last_user is not None else thread
+
     cleaned = _text(message, 800)
     if not cleaned:
         raise ValueError("message must not be empty")
 
+    live = _normalize_context(context)
+    route = route or live.get("route")
+
     started = time.perf_counter()
     history_rows = _history_rows(history)
-    heuristic = _heuristic_calls(cleaned)
+    heuristic = _heuristic_calls(cleaned, live)
     steps: list[dict[str, Any]] = []
     seen: set[str] = set()
     queue: list[dict[str, Any]] = []
@@ -1125,7 +1455,7 @@ def chat(
             plan = None
             if use_llm and planner_calls < 2:
                 planner_calls += 1
-                plan = _llm_plan(cleaned, history_rows, route, steps)
+                plan = _llm_plan(cleaned, history_rows, route, steps, live)
                 if plan is not None:
                     llm_planned = True
             if plan is None:
@@ -1152,7 +1482,8 @@ def chat(
         steps.append(_execute(call, len(steps) + 1))
 
     citations = _citations(steps)
-    answer, llm_meta = _synthesize(cleaned, history_rows, steps, citations)
+    answer, llm_meta = _synthesize(cleaned, history_rows, steps, citations, live)
+    actions = _actions_for(steps, live)
 
     public_steps = []
     for step in steps:
@@ -1181,12 +1512,14 @@ def chat(
         "answer": answer,
         "steps": public_steps,
         "citations": citations,
+        "actions": actions,
         "suggestions": suggestions_for(route),
         "planner": planner_mode,
         "llm": llm_meta,
         "max_steps": MAX_STEPS,
         "elapsed_ms": elapsed_ms,
-        "source": "BioForge BioAgent · ChEMBL + RDKit + PubMed + OpenFDA + contact presets",
+        "context": live,
+        "source": "BioForge BioAgent · ChEMBL + RDKit + PubMed + OpenFDA + CYP450/CPIC + contact presets",
         "disclaimer": (
             "Computational research demo. Tools read cached public data; this is not "
             "medical advice and not an assay result."

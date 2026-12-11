@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 DEFAULT_SEED_SMILES = "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1"
 
@@ -136,10 +136,30 @@ class AgentChatMessage(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
 
 
-class AgentChatRequest(BaseModel):
-    message: str = Field(min_length=2, max_length=800)
-    history: list[AgentChatMessage] = Field(default_factory=list, max_length=8)
+class AgentChatContext(BaseModel):
+    """Live active-screen state shipped with every BioAgent turn."""
+
     route: str | None = Field(default=None, max_length=120)
+    active_smiles: str | None = Field(default=None, max_length=400)
+    active_metrics: dict[str, Any] = Field(default_factory=dict)
+    active_target: str | None = Field(default=None, max_length=120)
+    active_drugs: list[str] = Field(default_factory=list, max_length=6)
+    active_name: str | None = Field(default=None, max_length=80)
+    active_drug: str | None = Field(default=None, max_length=80)
+
+
+class AgentChatRequest(BaseModel):
+    message: str | None = Field(default=None, min_length=1, max_length=800)
+    history: list[AgentChatMessage] = Field(default_factory=list, max_length=12)
+    messages: list[AgentChatMessage] = Field(default_factory=list, max_length=24)
+    route: str | None = Field(default=None, max_length=120)
+    context: AgentChatContext | None = None
+
+    @model_validator(mode="after")
+    def require_turn(self):
+        if self.message is None and not any(m.role == "user" for m in self.messages):
+            raise ValueError("message or a user message in messages is required")
+        return self
 
 
 class DossierRequest(BaseModel):

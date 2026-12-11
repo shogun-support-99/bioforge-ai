@@ -38,6 +38,7 @@ import {
 } from "@/lib/api";
 import { DossierExport } from "@/components/DossierExport";
 import { cn, fixed } from "@/lib/utils";
+import { usePublishAgentContext } from "@/lib/agentContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -234,7 +235,21 @@ export function DrugSafetyPage() {
       .then((data) => {
         if (!alive) return;
         setPresets(data);
-        const wanted = new URLSearchParams(location.search).get("preset");
+        const params = new URLSearchParams(location.search);
+        const requested = params.get("drugs");
+        if (requested) {
+          const names = requested
+            .split(",")
+            .map((name) => name.trim())
+            .filter(Boolean)
+            .slice(0, 6);
+          if (names.length >= 2) {
+            setSelected(names);
+            setActivePreset(null);
+            return;
+          }
+        }
+        const wanted = params.get("preset");
         const preset = data.presets.find((item) => item.id === wanted) ?? data.presets[0];
         if (preset) {
           setSelected(preset.drugs);
@@ -253,6 +268,16 @@ export function DrugSafetyPage() {
   }, [location.search]);
 
   const target = selected[0];
+
+  usePublishAgentContext(
+    {
+      route: location.pathname,
+      active_drugs: selected,
+      active_drug: selected[0],
+      active_name: activePreset ?? selected[0],
+    },
+    [location.pathname, selected, activePreset]
+  );
 
   useEffect(() => {
     if (!target) {

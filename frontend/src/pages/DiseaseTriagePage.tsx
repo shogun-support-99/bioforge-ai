@@ -23,6 +23,7 @@ import {
 import { api, type DiseaseResponse, type Driver, type LLMResult } from "@/lib/api";
 import { DossierExport } from "@/components/DossierExport";
 import { cn, fixed, pct } from "@/lib/utils";
+import { usePublishAgentContext } from "@/lib/agentContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,6 +96,15 @@ export function DiseaseTriagePage() {
   const [loading, setLoading] = useState(true);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  usePublishAgentContext(
+    {
+      route: location.pathname,
+      active_name: modelKey === "cardiovascular" ? "Cardiovascular risk model" : "Type 2 diabetes model",
+      active_target: modelKey,
+    },
+    [location.pathname, modelKey]
+  );
 
   async function predict(includeLlm = false) {
     if (includeLlm) setSummaryLoading(true);

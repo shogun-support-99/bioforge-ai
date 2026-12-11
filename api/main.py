@@ -592,6 +592,8 @@ def agent_chat(request: AgentChatRequest) -> dict[str, Any]:
             request.message,
             [message.model_dump() for message in request.history],
             request.route,
+            context=request.context.model_dump() if request.context else None,
+            messages=[message.model_dump() for message in request.messages] or None,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

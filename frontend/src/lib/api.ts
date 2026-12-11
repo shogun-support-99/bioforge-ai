@@ -477,7 +477,28 @@ export type AgentTool =
   | "score_molecule"
   | "search_pubmed"
   | "query_openfda"
-  | "compare_mutation_preset";
+  | "compare_mutation_preset"
+  | "check_ddi_pgx";
+
+export type AgentAction = {
+  label: string;
+  route: string;
+  kind: "smiles" | "drugs" | "target";
+  smiles?: string;
+  name?: string;
+  drugs?: string[];
+  target?: string;
+};
+
+export type AgentChatContext = {
+  route?: string;
+  active_smiles?: string;
+  active_metrics?: Record<string, number>;
+  active_target?: string;
+  active_drugs?: string[];
+  active_name?: string;
+  active_drug?: string;
+};
 
 export type AgentStep = {
   index: number;
@@ -507,7 +528,9 @@ export type AgentChatResponse = {
   answer: string;
   steps: AgentStep[];
   citations: AgentCitation[];
+  actions: AgentAction[];
   suggestions: string[];
+  context?: AgentChatContext;
   planner: "llm" | "heuristic";
   llm: {
     ok: boolean;
@@ -525,7 +548,13 @@ export type AgentChatResponse = {
 
 export const api = {
   health: () => request<Health>("/api/health"),
-  agentChat: (body: { message: string; history: AgentHistoryMessage[]; route: string }) =>
+  agentChat: (body: {
+    message: string;
+    history: AgentHistoryMessage[];
+    messages?: AgentHistoryMessage[];
+    route: string;
+    context?: AgentChatContext;
+  }) =>
     request<AgentChatResponse>("/api/agent/chat", { method: "POST", body: JSON.stringify(body) }),
   contactPresets: () => request<ContactPresetIndex>("/api/contacts/presets"),
   contactPreset: (key: string) => request<ContactPresetBundle>(`/api/contacts/preset/${key}`),

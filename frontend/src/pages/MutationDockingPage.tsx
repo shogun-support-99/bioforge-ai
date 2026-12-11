@@ -38,6 +38,7 @@ import {
   type MutationPreset,
 } from "@/lib/api";
 import { cn, fixed } from "@/lib/utils";
+import { usePublishAgentContext } from "@/lib/agentContext";
 import { ContactTable } from "@/components/ContactTable";
 import { DossierExport } from "@/components/DossierExport";
 import { MolViewer3D } from "@/components/MolViewer3D";
@@ -172,6 +173,17 @@ export function MutationDockingPage() {
   }, []);
 
   useEffect(() => {
+    const wanted = new URLSearchParams(location.search).get("preset");
+    if (!wanted || !contactIndex) return;
+    const key =
+      wanted === "egfr" ? "egfr_wt" : wanted === "braf" ? "braf_wt" : wanted === "mpro" ? "mpro" : wanted;
+    if (contactIndex.presets.some((item) => item.key === key)) {
+      void loadContactTarget(key);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactIndex, location.search]);
+
+  useEffect(() => {
     if (!foldOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setFoldOpen(false);
@@ -192,6 +204,19 @@ export function MutationDockingPage() {
 
   const contactBundle = contactBundles[contactTarget];
   const contactMeta = contactIndex?.presets.find((item) => item.key === contactTarget);
+
+  usePublishAgentContext(
+    {
+      route: location.pathname,
+      active_target: contactTarget.startsWith("egfr")
+        ? "EGFR"
+        : contactTarget.startsWith("braf")
+          ? "BRAF"
+          : "SARS-CoV-2 Mpro",
+      active_name: contactMeta?.label,
+    },
+    [location.pathname, contactTarget, contactMeta?.label]
+  );
   const contactSummary = contactBundle?.summary ?? contactMeta?.summary;
   const selectedContact =
     contactBundle?.contacts.find((row) => row.id === selectedContactId) ?? contactBundle?.contacts[0] ?? null;

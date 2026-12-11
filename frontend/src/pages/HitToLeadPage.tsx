@@ -26,6 +26,7 @@ import {
 } from "recharts";
 import { api, type Candidate, type DockResult, type HitInspectResponse, type HitInspectRGroup, type HitToLeadPreset, type LLMResult } from "@/lib/api";
 import { cn, fixed, pct } from "@/lib/utils";
+import { cleanMetrics, usePublishAgentContext } from "@/lib/agentContext";
 import { DossierExport } from "@/components/DossierExport";
 import { Mol2DCard } from "@/components/Mol2DCard";
 import { MolViewer3D } from "@/components/MolViewer3D";
@@ -122,6 +123,26 @@ export function HitToLeadPage() {
   const rows = preset?.bundle.candidates ?? [];
   const selectedRow = rows.find((row) => row.name === selected) ?? rows[0];
 
+  usePublishAgentContext(
+    {
+      route: location.pathname,
+      active_smiles: inspection?.smiles ?? seed,
+      active_metrics: cleanMetrics({
+        qed: inspection?.properties.qed,
+        sa_score: inspection?.sa_score,
+        pains: inspection?.pains.length,
+        herg_risk: inspection?.admet.herg,
+        tox21: inspection?.admet.tox21,
+        mw: inspection?.properties.mw,
+      }),
+      active_target: target,
+      active_name:
+        inspection?.name ||
+        PRESET_OPTIONS.find((option) => option.smiles === seed)?.label.split(" (")[0],
+    },
+    [location.pathname, inspection, seed, target]
+  );
+
   async function runInspection(smiles: string, name?: string, transformKey: string | null = null) {
     if (!smiles) return;
     const seq = ++inspectSeq.current;
@@ -147,6 +168,16 @@ export function HitToLeadPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRow?.smiles]);
+
+  useEffect(() => {
+    if (!preset) return;
+    const params = new URLSearchParams(location.search);
+    const smiles = params.get("smiles");
+    if (!smiles) return;
+    setSmilesInput(smiles);
+    void runInspection(smiles, params.get("name") ?? "BioAgent ligand", null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset, location.search]);
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
