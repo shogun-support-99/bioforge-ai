@@ -12,7 +12,7 @@ BioForge AI is a **single-port full-stack app**: FastAPI serves both the JSON
 API (`/api/*`) and the hashed React production bundle (SPA fallback returns
 `frontend/dist/index.html` for every non-API path). One process —
 `uvicorn api.main:app --host 0.0.0.0 --port 8000` — fronts four studio labs,
-a context-aware BioAgent copilot, and a 39-model free-LLM router.
+a context-aware BioAgent copilot, and a 39-model LLM router.
 
 ```
 Browser (React 18 + Vite + TS + Tailwind)
@@ -25,11 +25,11 @@ FastAPI (api/main.py + api/schemas.py, Pydantic v2 contracts)
         ├── ml/admet_scorer.py        LightGBM Tox21 (×12) + hERG boosters
         ├── ml/disease_models.py      LightGBM CVD/Diabetes + exact SHAP
         ├── core/contact_analyzer.py  H-bond / hydrophobic / covalent / clash
-        ├── core/rfd4_client.py       NVIDIA IPD RFD4-Proteina NIM client
+        ├── core/rfd4_client.py       RFD4-Proteina client
         ├── core/openfda_client.py    FAERS PRR (24h SHA-1 cache)
         ├── core/pgx_knowledge.py     30-drug CYP450 matrix + CPIC cards
         ├── core/bio_agent.py         multi-turn copilot, 6 live tools
-        └── core/llm_router.py        39 free models, 3-provider failover
+        └── core/llm_router.py        39 models, 3-provider failover
 ```
 
 The legacy Streamlit mission-control app (`app.py`, port 8501) remains as a
@@ -99,30 +99,30 @@ H-bond (N/O ≤ 3.5 Å), hydrophobic (C–C ≤ 4.0 Å), covalent (C–S ≤ 2.0
 the Nirmatrelvir nitrile warhead on Cys145), clash (< 2.5 Å). Clicking a row
 draws dashed cylinders + Å labels in 3Dmol.js and zooms to the residue; the
 hero ΔG/ΔΔG KPI follows the active target bundle. ESMFold custom folds run
-via the NVIDIA NIM with a free ESM Atlas fallback (≤400 aa) when the account
-lacks BioNeMo entitlement.
+via the hosted folding service, with an ESM Atlas fallback (≤400 aa) when the
+primary service is unavailable.
 
 ### 4.2 RFD4-Proteina client (`core/rfd4_client.py`)
 
-Live de novo protein generation against NVIDIA's hosted NIM:
+Live de novo protein generation against the hosted RFD4-Proteina service:
 
-- **Endpoint:** `POST https://health.api.nvidia.com/v1/biology/ipd/rfd4-proteina/generative`
+- **Endpoint:** the hosted generation endpoint in `core/rfd4_client.py` (`RFD4_URL`), `POST .../generative`
   with `task: "generation"` and an inline **annotated mmCIF** input
   (`input.format: "annotated_cif"`), `thinking_low` recycle strategy.
 - **Tasks:** de novo monomer (poly-glycine noise template), EGFR binder
   (2ITY chain A held fixed + sampled contig + hotspot masks), BRAF binder
   (4MNE chain B). Lengths 30–160 aa (binders 40–100), diffusion steps 10–100.
-- **Timeout & cache:** 75 s request timeout (`NVCF-POLL-SECONDS: 75`);
+- **Timeout & cache:** 75 s request timeout;
   successful responses cached by **SHA-1 of the payload for 24 h** under
   `data/cache/rfd4/` (git-ignored). Cache hits carry explicit provenance
-  ("24h cache hit; provenance is a successful live NVIDIA NIM response").
+  ("24h cache hit; provenance is a successful live service response").
 - **Honest provenance:** live results are badged
-  `Live NVIDIA RFD4-Proteina NIM`; on 403/429/timeout the client falls back
-  to `data/presets/rfd4_designs.json` — real captured NIM responses (monomer,
+  `Live RFD4-Proteina`; on 403/429/timeout the client falls back
+  to `data/presets/rfd4_designs.json` — real captured service responses (monomer,
   EGFR binder, BRAF binder mmCIF + sequences) — badged
   `Cached RFD4-Proteina Reference`. Live status is never fabricated.
 - **Structural QC:** clash fraction, unreasonable-bond fraction, residue
-  counts, and diffusion steps come from the NIM metrics payload, backed by a
+  counts, and diffusion steps come from the service metrics payload, backed by a
   local whitespace-mmCIF QC scan (residue-centroid clash prefilter + bond
   geometry checks).
 
@@ -140,19 +140,15 @@ Live de novo protein generation against NVIDIA's hosted NIM:
   CPIC level A/B alerts (e.g. CYP2C19–clopidogrel, CYP2C9/VKORC1–warfarin).
   Deliberately small and auditable — not a complete DDI database.
 
-## 6. Free-LLM router (`core/llm_router.py`)
+## 6. LLM router (`core/llm_router.py`)
 
-A **free-only** failover fleet — **39 zero-cost models** across three
-providers, tried in order, never silently downgrading to a paid model:
-
-| Provider | Free models | Policy |
-|---|---|---|
-| NVIDIA NIM | 12 | must appear in `data/presets/free_models.json` |
-| TokenHarbor | 4 | IDs must end in `:free` |
-| OneAIAPIKey | 23 | IDs must end in `:free` (serialised) |
+A policy-gated failover fleet — **39 models across three providers**, tried
+in order. Each provider contributes its own pool of allow-listed model IDs.
+A model may only be called if its ID is on that allow-list; unlisted IDs are
+rejected before any request is made.
 
 Router behaviour (`LLM_*` env knobs): try the preferred model, then the rest
-of that provider's free pool (`LLM_MAX_MODELS_PER_PROVIDER=0` = whole pool),
+of that provider's pool (`LLM_MAX_MODELS_PER_PROVIDER=0` = whole pool),
 then move to the next provider — all inside a global deadline
 (`LLM_DEADLINE_SECONDS=75`, per-attempt `LLM_TIMEOUT_SECONDS=20`,
 `LLM_MAX_TOKENS=512`). Every LLM-backed response records provider, model,
@@ -179,7 +175,7 @@ Context-aware, multi-turn assistant available on every studio route:
 ## 8. Browser & memory guardrails
 
 BioForge is designed to stay fluid on modest hardware (4 GB-class client
-machines and small free-tier sandboxes) by keeping the browser a thin
+machines and small sandboxes) by keeping the browser a thin
 viewport:
 
 - **All heavy compute is server-side:** RDKit rendering/filters, LightGBM +

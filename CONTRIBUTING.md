@@ -12,9 +12,8 @@ docking + de novo protein design, and drug-safety pharmacovigilance).
 - **No fake data.** Every number the UI shows must come from a real engine,
   a real dataset, or a real API response. No placeholder telemetry, no
   fabricated metrics.
-- **Free-only LLM policy.** Only zero-cost models may be called: NVIDIA NIM
-  models listed in `data/presets/free_models.json`, and TokenHarbor /
-  OneAIAPIKey model IDs ending in `:free`.
+- **Model policy.** LLM calls are allow-list based: every model ID must be
+  on the allow-list before use (see `ARCHITECTURE.md`).
 - **Keep the suite green.** `pytest -q` and `npm run build` must pass before
   a PR is merged; UI-affecting changes should also pass the Playwright audits.
 
@@ -25,7 +24,7 @@ docking + de novo protein design, and drug-safety pharmacovigilance).
 ```bash
 git clone https://github.com/shogun-support-99/bioforge-ai.git
 cd bioforge-ai
-cp .env.example .env        # fill in your own free-tier keys locally
+cp .env.example .env        # fill in your own API keys locally
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn api.main:app --host 0.0.0.0 --port 8000
@@ -62,7 +61,7 @@ with `BIOFORGE_URL`).
 3. **Pull requests** — open a focused PR against `master`:
    - One concern per PR; describe what changed and why.
    - Add or update tests for behaviour changes (offline unit tests preferred;
-     mock external APIs — OpenFDA, PubMed, NIMs — never call them in pytest).
+     mock external APIs — OpenFDA, PubMed, hosted services — never call them in pytest).
    - Run the verification commands above and paste the results in the PR.
    - Keep the diff free of generated artifacts (`data/cache/`,
      `tests/audit_artifacts/`, `frontend/dist/` are all git-ignored).

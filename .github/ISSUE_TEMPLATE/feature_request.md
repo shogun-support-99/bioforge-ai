@@ -19,5 +19,5 @@ Describe the feature and how it would work (module, inputs, outputs).
 ## Additional context
 
 <!-- Mockups, references, or data sources. Note: BioForge keeps a strict
-free-only LLM policy and shows only real, sourced numbers — proposals that
+model allow-list policy and shows only real, sourced numbers — proposals that
 respect those constraints are much easier to land. -->

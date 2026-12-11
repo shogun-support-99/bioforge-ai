@@ -8,7 +8,7 @@
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 18"></a>
   <img src="https://img.shields.io/badge/RDKit-2024.03-14B8A6?style=flat-square" alt="RDKit">
   <img src="https://img.shields.io/badge/AutoDock_Vina-1.2.7-14B8A6?style=flat-square" alt="AutoDock Vina 1.2.7">
-  <a href="https://build.nvidia.com/ipd/rfd4-proteina"><img src="https://img.shields.io/badge/NVIDIA_RFD4--Proteina-IPD-76B900?style=flat-square&logo=nvidia&logoColor=white" alt="NVIDIA RFD4-Proteina (IPD)"></a>
+  <img src="https://img.shields.io/badge/RFD4--Proteina-generation-14B8A6?style=flat-square" alt="RFD4-Proteina">
   <img src="https://img.shields.io/badge/pytest-82_passing-2EA44F?style=flat-square&logo=pytest&logoColor=white" alt="82 pytest tests passing">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
 </p>
@@ -17,7 +17,7 @@
 
 <p align="center">
   <strong>A full-stack computational drug discovery studio</strong> — hit-to-lead chemistry, explainable clinical ML triage, 3D mutation docking with live de novo protein design, and OpenFDA pharmacovigilance in one real-time workspace.<br>
-  Every number on screen comes from a real engine or dataset (RDKit, LightGBM + SHAP, AutoDock Vina, OpenFDA, ChEMBL, RCSB PDB, PubMed, NVIDIA RFD4-Proteina) and a <strong>free-only fleet of 39 LLMs</strong> — zero fake telemetry, ever.
+  Every number on screen comes from a real engine or dataset (RDKit, LightGBM + SHAP, AutoDock Vina, OpenFDA, ChEMBL, RCSB PDB, PubMed, RFD4-Proteina) and a <strong>multi-provider fleet of 39 LLMs</strong> — zero fake telemetry, ever.
 </p>
 
 <p align="center">
@@ -33,9 +33,9 @@
 
 | # | Module | Route | What it does |
 |---|---|---|---|
-| 01 | **Hit-to-Lead Lab** | `/studio/hit-to-lead` | Server-rendered **RDKit 2D SVG** workbench with **live R-group edits** (+F, +CF₃, +OH, N-Me…) and free SMILES entry; **PAINS/Brenk** alerts, **SA score**, **ChEMBL** analog enumeration, **Tox21/hERG ADMET**, QED ranking, Vina docking, free-LLM critique |
+| 01 | **Hit-to-Lead Lab** | `/studio/hit-to-lead` | Server-rendered **RDKit 2D SVG** workbench with **live R-group edits** (+F, +CF₃, +OH, N-Me…) and custom SMILES entry; **PAINS/Brenk** alerts, **SA score**, **ChEMBL** analog enumeration, **Tox21/hERG ADMET**, QED ranking, Vina docking, LLM critique |
 | 02 | **Disease Triage** | `/studio/disease-triage` | **CVD & diabetes LightGBM** risk from 6 biomarkers; risk gauge + **6 exact SHAP bars** that recompute as you drag sliders; **PubMed** evidence grounding and a cited LLM synthesis |
-| 03 | **Mutation 3D & De Novo Design** | `/studio/mutation-docking` | **EGFR WT/T790M, BRAF WT/V600E, SARS-CoV-2 Mpro** contact inspector with clickable **3Dmol.js** H-bond / hydrophobic / covalent / clash geometry; ESMFold; and **live NVIDIA/IPD RFD4-Proteina** monomer + EGFR/BRAF binder generation with mmCIF structural QC |
+| 03 | **Mutation 3D & De Novo Design** | `/studio/mutation-docking` | **EGFR WT/T790M, BRAF WT/V600E, SARS-CoV-2 Mpro** contact inspector with clickable **3Dmol.js** H-bond / hydrophobic / covalent / clash geometry; ESMFold; and **live RFD4-Proteina** monomer + EGFR/BRAF binder generation with mmCIF structural QC |
 | 04 | **Drug Safety & Pharmacogenomics** | `/studio/drug-safety` | **Live OpenFDA FAERS** telemetry with PRR signals; **2–6 drug CYP450 interaction matrix**; **CPIC PGx** alerts; grounded LLM safety brief |
 | AI | **BioAgent Copilot** | `Cmd+J` (every route) | Context-aware multi-turn agent with full conversation history + live page context (route, SMILES, metrics, drugs), **6 live tools**, tool pills, and clickable deep-link action chips |
 | ⤓ | **Exports** | Studio top bars | **1-click PDF dossier** (2-page ReportLab) plus **SDF / PDB / CIF / CSV** artifacts from the current lab state |
@@ -48,8 +48,8 @@ Dual-theme design system throughout: **True Carbon Dark** (`#09090B`) and **Cris
 
 - **Single-port deployment:** `uvicorn api.main:app --port 8000` serves the API (`/api/*`) and the hashed React bundle (SPA fallback) — one process, one public URL.
 - **Thin browser, heavy server:** RDKit, LightGBM/SHAP, Vina, contact geometry, and PDF rendering all run server-side; the browser receives only JSON + PDB/SDF/mmCIF text (no client-side cheminformatics WASM), keeping pages fluid on modest hardware.
-- **Free-only LLM router:** 39 zero-cost models with provider failover — NVIDIA NIM (12) → TokenHarbor (4 `:free`) → OneAIAPIKey (23 `:free`) — under a 75 s deadline; deterministic local fallbacks keep every endpoint grounded even offline.
-- **Honest provenance:** live RFD4-Proteina generations are badged `Live NVIDIA RFD4-Proteina NIM`; rate-limited or denied calls fall back to real captured responses badged `Cached RFD4-Proteina Reference` — live status is never fabricated. 24 h SHA-1 caches cover OpenFDA and RFD4 (repeat views ≈ 0 ms).
+- **Multi-provider LLM router:** 39 models with automatic provider failover under a 75 s deadline; deterministic local fallbacks keep every endpoint grounded even offline.
+- **Honest provenance:** live RFD4-Proteina generations are badged `Live RFD4-Proteina`; rate-limited or denied calls fall back to real captured responses badged `Cached RFD4-Proteina Reference` — live status is never fabricated. 24 h SHA-1 caches cover OpenFDA and RFD4 (repeat views ≈ 0 ms).
 
 Deep dive: [ARCHITECTURE.md](ARCHITECTURE.md) — ML pipelines, the RFD4 client contract, router policy, BioAgent protocol, and memory guardrails.
 
@@ -75,7 +75,7 @@ Only numbers that ship in this repo (`data/presets/*.json`) — nothing decorati
 ```bash
 git clone https://github.com/shogun-support-99/bioforge-ai.git
 cd bioforge-ai
-cp .env.example .env          # placeholders only — add your own free-tier keys locally; NEVER commit .env
+cp .env.example .env          # placeholders only — add your own API keys locally; NEVER commit .env
 python3.11 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn api.main:app --host 0.0.0.0 --port 8000
@@ -98,14 +98,14 @@ python tests/e2e_v5_audit.py              # Playwright: 7/7 checks (needs the li
 python tests/e2e_rfd4_audit.py            # RFD4 workbench: Carbon + Porcelain
 ```
 
-Configuration lives in `.env` (see `.env.example`): the three free-LLM providers, router knobs (`LLM_DEADLINE_SECONDS=75`, per-attempt timeout 20 s), and cache settings. Only zero-cost models are ever called — NVIDIA IDs must be catalogued in `data/presets/free_models.json`; TokenHarbor/OneAIAPIKey IDs must end in `:free`.
+Configuration lives in `.env` (see `.env.example`): provider endpoints and keys, router knobs (`LLM_DEADLINE_SECONDS=75`, per-attempt timeout 20 s), and cache settings. Every model call is policy-gated — model IDs must be on the allow-list before use (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 
 <details>
 <summary><strong>Key API routes</strong> (click to expand)</summary>
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/health` | CPU/RAM/disk, cache, 3 providers, 39 free models |
+| GET | `/api/health` | CPU/RAM/disk, cache, 3 providers, 39 models |
 | GET / POST | `/api/hit-to-lead/preset`, `/run`, `/dock`, `/inspect`, `/critique` | EGFR showcase → ChEMBL analogs → RDKit/ADMET → Vina → LLM critique |
 | POST | `/api/disease-triage/predict` | LightGBM risk + exact SHAP + PubMed + cited LLM |
 | GET / POST | `/api/mutation-docking/preset`, `/fold`, `/analyze` | WT/T790M bundle, ESMFold, resistance-mechanism brief |
@@ -124,8 +124,8 @@ Configuration lives in `.env` (see `.env.example`): the three free-LLM providers
 - **OpenFDA (FAERS)** — live adverse-event telemetry and PRR signals
 - **CPIC** — pharmacogenomic prescribing guidelines (curated subset)
 - **PubMed** — evidence grounding for triage and BioAgent answers
-- **ESM Atlas** — free protein-structure fallback for custom folds
-- **IPD / NVIDIA RFD4-Proteina** — hosted de novo protein design NIM (monomer + binder generation)
+- **ESM Atlas** — protein-structure fallback for custom folds
+- **RFD4-Proteina** — hosted de novo protein design service (monomer + binder generation)
 - **PyTDC / Tox21** — ADMET benchmark assays behind the Tox21/hERG boosters
 
 ## Research Disclaimer
@@ -138,4 +138,4 @@ MIT — see [LICENSE](LICENSE). Contributions welcome: see [CONTRIBUTING.md](CON
 
 ---
 
-<p align="center"><i>Built with RDKit · LightGBM · SHAP · AutoDock Vina · 3Dmol.js · FastAPI · React · NVIDIA RFD4-Proteina — every control wired, every number real.</i></p>
+<p align="center"><i>Built with RDKit · LightGBM · SHAP · AutoDock Vina · 3Dmol.js · FastAPI · React · RFD4-Proteina — every control wired, every number real.</i></p>
