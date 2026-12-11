@@ -42,6 +42,7 @@ const FEATURES = [
 
 const HIGH = { age: 72, systolic_bp: 168, cholesterol: 285, glucose: 182, bmi: 36.5, max_hr: 92 };
 const HEALTHY = { age: 34, systolic_bp: 112, cholesterol: 168, glucose: 86, bmi: 22, max_hr: 178 };
+const PRE_DIABETIC = { age: 58, systolic_bp: 142, cholesterol: 224, glucose: 138, bmi: 31.2, max_hr: 118 };
 
 function RiskGauge({ value, color }: { value: number; color: string }) {
   const clamped = Math.max(0, Math.min(1, value));
@@ -53,7 +54,7 @@ function RiskGauge({ value, color }: { value: number; color: string }) {
   return (
     <div className="relative">
       <svg viewBox="0 0 220 132" className="w-full">
-        <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#27272A" strokeWidth="14" strokeLinecap="round" />
+        <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="var(--bf-border)" strokeWidth="14" strokeLinecap="round" />
         <path
           d="M 20 110 A 90 90 0 0 1 200 110"
           fill="none"
@@ -165,7 +166,7 @@ export function DiseaseTriagePage() {
                 onClick={() => setModelKey(key)}
                 className={cn(
                   "rounded-md px-3 py-1.5 font-mono text-[10px] uppercase tracking-wide transition-colors",
-                  modelKey === key ? "bg-accent/15 text-accent" : "text-zinc-500 hover:text-ink"
+                  modelKey === key ? "bg-accent/15 text-accent" : "text-muted hover:text-ink"
                 )}
               >
                 {key === "cardiovascular" ? "CVD" : "Diabetes"}
@@ -191,21 +192,28 @@ export function DiseaseTriagePage() {
             </CardHeader>
             <CardContent className="space-y-5">
               <div>
-                <div className="eyebrow mb-2">Presets</div>
+                <div className="eyebrow mb-2">Clinical cohort presets</div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setValues(HIGH)}
-                    className="rounded-full border border-alert/30 bg-alert/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-alert transition-colors hover:bg-alert/15"
+                    onClick={() => setValues(HEALTHY)}
+                    className="rounded-full border border-safe/30 bg-safe/10 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-safe transition-colors hover:bg-safe/15"
                   >
-                    High-risk
+                    Healthy Baseline
                   </button>
                   <button
                     type="button"
-                    onClick={() => setValues(HEALTHY)}
-                    className="rounded-full border border-safe/30 bg-safe/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-safe transition-colors hover:bg-safe/15"
+                    onClick={() => setValues(PRE_DIABETIC)}
+                    className="rounded-full border border-amber/30 bg-amber/10 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-amber transition-colors hover:bg-amber/15"
                   >
-                    Healthy
+                    Pre-Diabetic Metabolic
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setValues(HIGH)}
+                    className="rounded-full border border-alert/30 bg-alert/10 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-alert transition-colors hover:bg-alert/15"
+                  >
+                    High-Risk CVD + T2D
                   </button>
                 </div>
               </div>
@@ -215,7 +223,7 @@ export function DiseaseTriagePage() {
                     <label className="text-[11px] text-muted">{feature.label}</label>
                     <span className="font-mono text-[11px] text-ink">
                       {feature.key === "bmi" ? values[feature.key].toFixed(1) : values[feature.key]}
-                      <span className="ml-1 text-[9px] text-zinc-600">{feature.unit}</span>
+                      <span className="ml-1 text-[9px] text-muted">{feature.unit}</span>
                     </span>
                   </div>
                   <Slider
@@ -228,7 +236,7 @@ export function DiseaseTriagePage() {
                   />
                 </div>
               ))}
-              <p className="border-t border-hairline pt-3 font-mono text-[9px] leading-4 text-zinc-600">
+              <p className="border-t border-hairline pt-3 font-mono text-[9px] leading-4 text-muted">
                 Synthetic cohort · not real patient data · research demo only.
               </p>
             </CardContent>
@@ -261,7 +269,7 @@ export function DiseaseTriagePage() {
                   </div>
                 </div>
                 {topDriver && (
-                  <div className="mt-3 rounded-lg border border-hairline bg-black/20 px-3 py-2 text-[10px] text-muted">
+                  <div className="mt-3 rounded-lg border border-hairline bg-canvas/60 px-3 py-2 text-[10px] text-muted">
                     Top driver: <span className="text-ink">{topDriver.label}</span>{" "}
                     <span className="font-mono text-alert">{topDriver.shap >= 0 ? "+" : ""}{topDriver.shap.toFixed(3)}</span>
                   </div>
@@ -278,14 +286,14 @@ export function DiseaseTriagePage() {
                 <div className="h-[300px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={drivers} layout="vertical" margin={{ top: 4, right: 14, bottom: 4, left: 4 }}>
-                      <CartesianGrid stroke="#27272A" strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" tick={{ fill: "#71717A", fontSize: 9 }} stroke="#27272A" />
+                      <CartesianGrid stroke="var(--bf-border)" strokeDasharray="3 3" horizontal={false} />
+                      <XAxis type="number" tick={{ fill: "#71717A", fontSize: 9 }} stroke="var(--bf-border)" />
                       <YAxis
                         type="category"
                         dataKey="label"
                         width={108}
                         tick={{ fill: "#A1A1AA", fontSize: 9 }}
-                        stroke="#27272A"
+                        stroke="var(--bf-border)"
                       />
                       <Tooltip
                         content={({ active, payload }) => {
@@ -294,8 +302,8 @@ export function DiseaseTriagePage() {
                           return (
                             <div className="rounded-lg border border-hairline bg-panel px-3 py-2 text-[10px] shadow-xl">
                               <div className="font-medium text-ink">{driver.label}</div>
-                              <div className="mt-1 font-mono text-zinc-500">SHAP {driver.shap.toFixed(4)}</div>
-                              <div className="font-mono text-zinc-500">{driver.direction} risk</div>
+                              <div className="mt-1 font-mono text-muted">SHAP {driver.shap.toFixed(4)}</div>
+                              <div className="font-mono text-muted">{driver.direction} risk</div>
                             </div>
                           );
                         }}
@@ -303,7 +311,7 @@ export function DiseaseTriagePage() {
                       <ReferenceLine x={0} stroke="#3F3F46" />
                       <Bar dataKey="shap" barSize={10} radius={[2, 2, 2, 2]}>
                         {drivers.map((driver) => (
-                          <Cell key={driver.feature} fill={driver.shap >= 0 ? "#F43F5E" : "#10B981"} />
+                          <Cell key={driver.feature} fill={driver.shap >= 0 ? "var(--bf-alert)" : "var(--bf-safe)"} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -334,9 +342,9 @@ export function DiseaseTriagePage() {
                 <TabsContent value="evidence">
                   <div className="grid gap-3 md:grid-cols-2">
                     {(data?.evidence ?? []).map((item) => (
-                      <div key={item.driver.feature} className="rounded-lg border border-hairline bg-black/20 p-4">
+                      <div key={item.driver.feature} className="rounded-lg border border-hairline bg-canvas/60 p-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500">
+                          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
                             {item.driver.label}
                           </span>
                           <span className={cn("font-mono text-[10px]", item.driver.shap >= 0 ? "text-alert" : "text-safe")}>
@@ -355,14 +363,14 @@ export function DiseaseTriagePage() {
                               >
                                 {paper.title}
                               </a>
-                              <div className="mt-1 font-mono text-[9px] text-zinc-600">
+                              <div className="mt-1 font-mono text-[9px] text-muted">
                                 PMID {paper.pmid} · {paper.journal} · {paper.year}
                               </div>
-                              <p className="mt-1.5 line-clamp-3 text-[10px] leading-5 text-zinc-500">{paper.abstract}</p>
+                              <p className="mt-1.5 line-clamp-3 text-[10px] leading-5 text-muted">{paper.abstract}</p>
                             </div>
                           ))
                         ) : (
-                          <p className="mt-3 text-[10px] text-zinc-600">No PubMed records returned for this factor.</p>
+                          <p className="mt-3 text-[10px] text-muted">No PubMed records returned for this factor.</p>
                         )}
                       </div>
                     ))}
@@ -380,16 +388,16 @@ export function DiseaseTriagePage() {
                     </Button>
                   </div>
                   {summary && (
-                    <div className="mt-4 rounded-lg border border-hairline bg-black/20 p-4">
+                    <div className="mt-4 rounded-lg border border-hairline bg-canvas/60 p-4">
                       <div className="flex items-center gap-2">
                         <Badge tone={summary.ok ? "accent" : "alert"}>
                           {summary.ok ? summary.provider_label ?? "free model" : "fleet unavailable"}
                         </Badge>
                         {summary.latency_ms != null && (
-                          <span className="font-mono text-[9px] text-zinc-600">{summary.latency_ms} ms</span>
+                          <span className="font-mono text-[9px] text-muted">{summary.latency_ms} ms</span>
                         )}
                       </div>
-                      <p className="mt-3 whitespace-pre-line text-xs leading-6 text-zinc-300">
+                      <p className="mt-3 whitespace-pre-line text-xs leading-6 text-ink">
                         {summary.ok ? summary.text : summary.error}
                       </p>
                     </div>
@@ -400,7 +408,7 @@ export function DiseaseTriagePage() {
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[560px] text-left text-xs">
                       <thead>
-                        <tr className="border-b border-hairline font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">
+                        <tr className="border-b border-hairline font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
                           <th className="py-2 pr-3">Factor</th>
                           <th className="py-2 pr-3">Value</th>
                           <th className="py-2 pr-3">SHAP</th>
@@ -420,7 +428,7 @@ export function DiseaseTriagePage() {
                               {driver.shap.toFixed(4)}
                             </td>
                             <td className="py-2.5 pr-3 text-[10px] text-muted">{driver.direction}</td>
-                            <td className="py-2.5 pr-3 font-mono text-[10px] text-zinc-600">{driver.normal}</td>
+                            <td className="py-2.5 pr-3 font-mono text-[10px] text-muted">{driver.normal}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -433,7 +441,7 @@ export function DiseaseTriagePage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-hairline pt-4 font-mono text-[9px] text-zinc-600">
+      <div className="flex items-center justify-between border-t border-hairline pt-4 font-mono text-[9px] text-muted">
         <span>Research demo · not a clinical device and not medical advice.</span>
         <Link className="transition-colors hover:text-muted" to="/studio/mutation-docking">
           Next: Mutation Docking →

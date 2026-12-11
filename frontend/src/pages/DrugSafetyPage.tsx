@@ -48,7 +48,7 @@ const SEVERITY_CELL: Record<string, string> = {
   high: "border-alert/40 bg-alert/15 text-alert",
   moderate: "border-amber/40 bg-amber/15 text-amber",
   low: "border-accent/30 bg-accent/10 text-accent",
-  none: "border-hairline/70 bg-white/[0.02] text-zinc-600",
+  none: "border-hairline/70 bg-canvas/40 text-muted",
 };
 
 const TONE_TEXT: Record<string, string> = {
@@ -80,7 +80,7 @@ function PrrTooltip({
   return (
     <div className="rounded-lg border border-hairline bg-panel px-3 py-2 shadow-panel">
       <div className="text-[11px] font-medium text-ink">{titleCase(row.full)}</div>
-      <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-zinc-500">
+      <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
         PRR {fixed(row.prr, 2)} · {nf.format(row.count)} reports
         {row.pct != null ? " · " + fixed(row.pct, 1) + "% of drug reports" : ""}
       </div>
@@ -121,9 +121,9 @@ function Kpi({
           >
             {value}
           </span>
-          {unit && <span className="shrink-0 font-mono text-[10px] text-zinc-500">{unit}</span>}
+          {unit && <span className="shrink-0 font-mono text-[10px] text-muted">{unit}</span>}
         </div>
-        <div className="mt-1 truncate text-[10px] text-zinc-500" title={sub}>
+        <div className="mt-1 truncate text-[10px] text-muted" title={sub}>
           {sub}
         </div>
       </CardContent>
@@ -147,10 +147,10 @@ function MatrixCell({ cell }: { cell: SafetyCell }) {
 
 function PgxCard({ alert }: { alert: SafetyPgxAlert }) {
   return (
-    <div className="rounded-lg border border-hairline bg-black/20 p-3">
+    <div className="rounded-lg border border-hairline bg-canvas/60 p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-600">
+          <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
             {alert.gene}
           </div>
           <div className="mt-0.5 truncate text-xs font-semibold text-ink" title={alert.title}>
@@ -161,19 +161,19 @@ function PgxCard({ alert }: { alert: SafetyPgxAlert }) {
           CPIC {alert.cpic_level}
         </Badge>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[9px] text-zinc-500">
-        <span className="rounded border border-hairline bg-white/[0.03] px-1.5 py-0.5">
+      <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[9px] text-muted">
+        <span className="rounded border border-hairline bg-canvas/60 px-1.5 py-0.5">
           {alert.drug}
         </span>
-        <span className="rounded border border-hairline bg-white/[0.03] px-1.5 py-0.5">
+        <span className="rounded border border-hairline bg-canvas/60 px-1.5 py-0.5">
           {alert.genotype}
         </span>
-        <span className="rounded border border-hairline bg-white/[0.03] px-1.5 py-0.5">
+        <span className="rounded border border-hairline bg-canvas/60 px-1.5 py-0.5">
           {alert.phenotype}
         </span>
       </div>
       <p className="mt-2 text-[11px] leading-5 text-muted">{alert.recommendation}</p>
-      <div className="mt-2 font-mono text-[8px] uppercase tracking-[0.14em] text-zinc-700">
+      <div className="mt-2 font-mono text-[8px] uppercase tracking-[0.14em] text-muted">
         {alert.source}
       </div>
     </div>
@@ -182,7 +182,7 @@ function PgxCard({ alert }: { alert: SafetyPgxAlert }) {
 
 function ConflictRow({ conflict }: { conflict: SafetyConflict }) {
   return (
-    <div className="rounded-lg border border-hairline bg-black/20 p-3">
+    <div className="rounded-lg border border-hairline bg-canvas/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={cn(
@@ -190,7 +190,7 @@ function ConflictRow({ conflict }: { conflict: SafetyConflict }) {
             conflict.severity === "high" ? "bg-alert" : "bg-amber"
           )}
         />
-        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">
+        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
           {conflict.enzyme}
         </span>
         <span className="text-[11px] font-medium text-ink">
@@ -204,7 +204,7 @@ function ConflictRow({ conflict }: { conflict: SafetyConflict }) {
         </Badge>
       </div>
       <p className="mt-1.5 text-[11px] leading-5 text-muted">{conflict.mechanism}</p>
-      <p className="mt-1 text-[11px] leading-5 text-zinc-400">{conflict.recommendation}</p>
+      <p className="mt-1 text-[11px] leading-5 text-muted/75">{conflict.recommendation}</p>
     </div>
   );
 }
@@ -455,13 +455,13 @@ export function DrugSafetyPage() {
                   "rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors",
                   activePreset === preset.id
                     ? "border-accent/40 bg-accent/10 text-accent"
-                    : "border-hairline bg-white/[0.03] text-zinc-500 hover:border-hairline-hover hover:text-ink"
+                    : "border-hairline bg-canvas/60 text-muted hover:border-hairline-hover hover:text-ink"
                 )}
               >
                 {preset.label}
               </button>
             ))}
-            {loadingPresets && <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-500" />}
+            {loadingPresets && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" />}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline pt-3">
@@ -473,7 +473,7 @@ export function DrugSafetyPage() {
                   "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px]",
                   index === 0
                     ? "border-accent/30 bg-accent/10 text-accent"
-                    : "border-hairline bg-white/[0.03] text-muted"
+                    : "border-hairline bg-canvas/60 text-muted"
                 )}
               >
                 {index === 0 && (
@@ -485,7 +485,7 @@ export function DrugSafetyPage() {
                     type="button"
                     onClick={() => removeDrug(name)}
                     aria-label={"Remove " + name}
-                    className="text-zinc-500 transition-colors hover:text-alert"
+                    className="text-muted transition-colors hover:text-alert"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -496,7 +496,7 @@ export function DrugSafetyPage() {
               value=""
               onChange={(event) => addDrug(event.target.value)}
               disabled={selected.length >= 6 || !presets}
-              className="h-7 rounded-full border border-dashed border-hairline bg-transparent px-2.5 font-mono text-[9px] uppercase tracking-[0.1em] text-zinc-500 outline-none transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+              className="h-7 rounded-full border border-dashed border-hairline bg-transparent px-2.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted outline-none transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               <option value="" className="bg-panel">
                 + Add co-medication
@@ -510,7 +510,7 @@ export function DrugSafetyPage() {
           </div>
 
           {activePresetData && (
-            <p className="text-[10px] leading-4 text-zinc-500">{activePresetData.note}</p>
+            <p className="text-[10px] leading-4 text-muted">{activePresetData.note}</p>
           )}
         </CardContent>
       </Card>
@@ -562,7 +562,7 @@ export function DrugSafetyPage() {
                 ratios against the full FAERS background.
               </p>
             </div>
-            <div className="shrink-0 text-right font-mono text-[9px] leading-4 text-zinc-500">
+            <div className="shrink-0 text-right font-mono text-[9px] leading-4 text-muted">
               <div>{faers ? nf.format(faers.total_reports) : "--"} reports</div>
               <div>
                 {faers?.serious?.serious_pct != null
@@ -586,7 +586,7 @@ export function DrugSafetyPage() {
                       margin={{ top: 4, right: 26, bottom: 0, left: 4 }}
                       barCategoryGap={6}
                     >
-                      <CartesianGrid horizontal={false} stroke="#27272A" strokeDasharray="3 6" />
+                      <CartesianGrid horizontal={false} stroke="var(--bf-border)" strokeDasharray="3 6" />
                       <XAxis
                         type="number"
                         scale="log"
@@ -609,8 +609,8 @@ export function DrugSafetyPage() {
                         content={<PrrTooltip />}
                         cursor={{ fill: "rgba(255,255,255,0.03)" }}
                       />
-                      <ReferenceLine x={1} stroke="#3F3F46" strokeDasharray="4 4" />
-                      <ReferenceLine x={2} stroke="#F43F5E" strokeOpacity={0.5} strokeDasharray="4 4" />
+                      <ReferenceLine x={1} stroke="var(--bf-border)" strokeDasharray="4 4" />
+                      <ReferenceLine x={2} stroke="var(--bf-alert)" strokeOpacity={0.5} strokeDasharray="4 4" />
                       <Bar dataKey="prr" radius={[0, 4, 4, 0]} isAnimationActive={false}>
                         {chartData.map((entry) => (
                           <Cell
@@ -623,12 +623,12 @@ export function DrugSafetyPage() {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="grid h-[330px] place-items-center rounded-lg border border-dashed border-hairline text-[11px] text-zinc-500">
+                <div className="grid h-[330px] place-items-center rounded-lg border border-dashed border-hairline text-[11px] text-muted">
                   No FAERS reactions resolved for this compound.
                 </div>
               )
             ) : (
-              <div className="grid h-[330px] place-items-center rounded-lg border border-dashed border-hairline px-6 text-center text-[11px] leading-5 text-zinc-500">
+              <div className="grid h-[330px] place-items-center rounded-lg border border-dashed border-hairline px-6 text-center text-[11px] leading-5 text-muted">
                 {faers?.error ?? "OpenFDA data is unavailable right now."}
               </div>
             )}
@@ -636,14 +636,14 @@ export function DrugSafetyPage() {
             {faers?.ok && (
               <>
                 <div className="mt-3">
-                  <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500">
+                  <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
                     <span>Serious reports</span>
                     <span>
                       {nf.format(faers.serious.serious)} /{" "}
                       {nf.format(faers.serious.serious + faers.serious.non_serious)}
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-canvas/60">
                     <div
                       className="h-full rounded-full bg-alert/70"
                       style={{ width: (faers.serious.serious_pct ?? 0) + "%" }}
@@ -651,7 +651,7 @@ export function DrugSafetyPage() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-zinc-500">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
                   <span className="flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-sm bg-alert" /> PRR ≥ 2.0 signal
                   </span>
@@ -668,7 +668,7 @@ export function DrugSafetyPage() {
               </>
             )}
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 font-mono text-[9px] text-zinc-600">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 font-mono text-[9px] text-muted">
               <span className="flex items-center gap-1.5">
                 <Info className="h-3 w-3" />
                 {faers ? (faers.cached ? "24 h cache hit" : "live fetch") : "not retrieved"} ·{" "}
@@ -691,7 +691,7 @@ export function DrugSafetyPage() {
                   Curated substrate, inhibitor, and inducer roles across six hepatic enzymes.
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5 font-mono text-[9px] text-zinc-500">
+              <div className="flex shrink-0 items-center gap-1.5 font-mono text-[9px] text-muted">
                 {interactionLoading && <Loader2 className="h-3 w-3 animate-spin text-accent" />}
                 <span>{summary ? summary.high_conflicts + " high" : "--"}</span>
               </div>
@@ -707,13 +707,13 @@ export function DrugSafetyPage() {
                   </colgroup>
                   <thead>
                     <tr>
-                      <th className="pb-1 pl-0.5 text-left font-mono text-[8px] uppercase tracking-[0.12em] text-zinc-600">
+                      <th className="pb-1 pl-0.5 text-left font-mono text-[8px] uppercase tracking-[0.12em] text-muted">
                         Drug
                       </th>
                       {enzymes.map((enzyme) => (
                         <th
                           key={enzyme}
-                          className="pb-1 text-center font-mono text-[8px] uppercase tracking-[0.1em] text-zinc-600"
+                          className="pb-1 text-center font-mono text-[8px] uppercase tracking-[0.1em] text-muted"
                         >
                           {enzyme.replace("CYP", "")}
                         </th>
@@ -728,7 +728,7 @@ export function DrugSafetyPage() {
                             {row.drug}
                           </div>
                           <div
-                            className="truncate font-mono text-[8px] uppercase tracking-[0.1em] text-zinc-600"
+                            className="truncate font-mono text-[8px] uppercase tracking-[0.1em] text-muted"
                             title={row.drug_class}
                           >
                             {row.known ? row.drug_class : "not curated"}
@@ -743,7 +743,7 @@ export function DrugSafetyPage() {
                     ))}
                     {!matrix.length && (
                       <tr>
-                        <td colSpan={enzymes.length + 1} className="py-6 text-center text-[11px] text-zinc-500">
+                        <td colSpan={enzymes.length + 1} className="py-6 text-center text-[11px] text-muted">
                           Select at least two drugs to build the matrix.
                         </td>
                       </tr>
@@ -751,7 +751,7 @@ export function DrugSafetyPage() {
                   </tbody>
                 </table>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hairline pt-2 font-mono text-[8px] uppercase tracking-[0.1em] text-zinc-600">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hairline pt-2 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-alert" /> high</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-amber" /> moderate</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-accent" /> low</span>
@@ -781,7 +781,7 @@ export function DrugSafetyPage() {
                   <PgxCard key={alert.drug_key + "-" + alert.gene + "-" + alert.genotype} alert={alert} />
                 ))
               ) : (
-                <div className="rounded-lg border border-dashed border-hairline px-3 py-6 text-center text-[11px] text-zinc-500">
+                <div className="rounded-lg border border-dashed border-hairline px-3 py-6 text-center text-[11px] text-muted">
                   No curated CPIC alerts for this regimen.
                 </div>
               )}
@@ -811,12 +811,12 @@ export function DrugSafetyPage() {
               <ConflictRow key={conflict.id} conflict={conflict} />
             ))}
             {conflicts.length > 8 && (
-              <div className="px-1 font-mono text-[9px] text-zinc-600">
+              <div className="px-1 font-mono text-[9px] text-muted">
                 +{conflicts.length - 8} more returned in the API payload
               </div>
             )}
             {!conflicts.length && (
-              <div className="rounded-lg border border-dashed border-hairline px-3 py-6 text-center text-[11px] text-zinc-500">
+              <div className="rounded-lg border border-dashed border-hairline px-3 py-6 text-center text-[11px] text-muted">
                 No curated CYP450 conflicts for this regimen.
               </div>
             )}
@@ -846,7 +846,7 @@ export function DrugSafetyPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {brief?.ok ? (
-              <div className="max-h-[300px] overflow-y-auto whitespace-pre-wrap text-[11px] leading-6 text-zinc-300">
+              <div className="max-h-[300px] overflow-y-auto whitespace-pre-wrap text-[11px] leading-6 text-ink">
                 {brief.text}
               </div>
             ) : (
@@ -876,14 +876,14 @@ export function DrugSafetyPage() {
             </Button>
 
             {brief?.ok && (
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[9px] text-zinc-600">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[9px] text-muted">
                 <span className="truncate">{brief.model ?? "free model"}</span>
                 {brief.latency_ms != null && <span>· {brief.latency_ms} ms</span>}
                 <span>· grounded on curated data</span>
               </div>
             )}
 
-            <p className="border-t border-hairline pt-2 font-mono text-[8px] leading-4 text-zinc-700">
+            <p className="border-t border-hairline pt-2 font-mono text-[8px] leading-4 text-muted">
               Research demo only. Not medical advice. FAERS signals are disproportionality
               statistics, not proof of causation.
             </p>
@@ -891,7 +891,7 @@ export function DrugSafetyPage() {
         </Card>
       </div>
 
-      <p className="flex items-start gap-2 text-[10px] leading-5 text-zinc-600">
+      <p className="flex items-start gap-2 text-[10px] leading-5 text-muted">
         <Info className="mt-0.5 h-3 w-3 shrink-0" />
         {interaction?.disclaimer ??
           "Curated research demo; not a complete DDI database and not medical advice."}

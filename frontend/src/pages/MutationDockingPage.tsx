@@ -246,7 +246,7 @@ export function MutationDockingPage() {
   if (loading && !preset) {
     return (
       <div className="grid min-h-[60vh] place-items-center">
-        <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+        <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
           <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading WT vs T790M bundle
         </div>
       </div>
@@ -332,7 +332,7 @@ export function MutationDockingPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 border-b border-hairline bg-black/20 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1 border-b border-hairline bg-canvas/60 px-3 py-2">
           {(contactIndex?.presets ?? []).map((target) => (
             <button
               key={target.key}
@@ -348,18 +348,18 @@ export function MutationDockingPage() {
               <span
                 className={cn(
                   "font-mono text-[10px] uppercase tracking-[0.12em]",
-                  contactTarget === target.key ? "text-accent" : "text-zinc-400"
+                  contactTarget === target.key ? "text-accent" : "text-muted/75"
                 )}
               >
                 {target.label}
               </span>
-              <span className="font-mono text-[8px] text-zinc-600">
+              <span className="font-mono text-[8px] text-muted">
                 {target.pdb_id} · {target.summary.total} contacts
               </span>
             </button>
           ))}
           {!contactIndex && (
-            <span className="flex items-center gap-1.5 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-600">
+            <span className="flex items-center gap-1.5 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
               <Loader2 className="h-3 w-3 animate-spin text-accent" /> Loading targets
             </span>
           )}
@@ -397,7 +397,7 @@ export function MutationDockingPage() {
               />
             ) : (
               <div className="grid h-[430px] place-items-center bg-canvas">
-                <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading protein + ligand
                 </div>
               </div>
@@ -446,37 +446,37 @@ export function MutationDockingPage() {
         </div>
 
         <div className="grid gap-2 border-t border-hairline px-3 py-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-lg border border-hairline bg-black/20 px-3 py-2">
+          <div className="rounded-lg border border-hairline bg-canvas/60 px-3 py-2">
             <div className="eyebrow">H-bonds</div>
             <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold text-accent">
               {contactSummary?.hbond ?? "—"}
-              <span className="font-mono text-[9px] font-normal text-zinc-600">polar ≤ 3.5 Å</span>
+              <span className="font-mono text-[9px] font-normal text-muted">polar ≤ 3.5 Å</span>
             </div>
           </div>
-          <div className="rounded-lg border border-hairline bg-black/20 px-3 py-2">
+          <div className="rounded-lg border border-hairline bg-canvas/60 px-3 py-2">
             <div className="eyebrow">Hydrophobic</div>
             <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold text-amber">
               {contactSummary?.hydrophobic ?? "—"}
-              <span className="font-mono text-[9px] font-normal text-zinc-600">carbon ≤ 4.0 Å</span>
+              <span className="font-mono text-[9px] font-normal text-muted">carbon ≤ 4.0 Å</span>
             </div>
           </div>
-          <div className="rounded-lg border border-hairline bg-black/20 px-3 py-2">
+          <div className="rounded-lg border border-hairline bg-canvas/60 px-3 py-2">
             <div className="eyebrow">Clashes / covalent</div>
             <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold text-alert">
               {contactSummary?.clash ?? "—"}
-              <span className="font-mono text-[9px] font-normal text-zinc-600">
+              <span className="font-mono text-[9px] font-normal text-muted">
                 {contactSummary?.covalent ? "+" + contactSummary.covalent + " covalent" : "steric < 2.5 Å"}
               </span>
             </div>
           </div>
-          <div className="rounded-lg border border-hairline bg-black/20 px-3 py-2">
+          <div className="rounded-lg border border-hairline bg-canvas/60 px-3 py-2">
             <div className="eyebrow">Ligand</div>
             <div className="mt-1 truncate text-sm font-medium text-ink">{contactBundle?.ligand ?? contactMeta?.ligand ?? "—"}</div>
-            <div className="mt-0.5 font-mono text-[8px] text-zinc-600">{contactBundle?.method ?? contactMeta?.method ?? ""}</div>
+            <div className="mt-0.5 font-mono text-[8px] text-muted">{contactBundle?.method ?? contactMeta?.method ?? ""}</div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-black/20 px-3 py-2 font-mono text-[8px] text-zinc-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-canvas/60 px-3 py-2 font-mono text-[8px] text-muted">
           <span className="max-w-3xl">{contactBundle?.notes ?? "Contact rows are cached from RCSB coordinates; no client-side chemistry."}</span>
           <a
             href={contactBundle?.source ?? "https://www.rcsb.org/"}
@@ -494,7 +494,7 @@ export function MutationDockingPage() {
           <div className="eyebrow">v2 model · retained</div>
           <h2 className="mt-1 text-sm font-semibold tracking-tight">EGFR WT vs T790M resistance model</h2>
         </div>
-        <span className="font-mono text-[9px] text-zinc-600">2ITY / 3UG2 · rigid-receptor Vina</span>
+        <span className="font-mono text-[9px] text-muted">2ITY / 3UG2 · rigid-receptor Vina</span>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -502,14 +502,14 @@ export function MutationDockingPage() {
           <CardContent className="pt-5">
             <div className="eyebrow">WT · 2ITY</div>
             <div className="mt-2 text-2xl font-semibold mono-num text-accent">{fixed(wtScore, 2)}</div>
-            <div className="mt-1 font-mono text-[9px] text-zinc-600">kcal/mol · Vina</div>
+            <div className="mt-1 font-mono text-[9px] text-muted">kcal/mol · Vina</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-5">
             <div className="eyebrow">T790M · 3UG2 aligned</div>
             <div className="mt-2 text-2xl font-semibold mono-num text-alert">{fixed(mutScore, 2)}</div>
-            <div className="mt-1 font-mono text-[9px] text-zinc-600">kcal/mol · Vina</div>
+            <div className="mt-1 font-mono text-[9px] text-muted">kcal/mol · Vina</div>
           </CardContent>
         </Card>
         <Card>
@@ -519,7 +519,7 @@ export function MutationDockingPage() {
               {delta > 0 ? "+" : ""}
               {fixed(delta, 2)}
             </div>
-            <div className="mt-1 font-mono text-[9px] text-zinc-600">kcal/mol · {delta > 0 ? "weaker" : "stronger"}</div>
+            <div className="mt-1 font-mono text-[9px] text-muted">kcal/mol · {delta > 0 ? "weaker" : "stronger"}</div>
           </CardContent>
         </Card>
         <Card>
@@ -527,9 +527,9 @@ export function MutationDockingPage() {
             <div className="eyebrow">Gatekeeper contact</div>
             <div className="mt-2 text-2xl font-semibold mono-num text-ink">
               {fixed(wtContact, 2)} → {fixed(mutContact, 2)}
-              <span className="ml-1 text-xs text-zinc-500">Å</span>
+              <span className="ml-1 text-xs text-muted">Å</span>
             </div>
-            <div className="mt-1 font-mono text-[9px] text-zinc-600">
+            <div className="mt-1 font-mono text-[9px] text-muted">
               {contactDelta > 0 ? "+" : ""}
               {fixed(contactDelta, 2)} Å · THR → MET
             </div>
@@ -573,7 +573,7 @@ export function MutationDockingPage() {
                   <Brain className="h-3 w-3" /> AI mechanism
                 </TabsTrigger>
               </TabsList>
-              <span className="font-mono text-[9px] text-zinc-600">
+              <span className="font-mono text-[9px] text-muted">
                 same ligand · same 22 Å box · rigid receptor
               </span>
             </div>
@@ -583,12 +583,12 @@ export function MutationDockingPage() {
                 <div className="h-[280px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} margin={{ top: 16, right: 20, bottom: 4, left: -10 }}>
-                      <CartesianGrid stroke="#27272A" strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" tick={{ fill: "#A1A1AA", fontSize: 10 }} stroke="#27272A" />
+                      <CartesianGrid stroke="var(--bf-border)" strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fill: "#A1A1AA", fontSize: 10 }} stroke="var(--bf-border)" />
                       <YAxis
                         domain={[-8, -6]}
                         tick={{ fill: "#71717A", fontSize: 9 }}
-                        stroke="#27272A"
+                        stroke="var(--bf-border)"
                         tickFormatter={(value: number) => value.toFixed(1)}
                       />
                       <Tooltip
@@ -599,12 +599,12 @@ export function MutationDockingPage() {
                           return (
                             <div className="rounded-lg border border-hairline bg-panel px-3 py-2 text-[10px] shadow-xl">
                               <div className="text-ink">{point.name}</div>
-                              <div className="mt-1 font-mono text-zinc-500">{point.score.toFixed(3)} kcal/mol</div>
+                              <div className="mt-1 font-mono text-muted">{point.score.toFixed(3)} kcal/mol</div>
                             </div>
                           );
                         }}
                       />
-                      <ReferenceLine y={-7.5} stroke="#3F3F46" strokeDasharray="4 4" />
+                      <ReferenceLine y={-7.5} stroke="var(--bf-border)" strokeDasharray="4 4" />
                       <Bar dataKey="score" barSize={56} radius={[3, 3, 0, 0]}>
                         {chartData.map((entry) => (
                           <Cell key={entry.name} fill={entry.fill} />
@@ -619,7 +619,7 @@ export function MutationDockingPage() {
                     kinase domain. The shift is modest in the rigid-receptor model, but it moves in the
                     resistance direction.
                   </p>
-                  <p className="font-mono text-[10px] text-zinc-600">
+                  <p className="font-mono text-[10px] text-muted">
                     Δ = mutant − wild-type. Positive Δ means the mutant binds the inhibitor less tightly.
                   </p>
                 </div>
@@ -629,10 +629,10 @@ export function MutationDockingPage() {
             <TabsContent value="contact">
               <div className="grid gap-5 md:grid-cols-2">
                 {[
-                  { label: "WT · THR 790", value: wtContact, color: "#38BDF8", note: "wild-type gatekeeper" },
-                  { label: "T790M · MET 790", value: mutContact, color: "#F43F5E", note: "bulkier methionine" },
+                  { label: "WT · THR 790", value: wtContact, color: "var(--bf-accent)", note: "wild-type gatekeeper" },
+                  { label: "T790M · MET 790", value: mutContact, color: "var(--bf-alert)", note: "bulkier methionine" },
                 ].map((row) => (
-                  <div key={row.label} className="rounded-lg border border-hairline bg-black/20 p-4">
+                  <div key={row.label} className="rounded-lg border border-hairline bg-canvas/60 p-4">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-ink">{row.label}</span>
                       <span className="font-mono text-sm" style={{ color: row.color }}>
@@ -649,7 +649,7 @@ export function MutationDockingPage() {
                         style={{ left: (row.value / 6) * 100 + "%", background: "#FAFAFA" }}
                       />
                     </div>
-                    <div className="mt-2 flex justify-between font-mono text-[9px] text-zinc-600">
+                    <div className="mt-2 flex justify-between font-mono text-[9px] text-muted">
                       <span>0 Å</span>
                       <span>{row.note}</span>
                       <span>6 Å</span>
@@ -675,16 +675,16 @@ export function MutationDockingPage() {
                 </Button>
               </div>
               {analysis && (
-                <div className="mt-4 rounded-lg border border-hairline bg-black/20 p-4">
+                <div className="mt-4 rounded-lg border border-hairline bg-canvas/60 p-4">
                   <div className="flex items-center gap-2">
                     <Badge tone={analysis.ok ? "alert" : "neutral"}>
                       {analysis.ok ? analysis.provider_label ?? "free model" : "fleet unavailable"}
                     </Badge>
                     {analysis.latency_ms != null && (
-                      <span className="font-mono text-[9px] text-zinc-600">{analysis.latency_ms} ms</span>
+                      <span className="font-mono text-[9px] text-muted">{analysis.latency_ms} ms</span>
                     )}
                   </div>
-                  <p className="mt-3 whitespace-pre-line text-xs leading-6 text-zinc-300">
+                  <p className="mt-3 whitespace-pre-line text-xs leading-6 text-ink">
                     {analysis.ok ? analysis.text : analysis.error}
                   </p>
                 </div>
@@ -722,14 +722,27 @@ export function MutationDockingPage() {
                 <div className="space-y-3">
                   <div>
                     <label className="eyebrow">Protein sequence</label>
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSequence(DEFAULT_SEQUENCE);
+                          setMutationNotation("T790M");
+                          setOffset(DEFAULT_OFFSET);
+                        }}
+                        className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-accent transition-colors hover:bg-accent/15"
+                      >
+                        Load EGFR 750-865 sample
+                      </button>
+                    </div>
                     <textarea
                       value={sequence}
                       onChange={(event) => setSequence(event.target.value)}
                       rows={6}
                       spellCheck={false}
-                      className="mt-2 w-full resize-none rounded-lg border border-hairline bg-black/20 p-3 font-mono text-[10px] leading-5 text-ink outline-none focus:border-accent/50"
+                      className="mt-2 w-full resize-none rounded-lg border border-hairline bg-canvas/60 p-3 font-mono text-[10px] leading-5 text-ink outline-none focus:border-accent/50"
                     />
-                    <p className="mt-1 font-mono text-[9px] text-zinc-600">
+                    <p className="mt-1 font-mono text-[9px] text-muted">
                       {sequence.replace(/\s+/g, "").length} aa · default is EGFR 750-865
                     </p>
                   </div>
@@ -753,7 +766,7 @@ export function MutationDockingPage() {
                       type="checkbox"
                       checked={dockCustom}
                       onChange={(event) => setDockCustom(event.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-hairline bg-black/20 accent-sky-400"
+                      className="h-3.5 w-3.5 rounded border-hairline bg-canvas/60 accent-sky-400"
                     />
                     Dock gefitinib into both folded models
                   </label>
@@ -761,7 +774,7 @@ export function MutationDockingPage() {
                     {folding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
                     {folding ? "Folding + docking..." : "Fold WT and mutant"}
                   </Button>
-                  <p className="font-mono text-[9px] leading-4 text-zinc-600">
+                  <p className="font-mono text-[9px] leading-4 text-muted">
                     ESMFold via NVIDIA BioNeMo with ESM Atlas fallback. 30-90 s typical.
                   </p>
                 </div>
@@ -773,9 +786,9 @@ export function MutationDockingPage() {
                   {!foldOutcome && !foldError && (
                     <div className="grid h-full min-h-[280px] place-items-center rounded-lg border border-dashed border-hairline bg-black/10 px-6 text-center">
                       <div>
-                        <Dna className="mx-auto h-6 w-6 text-zinc-600" />
+                        <Dna className="mx-auto h-6 w-6 text-muted" />
                         <p className="mt-3 text-xs text-muted">Custom fold results appear here.</p>
-                        <p className="mt-1 font-mono text-[9px] text-zinc-600">
+                        <p className="mt-1 font-mono text-[9px] text-muted">
                           WT and mutant structures, pLDDT, and optional Vina scores.
                         </p>
                       </div>
@@ -784,19 +797,19 @@ export function MutationDockingPage() {
                   {foldOutcome && (
                     <div className="space-y-3">
                       <div className="grid gap-3 sm:grid-cols-3">
-                        <div className="rounded-lg border border-hairline bg-black/20 p-3">
+                        <div className="rounded-lg border border-hairline bg-canvas/60 p-3">
                           <div className="eyebrow">WT pLDDT</div>
                           <div className="mt-1 text-lg font-semibold mono-num text-accent">
                             {fixed(asNumber(foldOutcome.wt?.mean_plddt), 1)}
                           </div>
                         </div>
-                        <div className="rounded-lg border border-hairline bg-black/20 p-3">
+                        <div className="rounded-lg border border-hairline bg-canvas/60 p-3">
                           <div className="eyebrow">Mutant pLDDT</div>
                           <div className="mt-1 text-lg font-semibold mono-num text-alert">
                             {fixed(asNumber(foldOutcome.mutant?.mean_plddt), 1)}
                           </div>
                         </div>
-                        <div className="rounded-lg border border-hairline bg-black/20 p-3">
+                        <div className="rounded-lg border border-hairline bg-canvas/60 p-3">
                           <div className="eyebrow">Δ Vina</div>
                           <div className="mt-1 text-lg font-semibold mono-num text-ink">
                             {foldOutcome.delta == null ? "--" : (foldOutcome.delta > 0 ? "+" : "") + fixed(foldOutcome.delta, 2)}
@@ -831,7 +844,7 @@ export function MutationDockingPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 font-mono text-[9px] text-zinc-600">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 font-mono text-[9px] text-muted">
         <span>Research demo · rigid-receptor docking is a hypothesis, not a measured affinity.</span>
         <div className="flex items-center gap-4">
           <Link className="transition-colors hover:text-muted" to="/studio/hit-to-lead">
