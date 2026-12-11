@@ -12,8 +12,8 @@ export default {
         accent: "rgb(var(--bf-accent-rgb) / <alpha-value>)",
         violet: "rgb(var(--bf-violet-rgb) / <alpha-value>)",
         safe: "#10B981",
-        alert: "#F43F5E",
-        amber: "#F59E0B",
+        alert: "#E11D48",
+        amber: "#D97706",
         muted: "rgb(var(--bf-muted-rgb) / <alpha-value>)",
         ink: "rgb(var(--bf-ink-rgb) / <alpha-value>)",
       },
@@ -22,11 +22,10 @@ export default {
         mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       borderRadius: {
-        bento: "24px",
+        bento: "14px",
       },
       boxShadow: {
         panel: "var(--bf-shadow)",
-        glow: "0 0 32px rgb(var(--bf-accent-rgb) / 0.18)",
       },
       keyframes: {
         "border-beam": {

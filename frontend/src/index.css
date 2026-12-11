@@ -3,60 +3,62 @@
 @tailwind utilities;
 
 /* ============================================================
-   BioForge AI · UI v4 — Dual-Atmosphere Design Tokens
-   Porcelain Spatial Clinical Studio (default) + Abyssal Bio-HUD
+   BioForge AI · UI v5 — True Carbon Dark + Crisp Porcelain Light
+   Anti-Slop Design System: zero neon, zero fake data, surgical precision
    ============================================================ */
 
 :root {
   color-scheme: light;
 
-  --bf-bg: #f2f5f8;
-  --bf-surface: #ffffff;
-  --bf-border: #e2e8f0;
-  --bf-ink: #0f172a;
-  --bf-muted: #64748b;
-  --bf-grid: rgba(15, 23, 42, 0.045);
-  --bf-teal: #0f766e;
-  --bf-violet: #7c6cf6;
-  --bf-radius: 24px;
+  /* Crisp Porcelain Light (default) */
+  --bf-bg: #F7F8FA;
+  --bf-surface: #FFFFFF;
+  --bf-border: #E4E4E7;
+  --bf-ink: #09090B;
+  --bf-muted: #71717A;
+  --bf-grid: rgba(9, 9, 11, 0.04);
+  --bf-teal: #0F766E;
+  --bf-violet: #7C6CF6;
+  --bf-radius: 14px;
 
-  /* channel values so Tailwind's /alpha modifiers keep working */
-  --bf-canvas-rgb: 242 245 248;
+  /* channel values for Tailwind /alpha modifiers */
+  --bf-canvas-rgb: 247 248 250;
   --bf-surface-rgb: 255 255 255;
-  --bf-border-rgb: 226 232 240;
-  --bf-ink-rgb: 15 23 42;
-  --bf-muted-rgb: 100 116 139;
-  --bf-accent-rgb: 15 118 110;
+  --bf-border-rgb: 228 228 231;
+  --bf-ink-rgb: 9 9 11;
+  --bf-muted-rgb: 113 113 122;
+  --bf-accent-rgb: 20 184 166;
   --bf-violet-rgb: 124 108 246;
-  --bf-sunken-rgb: 241 245 249;
-  --bf-hairline-hover-rgb: 203 213 225;
-  --bf-glass: rgba(255, 255, 255, 0.72);
-  --bf-shadow: 0 4px 24px -8px rgba(15, 23, 42, 0.06);
+  --bf-sunken-rgb: 239 239 242;
+  --bf-hairline-hover-rgb: 212 212 216;
+  --bf-glass: rgba(255, 255, 255, 0.8);
+  --bf-shadow: 0 2px 12px -4px rgba(9, 9, 11, 0.06);
 }
 
-[data-theme="abyssal"] {
+[data-theme="carbon"] {
   color-scheme: dark;
 
-  --bf-bg: #071014;
-  --bf-surface: #0c181f;
-  --bf-border: rgba(45, 212, 191, 0.16);
-  --bf-ink: #f1f5f9;
-  --bf-muted: #94a3b8;
-  --bf-grid: rgba(45, 212, 191, 0.06);
-  --bf-teal: #2dd4bf;
-  --bf-violet: #818cf8;
+  /* True Carbon Dark (zero neon) */
+  --bf-bg: #09090B;
+  --bf-surface: #111113;
+  --bf-border: #27272A;
+  --bf-ink: #FAFAFA;
+  --bf-muted: #71717A;
+  --bf-grid: rgba(250, 250, 250, 0.04);
+  --bf-teal: #14B8A6;
+  --bf-violet: #818CF8;
 
-  --bf-canvas-rgb: 7 16 20;
-  --bf-surface-rgb: 12 24 31;
-  --bf-border-rgb: 22 48 59;
-  --bf-ink-rgb: 241 245 249;
-  --bf-muted-rgb: 148 163 184;
-  --bf-accent-rgb: 45 212 191;
+  --bf-canvas-rgb: 9 9 11;
+  --bf-surface-rgb: 17 17 19;
+  --bf-border-rgb: 39 39 42;
+  --bf-ink-rgb: 250 250 250;
+  --bf-muted-rgb: 113 113 122;
+  --bf-accent-rgb: 20 184 166;
   --bf-violet-rgb: 129 140 248;
-  --bf-sunken-rgb: 4 10 13;
-  --bf-hairline-hover-rgb: 34 66 79;
-  --bf-glass: rgba(12, 24, 31, 0.72);
-  --bf-shadow: 0 18px 60px -20px rgba(0, 0, 0, 0.65);
+  --bf-sunken-rgb: 17 17 19;
+  --bf-hairline-hover-rgb: 63 63 70;
+  --bf-glass: rgba(17, 17, 19, 0.8);
+  --bf-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -261,10 +263,8 @@ body {
   }
 }
 
-/* ---------- Legacy dark-only utilities re-bound to v4 tokens ----------
-   The v3 pages used a fixed zinc ramp and black overlays. Re-binding them
-   keeps every old screen readable in Porcelain Light without touching
-   thousands of class names. */
+/* ---------- Legacy zinc utilities re-bound to v5 tokens ----------
+   v3/v4 pages used zinc ramp and black overlays. Re-bind for v5 tokens. */
 .text-zinc-400,
 .text-zinc-500,
 .text-zinc-600,
@@ -286,9 +286,9 @@ body {
 .bg-white\/\[0\.04\] {
   background-color: rgb(var(--bf-surface-rgb) / 0.55);
 }
-[data-theme="abyssal"] .bg-white\/5,
-[data-theme="abyssal"] .bg-white\/\[0\.03\],
-[data-theme="abyssal"] .bg-white\/\[0\.04\] {
+[data-theme="carbon"] .bg-white\/5,
+[data-theme="carbon"] .bg-white\/\[0\.03\],
+[data-theme="carbon"] .bg-white\/\[0\.04\] {
   background-color: rgb(255 255 255 / 0.045);
 }
 
@@ -296,7 +296,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgb(7 16 20 / 0.55);
+  background: rgb(9 9 11 / 0.55);
   backdrop-filter: blur(6px);
 }
 
@@ -306,4 +306,175 @@ body {
 
 kbd {
   font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ---------- Anti-Slop Enforcement: Kill all neon glows ---------- */
+.shadow-glow,
+.shadow-\[0_0_20px_rgba\(45\,212\,191\,.*\)\],
+.shadow-\[0_0_32px_rgb\(var\(--bf-accent-rgb\)\/.*\)\] {
+  box-shadow: none !important;
+}
+
+/* Kill radial teal fog gradients */
+.bg-gradient-radial.from-teal-500,
+.bg-gradient-radial.from-teal-400,
+.bg-gradient-radial.from-teal-600,
+.bg-\[radial-gradient\(.*teal.*\)\] {
+  background: var(--bf-bg) !important;
+}
+
+/* Kill glowing text shadows */
+.text-shadow-teal,
+.text-shadow-\[0_0_.*rgba\(45\,212\,191.*\)\] {
+  text-shadow: none !important;
+}
+
+/* Active nav indicator uses muted teal only */
+.nav-active-indicator {
+  background: rgb(var(--bf-accent-rgb));
+}
+
+@layer components {
+  .mono-num {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .eyebrow {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--bf-muted);
+  }
+
+  .border-beam {
+    position: relative;
+    isolation: isolate;
+  }
+  .border-beam::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--beam-angle, 0deg),
+      transparent 0deg,
+      transparent 300deg,
+      rgb(var(--bf-accent-rgb)) 330deg,
+      rgb(var(--bf-accent-rgb) / 0.55) 345deg,
+      transparent 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 240ms ease;
+    animation: beam-spin 4.5s linear infinite;
+    pointer-events: none;
+  }
+  .border-beam:hover::before {
+    opacity: 1;
+  }
+
+  @keyframes beam-spin {
+    to {
+      --beam-angle: 360deg;
+    }
+  }
+
+  .metric-ticker {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@property --beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* ---------- Legacy zinc utilities re-bound to v5 tokens ---------- */
+.text-zinc-400,
+.text-zinc-500,
+.text-zinc-600,
+.text-zinc-700 {
+  color: var(--bf-muted);
+}
+.text-zinc-300 {
+  color: var(--bf-ink);
+}
+
+.bg-black\/5 { background-color: rgb(var(--bf-sunken-rgb) / 0.4); }
+.bg-black\/10 { background-color: rgb(var(--bf-sunken-rgb) / 0.5); }
+.bg-black\/20 { background-color: rgb(var(--bf-sunken-rgb) / 0.65); }
+.bg-black\/30 { background-color: rgb(var(--bf-sunken-rgb) / 0.8); }
+.bg-black\/40 { background-color: rgb(var(--bf-sunken-rgb) / 0.9); }
+
+.bg-white\/5,
+.bg-white\/\[0\.03\],
+.bg-white\/\[0\.04\] {
+  background-color: rgb(var(--bf-surface-rgb) / 0.55);
+}
+[data-theme="carbon"] .bg-white\/5,
+[data-theme="carbon"] .bg-white\/\[0\.03\],
+[data-theme="carbon"] .bg-white\/\[0\.04\] {
+  background-color: rgb(255 255 255 / 0.045);
+}
+
+[cmdk-overlay] {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgb(9 9 11 / 0.55);
+  backdrop-filter: blur(6px);
+}
+
+[cmdk-dialog] {
+  z-index: 100;
+}
+
+kbd {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ---------- Anti-Slop Enforcement: Kill all neon glows ---------- */
+.shadow-glow,
+.shadow-\[0_0_20px_rgba\(45\,212\,191\,.*\)\],
+.shadow-\[0_0_32px_rgb\(var\(--bf-accent-rgb\)\/.*\)\] {
+  box-shadow: none !important;
+}
+
+/* Kill radial teal fog gradients */
+.bg-gradient-radial.from-teal-500,
+.bg-gradient-radial.from-teal-400,
+.bg-gradient-radial.from-teal-600,
+.bg-\[radial-gradient\(.*teal.*\)\] {
+  background: var(--bf-bg) !important;
+}
+
+/* Kill glowing text shadows */
+.text-shadow-teal,
+.text-shadow-\[0_0_.*rgba\(45\,212\,191.*\)\] {
+  text-shadow: none !important;
+}
+
+/* Active nav indicator uses muted teal only */
+.nav-active-indicator {
+  background: rgb(var(--bf-accent-rgb));
 }
