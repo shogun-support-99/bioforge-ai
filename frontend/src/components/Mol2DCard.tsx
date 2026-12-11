@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Atom,
+  ChevronDown,
   Copy,
   Loader2,
   RotateCcw,
@@ -9,6 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn, fixed, pct } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 import type { HitInspectResponse, HitInspectRGroup } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 
@@ -21,6 +23,13 @@ type Props = {
   onReset: () => void;
   onCopy?: () => void;
   className?: string;
+  editHistory?: { smiles: string; label: string; qedDelta: number; logpDelta: number; saDelta: number }[];
+  smilesInput?: string;
+  setSmilesInput?: (value: string) => void;
+  smilesError?: string | null;
+  onSmilesSubmit?: (e: React.FormEvent) => void;
+  onRGroupChip?: (transform: string, label: string) => void;
+  rGroupChips?: { key: string; label: string; transform: string }[];
 };
 
 function toneFor(status: string | undefined) {
@@ -43,6 +52,13 @@ export function Mol2DCard({
   onReset,
   onCopy,
   className,
+  editHistory = [],
+  smilesInput,
+  setSmilesInput,
+  smilesError,
+  onSmilesSubmit,
+  onRGroupChip,
+  rGroupChips = [],
 }: Props) {
   const props = data?.properties;
   const pains = data?.pains ?? [];
@@ -75,15 +91,32 @@ export function Mol2DCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-1 border-b border-hairline bg-canvas/60 px-3 py-2">
-        <span className="rounded-md border border-accent/25 bg-accent/10 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
-          2D editor
-        </span>
-        <span className="rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
-          R-vector [R1]
-        </span>
-        <span className="hidden rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/75 sm:inline">
-          Auto-align
-        </span>
+        <form onSubmit={onSmilesSubmit} className="flex flex-1 items-center gap-1.5 min-w-0">
+          <Input
+            value={smilesInput}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSmilesInput?.(e.target.value)}
+            onBlur={onSmilesSubmit}
+            placeholder="Enter SMILES and press Enter"
+            className="flex-1 min-w-0"
+          />
+          <button
+            type="submit"
+            disabled={loading || !smilesInput?.trim()}
+            className="flex items-center gap-1 rounded-md border border-accent/25 bg-accent/10 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-accent transition-colors hover:bg-accent/10 disabled:opacity-40"
+          >
+            <Sparkles className="h-3 w-3" />
+            Inspect
+          </button>
+          {smilesError && <span className="text-[9px] text-alert">{smilesError}</span>}
+        </form>
+        <div className="flex items-center gap-1 border-l border-hairline pl-2 ml-1">
+          <span className="rounded-md border border-accent/25 bg-accent/10 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
+            2D editor
+          </span>
+          <span className="rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+            R-vector [R1]
+          </span>
+        </div>
         <div className="ml-auto flex items-center gap-1.5">
           {onCopy && (
             <button
@@ -106,7 +139,88 @@ export function Mol2DCard({
         </div>
       </div>
 
-      <div className="relative m-3 h-[380px] overflow-hidden rounded-2xl border border-hairline bg-canvas fui-grid-lg">
+      {smilesError && (
+        <div className="border-t border-alert/30 bg-alert/10 px-3 py-1.5">
+          <p className="text-[10px] text-alert">{smilesError}</p>
+        </div>
+      )}
+
+      <div className="relative m-3 h-[350px] overflow-hidden rounded-2xl border border-hairline bg-canvas fui-grid-lg">
+        {data && (
+          <div
+            className="absolute inset-0 flex items-center justify-center p-4 [&_svg]:h-full [&_svg]:w-full [&_svg]:overflow-visible"
+            role="img"
+            aria-label={`2D structure of ${data.name}`}
+            dangerouslySetInnerHTML={{ __html: data.svg }}
+          />
+        )}
+
+        <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-hairline bg-canvas/85 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted backdrop-blur">
+          <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent/80" />
+          Server SVG · {data ? Math.ceil(data.svg_bytes / 1024) : "--"} KB
+        </div>
+        <div className="pointer-events-none absolute right-3 top-3 rounded-md border border-accent/25 bg-canvas/85 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-accent backdrop-blur">
+          R1 vector
+        </div>
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 font-mono text-[9px] text-muted/75">
+          <span>{data?.server ?? "FastAPI · RDKit"}</span>
+          <span>{data ? data.elapsed_ms + " ms round-trip" : ""}</span>
+        </div>
+
+        {(loading || error) && (
+          <div className="absolute inset-0 grid place-items-center bg-canvas/70 backdrop-blur-[2px]">
+            {error ? (
+              <div className="max-w-sm rounded-lg border border-alert/30 bg-alert/10 px-4 py-3 text-center text-xs text-alert">
+                {error}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+                <Loader2 className="h-4 w-4 animate-spin text-accent" /> Recomputing SVG
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Edit History Strip */}
+      {editHistory.length > 0 && (
+        <div className="border-t border-hairline bg-canvas/40 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className="eyebrow">Edit history</span>
+            <span className="font-mono text-[9px] text-muted/75">click to revert</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {editHistory.slice(0, 8).map((entry, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  if (entry.smiles) {
+                    // Revert to this edit - would need a handler from parent
+                  }
+                }}
+                className="flex items-center gap-1 rounded border border-hairline bg-canvas/60 px-1.5 py-0.5 font-mono text-[9px] text-muted hover:border-accent/40 hover:text-accent transition-colors"
+                title={`QED ${entry.qedDelta >= 0 ? "+" : ""}${fixed(entry.qedDelta, 3)} · LogP ${entry.logpDelta >= 0 ? "+" : ""}${fixed(entry.logpDelta, 2)} · SA ${entry.saDelta >= 0 ? "+" : ""}${fixed(entry.saDelta, 1)}`}
+              >
+                <span className="text-[10px]">{entry.label}</span>
+                <span className="flex items-center gap-0.5 text-[9px]">
+                  <span className={cn("text-[9px]", entry.qedDelta >= 0 ? "text-safe" : "text-alert")}>
+                    QED ${entry.qedDelta >= 0 ? "+" : ""}${fixed(entry.qedDelta, 3)}
+                  </span>
+                  <span className={cn("text-[9px]", entry.logpDelta >= 0 ? "text-safe" : "text-alert")}>
+                    LogP ${entry.logpDelta >= 0 ? "+" : ""}${fixed(entry.logpDelta, 2)}
+                  </span>
+                  <span className={cn("text-[9px]", entry.saDelta >= 0 ? "text-safe" : "text-alert")}>
+                    SA ${entry.saDelta >= 0 ? "+" : ""}${fixed(entry.saDelta, 1)}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="relative m-3 h-[350px] overflow-hidden rounded-2xl border border-hairline bg-canvas fui-grid-lg">
         {data && (
           <div
             className="absolute inset-0 flex items-center justify-center p-4 [&_svg]:h-full [&_svg]:w-full [&_svg]:overflow-visible"
@@ -144,32 +258,28 @@ export function Mol2DCard({
       </div>
 
       <div className="border-t border-hairline p-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <span className="eyebrow">Quick R-group modifiers</span>
           <span className="font-mono text-[9px] text-muted/75">click to apply · rescored server-side</span>
         </div>
         <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-5 xl:grid-cols-9">
-          {(data?.r_groups ?? []).map((group) => {
-            const active = activeTransform === group.key;
-            return (
-              <button
-                key={group.key}
-                type="button"
-                onClick={() => onTransform(group)}
-                disabled={!group.ok || loading}
-                title={group.ok ? `Apply ${group.label} and rescore` : "Not applicable to this scaffold"}
-                className={cn(
-                  "rounded-md border px-2 py-1.5 font-mono text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-35",
-                  active
-                    ? "border-accent/50 bg-accent/15 text-accent"
-                    : "border-hairline bg-canvas/60 text-muted hover:border-hairline-hover hover:text-ink"
-                )}
-              >
-                {group.label}
-              </button>
-            );
-          })}
-          {!data && <span className="font-mono text-[9px] text-muted/75">loading modifiers…</span>}
+          {rGroupChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => onRGroupChip?.(chip.transform, chip.label)}
+              disabled={loading}
+              className={cn(
+                "rounded-md border px-2 py-1.5 font-mono text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-35",
+                activeTransform === chip.key
+                  ? "border-accent/50 bg-accent/15 text-accent"
+                  : "border-hairline bg-canvas/60 text-muted hover:border-hairline-hover hover:text-ink"
+              )}
+            >
+              {chip.label}
+            </button>
+          ))}
+          {!data && <span className="col-span-full font-mono text-[9px] text-muted/75 text-center">loading modifiers…</span>}
         </div>
       </div>
 

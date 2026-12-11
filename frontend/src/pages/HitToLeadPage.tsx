@@ -4,10 +4,12 @@ import {
   ArrowUpDown,
   Atom,
   Bolt,
+  ChevronDown,
   Crosshair,
   FlaskConical,
   Loader2,
   Play,
+  RotateCcw,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -35,6 +37,12 @@ import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const DEFAULT_SMILES = "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1";
+const PRESET_OPTIONS = [
+  { label: "Gefitinib (EGFR)", smiles: "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1", target: "EGFR" },
+  { label: "Erlotinib (EGFR)", smiles: "COc1cc2ncnc3c2ncnc3c2ccc(Cl)cc21", target: "EGFR" },
+  { label: "Vemurafenib (BRAF)", smiles: "CC1=CC(=CC(=C1)C2=NC(=NC(=O)N2C3CC3)C(F)(F)F)OCCOC", target: "BRAF" },
+  { label: "Nirmatrelvir (Mpro)", smiles: "CC(C)C1=NC(=NC(=O)N1C(C)C)C(C)C", target: "Mpro" },
+];
 const SORTABLE: { key: keyof Candidate; label: string }[] = [
   { key: "name", label: "Candidate" },
   { key: "transform", label: "Edit" },
@@ -42,6 +50,14 @@ const SORTABLE: { key: keyof Candidate; label: string }[] = [
   { key: "tox21", label: "Tox21" },
   { key: "herg", label: "hERG" },
   { key: "score", label: "Score" },
+];
+
+const R_GROUP_CHIPS = [
+  { key: "fluoro", label: "+F", transform: "fluoro" },
+  { key: "trifluoromethyl", label: "+CF3", transform: "trifluoromethyl" },
+  { key: "hydroxy", label: "+OH", transform: "hydroxy" },
+  { key: "methyl", label: "+CH3", transform: "methyl" },
+  { key: "methoxy", label: "+OMe", transform: "methoxy" },
 ];
 
 function num(value: unknown, fallback = 0): number {
@@ -63,12 +79,16 @@ export function HitToLeadPage() {
   const [docking, setDocking] = useState(false);
   const [critique, setCritique] = useState<LLMResult | null>(null);
   const [critiquing, setCritiquing] = useState(false);
+  const [presetOpen, setPresetOpen] = useState(false);
   const [sortKey, setSortKey] = useState<keyof Candidate>("score");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [inspection, setInspection] = useState<HitInspectResponse | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
   const [inspectError, setInspectError] = useState<string | null>(null);
   const [activeTransform, setActiveTransform] = useState<string | null>(null);
+  const [editHistory, setEditHistory] = useState<{ smiles: string; label: string; qedDelta: number; logpDelta: number; saDelta: number }[]>([]);
+  const [smilesInput, setSmilesInput] = useState("");
+  const [smilesError, setSmilesError] = useState<string | null>(null);
   const inspectSeq = useRef(0);
 
   async function loadPreset() {
@@ -85,6 +105,8 @@ export function HitToLeadPage() {
       setDock(bundle.top_dock ?? null);
       setDockName(bundle.top_candidate?.name ?? null);
       setCritique(null);
+      setSmilesInput(bundle.seed_smiles || DEFAULT_SMILES);
+      setEditHistory([]);
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : "Unable to load the showcase preset.");
     } finally {
@@ -106,7 +128,7 @@ export function HitToLeadPage() {
     setInspectLoading(true);
     setInspectError(null);
     try {
-      const theme = document.documentElement.dataset.theme === "abyssal" ? "dark" : "light";
+      const theme = document.documentElement.dataset.theme === "carbon" ? "dark" : "light";
       const data = await api.hitToLeadInspect({ smiles, name, theme });
       if (seq !== inspectSeq.current) return;
       setInspection(data);
@@ -146,24 +168,68 @@ export function HitToLeadPage() {
     if (selectedRow?.smiles) {
       void runInspection(selectedRow.smiles, selectedRow.name, null);
     }
+    setActiveTransform(null);
   }
 
-  const sorted = useMemo(() => {
-    const copy = [...rows];
-    copy.sort((a, b) => {
-      const av = a[sortKey];
-      const bv = b[sortKey];
-      if (typeof av === "number" && typeof bv === "number") {
-        return sortDir === "asc" ? av - bv : bv - av;
+  async function handleSmilesSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const smiles = smilesInput.trim();
+    if (!smiles) return;
+    setSmilesError(null);
+    try {
+      const theme = document.documentElement.dataset.theme === "carbon" ? "dark" : "light";
+      const data = await api.hitToLeadInspect({ smiles, theme });
+      setInspection(data);
+      setSmilesInput(data.smiles);
+      setActiveTransform(null);
+      // Add to edit history
+      const prev = inspection;
+      if (prev && prev.properties) {
+        const qedDelta = data.properties.qed - prev.properties.qed;
+        const logpDelta = data.properties.logp - prev.properties.logp;
+        const saDelta = (data.sa_score ?? 0) - (prev.sa_score ?? 0);
+        setEditHistory((h) => [
+          {
+            smiles: data.smiles,
+            label: "Custom SMILES",
+            qedDelta,
+            logpDelta,
+            saDelta,
+          },
+          ...h.slice(0, 9),
+        ]);
       }
-      return sortDir === "asc"
-        ? String(av).localeCompare(String(bv))
-        : String(bv).localeCompare(String(av));
-    });
-    return copy;
-  }, [rows, sortKey, sortDir]);
+      setInspection(data);
+    } catch (exc) {
+      setSmilesError(exc instanceof Error ? exc.message : "Invalid SMILES");
+    }
+  }
 
-  const seedMetrics = preset?.seed ?? {};
+  async function applyRGroupChip(transform: string, label: string) {
+    if (!inspection?.smiles) return;
+    const prevInspection = inspection;
+    await runInspection(inspection.smiles, "Live edit", transform);
+    // Wait for inspection to update, then add to history
+    setTimeout(() => {
+      if (inspection && prevInspection && inspection.properties && prevInspection.properties) {
+        const qedDelta = inspection.properties.qed - prevInspection.properties.qed;
+        const logpDelta = inspection.properties.logp - prevInspection.properties.logp;
+        const saDelta = (inspection.sa_score ?? 0) - (prevInspection.sa_score ?? 0);
+        setEditHistory((h) => [
+          { smiles: inspection.smiles, label, qedDelta, logpDelta, saDelta },
+          ...h.slice(0, 9),
+        ]);
+      }
+    }, 300);
+  }
+
+    // resetInspection declared above
+
+
+    // rows and selectedRow declared at component top level
+
+
+  const seedMetrics = (preset?.bundle.seed ?? {}) as { qed?: number; mw?: number; tox21?: number; herg?: number };
 
   async function runPipeline() {
     setRunning(true);
@@ -251,7 +317,7 @@ export function HitToLeadPage() {
   if (loading && !preset) {
     return (
       <div className="grid min-h-[60vh] place-items-center">
-        <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+        <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
           <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading EGFR showcase
         </div>
       </div>
@@ -260,14 +326,14 @@ export function HitToLeadPage() {
 
   const chartPoints = rows.map((row) => ({
     ...row,
-    fill: row.herg > 0.6 ? "#F43F5E" : row.herg > 0.3 ? "#F59E0B" : "#10B981",
+    fill: row.herg > 0.6 ? "var(--bf-alert)" : row.herg > 0.3 ? "var(--bf-amber)" : "var(--bf-safe)",
   }));
 
   const ranking = [...rows].sort((a, b) => b.score - a.score).slice(0, 6);
   const workbenchPoints = rows.map((row) => ({
     ...row,
     current: false,
-    fill: row.herg > 0.6 ? "#F43F5E" : row.herg > 0.3 ? "#F59E0B" : "#10B981",
+    fill: row.herg > 0.6 ? "var(--bf-alert)" : row.herg > 0.3 ? "var(--bf-amber)" : "var(--bf-safe)",
   }));
   if (inspection) {
     workbenchPoints.push({
@@ -278,7 +344,7 @@ export function HitToLeadPage() {
       tox21: inspection.admet.tox21 ?? 0,
       herg: inspection.admet.herg ?? 0,
       current: true,
-      fill: "#38BDF8",
+      fill: "var(--bf-accent)",
     });
   }
 
@@ -309,23 +375,75 @@ export function HitToLeadPage() {
       " nM"
     : "ChEMBL context unavailable";
 
+  const sorted = useMemo(() => {
+    const copy = [...rows];
+    copy.sort((a, b) => {
+      const av = a[sortKey];
+      const bv = b[sortKey];
+      if (typeof av === "number" && typeof bv === "number") {
+        return sortDir === "asc" ? av - bv : bv - av;
+      }
+      return sortDir === "asc"
+        ? String(av).localeCompare(String(bv))
+        : String(bv).localeCompare(String(av));
+    });
+    return copy;
+  }, [rows, sortKey, sortDir]);
+
+    // toggleSort declared at module level
+
+
+  if (loading && !preset) {
+    return (
+      <div className="grid min-h-[60vh] place-items-center">
+        <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading EGFR showcase
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <div className="eyebrow">Module 01 · Screening</div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Hit-to-Lead Lab</h1>
-          <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">
-            Enumerate EGFR analogs, rank by QED and predicted Tox21/hERG liability, then dock the
-            winner into the 2ITY ATP pocket.
+          <h1 className="mt-1 text-xl font-semibold tracking-tight md:text-2xl">Hit-to-Lead Lab</h1>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
+            Enumerate EGFR analogs, rescore R-groups server-side, and rank by QED, PAINS and hERG.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="accent">
             <FlaskConical className="h-3 w-3" /> EGFR / Gefitinib
           </Badge>
+          <div className="relative">
+            <Button variant="secondary" size="sm" onClick={() => setPresetOpen(!presetOpen)}>
+              <ChevronDown className="h-3.5 w-3.5 mr-1.5" /> Preset
+            </Button>
+            {presetOpen && (
+              <div className="absolute z-50 bottom-full left-0 mb-1 w-56 rounded-lg border border-hairline bg-panel p-1 shadow-xl">
+                {PRESET_OPTIONS.map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => {
+                      setTarget(p.target);
+                      setSeed(p.smiles);
+                      setSmilesInput(p.smiles);
+                      void runInspection(p.smiles, p.label, null);
+                      setPresetOpen(false);
+                    }}
+                    className="w-full text-left rounded-md px-3 py-2 text-[11px] font-medium text-muted transition-colors hover:bg-accent/10 hover:text-accent"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <Button variant="secondary" size="sm" onClick={loadPreset}>
-            <Bolt className="h-3.5 w-3.5" /> Preset
+            <RotateCcw className="h-3.5 w-3.5" /> Refresh
           </Button>
           <DossierExport
             lab="hit-to-lead"
@@ -360,10 +478,10 @@ export function HitToLeadPage() {
       </header>
 
       {error && (
-        <div className="rounded-lg border border-alert/30 bg-alert/10 px-4 py-3 text-xs text-alert">{error}</div>
+        <div className="rounded-lg border border-alert/30 bg-alert/10 px-3 py-2 text-xs text-alert">{error}</div>
       )}
 
-      <div className="grid grid-cols-12 gap-4">
+      <div className="grid grid-cols-12 gap-3">
         <div className="col-span-12 xl:col-span-8">
           <Mol2DCard
             data={inspection}
@@ -375,10 +493,17 @@ export function HitToLeadPage() {
             onCopy={() => {
               if (inspection?.smiles) void navigator.clipboard?.writeText(inspection.smiles);
             }}
+            editHistory={editHistory}
+            smilesInput={smilesInput}
+            setSmilesInput={setSmilesInput}
+            smilesError={smilesError}
+            onSmilesSubmit={handleSmilesSubmit}
+            onRGroupChip={applyRGroupChip}
+            rGroupChips={R_GROUP_CHIPS}
           />
         </div>
 
-        <div className="col-span-12 space-y-4 xl:col-span-4">
+        <div className="col-span-12 space-y-3 xl:col-span-4">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center justify-between gap-2">
@@ -389,25 +514,25 @@ export function HitToLeadPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-[250px] w-full">
+              <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ScatterChart margin={{ top: 10, right: 14, bottom: 4, left: -14 }}>
-                    <CartesianGrid stroke="#27272A" strokeDasharray="3 3" />
+                  <ScatterChart margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
+                    <CartesianGrid stroke="var(--bf-border)" strokeDasharray="3 3" />
                     <XAxis
                       type="number"
                       dataKey="tox21"
                       name="Tox21"
                       domain={[0, 1]}
-                      tick={{ fill: "#71717A", fontSize: 9 }}
-                      stroke="#27272A"
+                      tick={{ fill: "var(--bf-muted)", fontSize: 9 }}
+                      stroke="var(--bf-border)"
                     />
                     <YAxis
                       type="number"
                       dataKey="qed"
                       name="QED"
                       domain={[0, 1]}
-                      tick={{ fill: "#71717A", fontSize: 9 }}
-                      stroke="#27272A"
+                      tick={{ fill: "var(--bf-muted)", fontSize: 9 }}
+                      stroke="var(--bf-border)"
                     />
                     <Tooltip
                       content={({ active, payload }) => {
@@ -416,21 +541,21 @@ export function HitToLeadPage() {
                         return (
                           <div className="rounded-lg border border-hairline bg-panel px-3 py-2 text-[10px] shadow-xl">
                             <div className="font-medium text-ink">{point.current ? "Live edit" : point.name}</div>
-                            <div className="mt-1 font-mono text-zinc-500">QED {fixed(point.qed, 3)}</div>
-                            <div className="font-mono text-zinc-500">Tox21 {fixed(point.tox21, 3)}</div>
-                            <div className="font-mono text-zinc-500">SA {point.sa_score == null ? "--" : fixed(point.sa_score, 1)}</div>
+                            <div className="mt-1 font-mono text-muted">QED {fixed(point.qed, 3)}</div>
+                            <div className="font-mono text-muted">Tox21 {fixed(point.tox21, 3)}</div>
+                            <div className="font-mono text-muted">SA {point.sa_score == null ? "--" : fixed(point.sa_score, 1)}</div>
                           </div>
                         );
                       }}
                     />
-                    <ReferenceLine x={0.3} stroke="#3F3F46" strokeDasharray="4 4" />
-                    <ReferenceLine y={0.5} stroke="#3F3F46" strokeDasharray="4 4" />
+                    <ReferenceLine x={0.3} stroke="var(--bf-muted)" strokeDasharray="4 4" />
+                    <ReferenceLine y={0.5} stroke="var(--bf-muted)" strokeDasharray="4 4" />
                     <Scatter data={workbenchPoints} name="Derivatives">
                       {workbenchPoints.map((point, index) => (
                         <Cell
                           key={String(point.name) + index}
                           fill={point.fill}
-                          stroke={point.current ? "#38BDF8" : "transparent"}
+                          stroke={point.current ? "var(--bf-accent)" : "transparent"}
                           strokeWidth={point.current ? 2 : 0}
                         />
                       ))}
@@ -438,7 +563,7 @@ export function HitToLeadPage() {
                   </ScatterChart>
                 </ResponsiveContainer>
               </div>
-              <div className="mt-1 flex items-center justify-between font-mono text-[9px] text-zinc-600">
+              <div className="mt-1 flex items-center justify-between font-mono text-[9px] text-muted">
                 <span className="flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent" /> live edit
                 </span>
@@ -453,16 +578,16 @@ export function HitToLeadPage() {
                 <span className="flex items-center gap-2">
                   <Atom className="h-3.5 w-3.5 text-accent" /> Live derivative ranking
                 </span>
-                <span className="font-mono text-[9px] font-normal text-zinc-600">R₁ substitutions</span>
+                <span className="font-mono text-[9px] font-normal text-muted">R₁ substitutions</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-y border-hairline bg-black/20">
+                    <tr className="border-y border-hairline bg-canvas/60">
                       {["#", "Derivative", "Edit", "QED", "SA", "Status"].map((label) => (
-                        <th key={label} className="px-2 py-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-zinc-600">
+                        <th key={label} className="px-2 py-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-muted">
                           {label}
                         </th>
                       ))}
@@ -476,15 +601,15 @@ export function HitToLeadPage() {
                           key={row.name}
                           onClick={() => setSelected(row.name)}
                           className={cn(
-                            "cursor-pointer border-b border-hairline/60 text-[10px] transition-colors hover:bg-white/[0.03]",
+                            "cursor-pointer border-b border-hairline/60 text-[10px] transition-colors hover:bg-canvas/60",
                             selected === row.name && "bg-accent/[0.06]"
                           )}
                         >
-                          <td className="px-2 py-1.5 font-mono text-[9px] text-zinc-600">{String(index + 1).padStart(2, "0")}</td>
+                          <td className="px-2 py-1.5 font-mono text-[9px] text-muted">{String(index + 1).padStart(2, "0")}</td>
                           <td className="px-2 py-1.5 font-medium text-ink">{row.name}</td>
-                          <td className="px-2 py-1.5 font-mono text-[9px] text-zinc-500">{row.transform}</td>
+                          <td className="px-2 py-1.5 font-mono text-[9px] text-muted">{row.transform}</td>
                           <td className="px-2 py-1.5 font-mono text-accent">{fixed(row.qed, 2)}</td>
-                          <td className="px-2 py-1.5 font-mono text-zinc-400">{row.sa_score == null ? "--" : fixed(row.sa_score, 1)}</td>
+                          <td className="px-2 py-1.5 font-mono text-muted">{row.sa_score == null ? "--" : fixed(row.sa_score, 1)}</td>
                           <td className="px-2 py-1.5">
                             <Badge tone={statusTone(status)} className="px-1.5 py-0 text-[8px] tracking-[0.1em]">
                               {status}
@@ -496,7 +621,7 @@ export function HitToLeadPage() {
                   </tbody>
                 </table>
               </div>
-              <div className="px-2 py-2 font-mono text-[8px] text-zinc-600">
+              <div className="px-2 py-2 font-mono text-[8px] text-muted">
                 {rows.length} candidates · server-scored · click to inspect in 2D
               </div>
             </CardContent>
@@ -504,8 +629,8 @@ export function HitToLeadPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-4">
-        <aside className="col-span-12 space-y-4 xl:col-span-3">
+      <div className="grid grid-cols-12 gap-3">
+        <aside className="col-span-12 space-y-3 xl:col-span-3">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
@@ -513,19 +638,29 @@ export function HitToLeadPage() {
                 <Crosshair className="h-3.5 w-3.5 text-accent" />
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3">
               <div>
                 <label className="eyebrow">Target</label>
-                <Input className="mt-2" value={target} onChange={(event) => setTarget(event.target.value)} />
+                <select
+                  value={target}
+                  onChange={(e) => setTarget(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-hairline bg-canvas/60 px-3 py-1.5 font-mono text-[11px] text-ink focus:outline-none focus:border-accent/50"
+                >
+                  <option value="EGFR">EGFR</option>
+                  <option value="BRAF">BRAF</option>
+                  <option value="Mpro">Mpro</option>
+                </select>
               </div>
               <div>
                 <label className="eyebrow">Seed ligand SMILES</label>
-                <textarea
-                  value={seed}
-                  onChange={(event) => setSeed(event.target.value)}
-                  rows={4}
-                  className="mt-2 w-full resize-none rounded-lg border border-hairline bg-black/20 p-3 font-mono text-[10px] leading-5 text-ink outline-none focus:border-accent/50"
+                <Input
+                  value={smilesInput}
+                  onChange={(e) => setSmilesInput(e.target.value)}
+                  onBlur={handleSmilesSubmit}
+                  placeholder="Enter SMILES and press Enter"
+                  className="mt-1 w-full"
                 />
+                {smilesError && <p className="mt-1 text-[10px] text-alert">{smilesError}</p>}
               </div>
               <div>
                 <div className="flex items-center justify-between">
@@ -533,7 +668,7 @@ export function HitToLeadPage() {
                   <span className="font-mono text-xs text-accent">{count}</span>
                 </div>
                 <Slider
-                  className="mt-3"
+                  className="mt-2"
                   min={5}
                   max={15}
                   step={1}
@@ -545,7 +680,7 @@ export function HitToLeadPage() {
                 {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
                 {running ? "Generating + docking..." : "Run live pipeline"}
               </Button>
-              <p className="font-mono text-[9px] leading-4 text-zinc-600">
+              <p className="font-mono text-[9px] leading-4 text-muted">
                 ChEMBL context → RDKit enumeration → Tox21/hERG → Vina. All remote.
               </p>
             </CardContent>
@@ -555,7 +690,7 @@ export function HitToLeadPage() {
             <CardHeader>
               <CardTitle>Seed snapshot</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-3">
+            <CardContent className="grid grid-cols-2 gap-2">
               <div>
                 <div className="eyebrow">QED</div>
                 <div className="mt-1 text-lg font-semibold mono-num">{fixed(num(seedMetrics.qed), 3)}</div>
@@ -581,18 +716,18 @@ export function HitToLeadPage() {
             </CardHeader>
             <CardContent>
               <p className="text-[11px] leading-5 text-muted">{chemblLine}</p>
-              <div className="mt-3 flex items-center gap-2 font-mono text-[9px] text-zinc-600">
+              <div className="mt-2 flex items-center gap-2 font-mono text-[9px] text-muted">
                 <span className="h-1.5 w-1.5 rounded-full bg-safe" /> showcase bundle cached
               </div>
             </CardContent>
           </Card>
         </aside>
 
-        <div className="col-span-12 space-y-4 xl:col-span-9">
+        <div className="col-span-12 space-y-3 xl:col-span-9">
           <MolViewer3D
             pdb={preset?.protein_pdb ?? ""}
             sdf={dock?.ok ? String(dock.poses_sdf ?? dock.top_pose_sdf ?? "") : null}
-            height={430}
+            height={400}
             highlightResi={790}
             highlightLabel="T790 gatekeeper"
             title={(dockName ?? "2ITY") + " · docked pose"}
@@ -604,9 +739,9 @@ export function HitToLeadPage() {
           />
 
           <Card>
-            <CardContent className="pt-5">
+            <CardContent className="pt-4">
               <Tabs defaultValue="candidates">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <TabsList>
                     <TabsTrigger value="candidates">Candidates</TabsTrigger>
                     <TabsTrigger value="scatter">QED vs Tox21</TabsTrigger>
@@ -624,15 +759,15 @@ export function HitToLeadPage() {
 
                 <TabsContent value="candidates">
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[620px] border-collapse text-left">
+                    <table className="w-full min-w-[600px] border-collapse text-left">
                       <thead>
                         <tr className="border-b border-hairline">
                           {SORTABLE.map((column) => (
-                            <th key={String(column.key)} className="py-2 pr-3">
+                            <th key={String(column.key)} className="py-2 pr-2">
                               <button
                                 type="button"
                                 onClick={() => toggleSort(column.key)}
-                                className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500 transition-colors hover:text-ink"
+                                className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted transition-colors hover:text-ink"
                               >
                                 {column.label}
                                 <ArrowUpDown className="h-3 w-3 opacity-50" />
@@ -647,53 +782,53 @@ export function HitToLeadPage() {
                             key={row.name}
                             onClick={() => setSelected(row.name)}
                             className={cn(
-                              "cursor-pointer border-b border-hairline/60 text-xs transition-colors hover:bg-white/[0.03]",
+                              "cursor-pointer border-b border-hairline/60 text-xs transition-colors hover:bg-canvas/60",
                               selected === row.name && "bg-accent/[0.06]"
                             )}
                           >
-                            <td className="py-2.5 pr-3 font-medium text-ink">
+                            <td className="py-2 pr-2 font-medium text-ink">
                               {row.name}
                               {dockName === row.name && <span className="ml-2 h-1.5 w-1.5 rounded-full bg-accent inline-block" />}
                             </td>
-                            <td className="py-2.5 pr-3 text-[10px] text-muted">{row.transform}</td>
-                            <td className="py-2.5 pr-3 font-mono text-[11px] text-ink">{fixed(row.qed, 3)}</td>
-                            <td className={cn("py-2.5 pr-3 font-mono text-[11px]", row.tox21 > 0.5 ? "text-alert" : "text-safe")}>
+                            <td className="py-2 pr-2 text-[10px] text-muted">{row.transform}</td>
+                            <td className="py-2 pr-2 font-mono text-[11px] text-ink">{fixed(row.qed, 3)}</td>
+                            <td className={cn("py-2 pr-2 font-mono text-[11px]", row.tox21 > 0.5 ? "text-alert" : "text-safe")}>
                               {pct(row.tox21, 0)}
                             </td>
-                            <td className={cn("py-2.5 pr-3 font-mono text-[11px]", row.herg > 0.5 ? "text-alert" : "text-muted")}>
+                            <td className={cn("py-2 pr-2 font-mono text-[11px]", row.herg > 0.5 ? "text-alert" : "text-muted")}>
                               {pct(row.herg, 0)}
                             </td>
-                            <td className="py-2.5 pr-3 font-mono text-[11px] font-medium text-accent">{fixed(row.score, 3)}</td>
+                            <td className="py-2 pr-2 font-mono text-[11px] font-medium text-accent">{fixed(row.score, 3)}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  <p className="mt-3 font-mono text-[9px] text-zinc-600">
+                  <p className="mt-2 font-mono text-[9px] text-muted">
                     Click a row to select it, then dock the selected analog. Scaffold: BF-01 → BF-15.
                   </p>
                 </TabsContent>
 
                 <TabsContent value="scatter">
-                  <div className="h-[300px] w-full">
+                  <div className="h-[260px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <ScatterChart margin={{ top: 12, right: 18, bottom: 6, left: -16 }}>
-                        <CartesianGrid stroke="#27272A" strokeDasharray="3 3" />
+                      <ScatterChart margin={{ top: 10, right: 16, bottom: 4, left: -14 }}>
+                        <CartesianGrid stroke="var(--bf-border)" strokeDasharray="3 3" />
                         <XAxis
                           type="number"
                           dataKey="qed"
                           name="QED"
                           domain={[0, 1]}
-                          tick={{ fill: "#71717A", fontSize: 10 }}
-                          stroke="#27272A"
+                          tick={{ fill: "var(--bf-muted)", fontSize: 10 }}
+                          stroke="var(--bf-border)"
                         />
                         <YAxis
                           type="number"
                           dataKey="tox21"
                           name="Tox21"
                           domain={[0, 1]}
-                          tick={{ fill: "#71717A", fontSize: 10 }}
-                          stroke="#27272A"
+                          tick={{ fill: "var(--bf-muted)", fontSize: 10 }}
+                          stroke="var(--bf-border)"
                         />
                         <Tooltip
                           content={({ active, payload }) => {
@@ -702,15 +837,15 @@ export function HitToLeadPage() {
                             return (
                               <div className="rounded-lg border border-hairline bg-panel px-3 py-2 text-[10px] shadow-xl">
                                 <div className="font-medium text-ink">{point.name}</div>
-                                <div className="mt-1 font-mono text-zinc-500">QED {fixed(point.qed, 3)}</div>
-                                <div className="font-mono text-zinc-500">Tox21 {fixed(point.tox21, 3)}</div>
-                                <div className="font-mono text-zinc-500">hERG {fixed(point.herg, 3)}</div>
+                                <div className="mt-1 font-mono text-muted">QED {fixed(point.qed, 3)}</div>
+                                <div className="font-mono text-muted">Tox21 {fixed(point.tox21, 3)}</div>
+                                <div className="font-mono text-muted">hERG {fixed(point.herg, 3)}</div>
                               </div>
                             );
                           }}
                         />
-                        <ReferenceLine x={0.5} stroke="#3F3F46" strokeDasharray="4 4" />
-                        <ReferenceLine y={0.3} stroke="#F43F5E" strokeDasharray="4 4" opacity={0.5} />
+                        <ReferenceLine x={0.5} stroke="var(--bf-muted)" strokeDasharray="4 4" />
+                        <ReferenceLine y={0.3} stroke="var(--bf-alert)" strokeDasharray="4 4" opacity={0.5} />
                         <Scatter data={chartPoints} name="Analogs">
                           {chartPoints.map((point) => (
                             <Cell key={point.name} fill={point.fill} />
@@ -719,7 +854,7 @@ export function HitToLeadPage() {
                       </ScatterChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="mt-2 flex items-center gap-4 font-mono text-[9px] text-zinc-600">
+                  <div className="mt-2 flex items-center gap-3 font-mono text-[9px] text-muted">
                     <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-safe" /> hERG low</span>
                     <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber" /> moderate</span>
                     <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-alert" /> high</span>
@@ -727,7 +862,7 @@ export function HitToLeadPage() {
                 </TabsContent>
 
                 <TabsContent value="critique">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="max-w-xl text-[11px] leading-5 text-muted">
                       A free model reviews the top analogs with the same quantitative context used by the v1 page.
                     </p>
@@ -737,16 +872,16 @@ export function HitToLeadPage() {
                     </Button>
                   </div>
                   {critique && (
-                    <div className="mt-4 rounded-lg border border-hairline bg-black/20 p-4">
+                    <div className="mt-3 rounded-lg border border-hairline bg-canvas/60 p-3">
                       <div className="flex items-center gap-2">
                         <Badge tone={critique.ok ? "accent" : "alert"}>
                           {critique.ok ? critique.provider_label ?? "free model" : "fleet unavailable"}
                         </Badge>
                         {critique.latency_ms != null && (
-                          <span className="font-mono text-[9px] text-zinc-600">{critique.latency_ms} ms</span>
+                          <span className="font-mono text-[9px] text-muted">{critique.latency_ms} ms</span>
                         )}
                       </div>
-                      <p className="mt-3 whitespace-pre-line text-xs leading-6 text-zinc-300">
+                      <p className="mt-2 whitespace-pre-line text-xs leading-6 text-muted">
                         {critique.ok ? critique.text : critique.error}
                       </p>
                     </div>
@@ -758,7 +893,7 @@ export function HitToLeadPage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-hairline pt-4 font-mono text-[9px] text-zinc-600">
+      <div className="flex items-center justify-between border-t border-hairline pt-3 font-mono text-[9px] text-muted">
         <span>Research demo · predicted toxicity and docking are computational hypotheses.</span>
         <Link className="transition-colors hover:text-muted" to="/studio/disease-triage">
           Next: Disease Triage →
