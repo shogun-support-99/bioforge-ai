@@ -198,6 +198,54 @@ export type ContactPresetBundle = {
   ddg_label?: string | null;
 };
 
+export type Rfd4Task = {
+  id: "monomer" | "egfr_binder" | "braf_binder";
+  label: string;
+  description: string;
+  target: string | null;
+  default_length: number;
+  default_steps: number;
+  min_length: number;
+  max_length: number;
+  reference_available: boolean;
+  reference_source: string | null;
+};
+
+export type Rfd4Design = {
+  ok: boolean;
+  task: Rfd4Task["id"];
+  task_label: string;
+  target: string | null;
+  mmcif_data: string;
+  sequence: string;
+  source: "Live NVIDIA RFD4-Proteina NIM" | "Cached RFD4-Proteina Reference";
+  is_live: boolean;
+  cached: boolean;
+  reference: boolean;
+  retrieved_at: string;
+  request_id: string | null;
+  model: string;
+  clash_fraction: number;
+  bond_violations: number;
+  residue_count: number;
+  structure_residue_count?: number;
+  diffusion_steps: number;
+  warnings: string[];
+  notice: string | null;
+  elapsed_ms?: number;
+  requested_length?: number;
+  requested_diffusion_steps?: number;
+};
+
+export type Rfd4PresetsResponse = {
+  ok: boolean;
+  endpoint: string;
+  timeout_s: number;
+  cache_ttl_hours: number;
+  tasks: Rfd4Task[];
+  designs: Partial<Record<Rfd4Task["id"], Rfd4Design>>;
+};
+
 export type HitToLeadBundle = {
   target: string;
   seed_name?: string;
@@ -584,6 +632,9 @@ export const api = {
   diseasePredict: (body: Record<string, unknown>) =>
     request<DiseaseResponse>("/api/disease-triage/predict", { method: "POST", body: JSON.stringify(body) }),
   mutationPreset: () => request<MutationPreset>("/api/mutation-docking/preset"),
+  rfd4Presets: () => request<Rfd4PresetsResponse>("/api/mutation-docking/rfd4/presets"),
+  rfd4Design: (body: { task: Rfd4Task["id"]; length: number; diffusion_steps: number; force_live?: boolean }) =>
+    request<Rfd4Design>("/api/mutation-docking/rfd4/design", { method: "POST", body: JSON.stringify(body) }),
   mutationFold: (body: Record<string, unknown>) =>
     request<Record<string, unknown>>("/api/mutation-docking/fold", { method: "POST", body: JSON.stringify(body) }),
   mutationAnalyze: (body: Record<string, unknown>) =>

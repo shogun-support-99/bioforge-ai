@@ -93,6 +93,21 @@ class MutationFoldRequest(BaseModel):
     dock: bool = True
 
 
+class Rfd4DesignRequest(BaseModel):
+    """RFD4-Proteina generation controls for the Module 3 design workbench."""
+
+    task: Literal["monomer", "egfr_binder", "braf_binder"] = "monomer"
+    length: int = Field(default=60, ge=30, le=160)
+    diffusion_steps: int = Field(default=20, ge=10, le=100)
+    force_live: bool = False
+
+    @model_validator(mode="after")
+    def validate_binder_length(self):
+        if self.task != "monomer" and not 40 <= self.length <= 100:
+            raise ValueError("binder length must be between 40 and 100 residues")
+        return self
+
+
 class MutationAnalyzeRequest(BaseModel):
     wt_score: float = -7.78
     mut_score: float = -7.14

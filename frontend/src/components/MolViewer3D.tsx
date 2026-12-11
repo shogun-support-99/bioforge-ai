@@ -83,6 +83,7 @@ type Props = {
   selectedContactId?: string | null;
   insight?: Insight | null;
   className?: string;
+  structureFormat?: "pdb" | "mmcif";
 };
 
 export function MolViewer3D({
@@ -100,6 +101,7 @@ export function MolViewer3D({
   selectedContactId = null,
   insight = null,
   className,
+  structureFormat = "pdb",
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<any>(null);
@@ -141,7 +143,7 @@ export function MolViewer3D({
     viewerRef.current = viewer;
 
     try {
-      const model = viewer.addModel(pdb, "pdb");
+      const model = viewer.addModel(pdb, structureFormat === "mmcif" ? "cif" : "pdb");
       let ligand: any = null;
       if (sdf) {
         try {
@@ -252,7 +254,7 @@ export function MolViewer3D({
       setError(exc instanceof Error ? exc.message : "Unable to render the structure.");
       return;
     }
-  }, [pdb, sdf, colorMode, epoch]);
+  }, [pdb, sdf, colorMode, epoch, structureFormat]);
 
   useEffect(() => {
     contactsRef.current = contacts;
@@ -339,11 +341,12 @@ export function MolViewer3D({
   }
 
   function downloadPdb() {
-    const blob = new Blob([pdb], { type: "chemical/x-pdb" });
+    const isCif = structureFormat === "mmcif";
+    const blob = new Blob([pdb], { type: isCif ? "chemical/x-mmcif" : "chemical/x-pdb" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = (title || "bioforge-structure").replace(/[^a-z0-9._-]+/gi, "-") + ".pdb";
+    anchor.download = (title || "bioforge-structure").replace(/[^a-z0-9._-]+/gi, "-") + (isCif ? ".cif" : ".pdb");
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -378,20 +381,27 @@ export function MolViewer3D({
         <button type="button" onClick={cycleStyle} title="Cycle cartoon+sticks / sticks+surface" className={labelButton}>
           <Atom className="h-3.5 w-3.5" /> Style
         </button>
-        <button
-          type="button"
-          onClick={() => setShowContacts((value) => !value)}
-          aria-pressed={showContacts}
-          title="Toggle H-bond cylinders"
-          className={cn(labelButton, showContacts && "text-accent")}
-        >
-          <Sparkles className="h-3.5 w-3.5" /> H-Bonds
-        </button>
+        {contacts.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowContacts((value) => !value)}
+            aria-pressed={showContacts}
+            title="Toggle H-bond cylinders"
+            className={cn(labelButton, showContacts && "text-accent")}
+          >
+            <Sparkles className="h-3.5 w-3.5" /> H-Bonds
+          </button>
+        )}
         <button type="button" onClick={reset} title="Reset view" className={labelButton}>
           <RotateCcw className="h-3.5 w-3.5" /> Reset
         </button>
-        <button type="button" onClick={downloadPdb} title="Download PDB" className={labelButton}>
-          <Download className="h-3.5 w-3.5" /> PDB
+        <button
+          type="button"
+          onClick={downloadPdb}
+          title={structureFormat === "mmcif" ? "Download mmCIF" : "Download PDB"}
+          className={labelButton}
+        >
+          <Download className="h-3.5 w-3.5" /> {structureFormat === "mmcif" ? "CIF" : "PDB"}
         </button>
       </div>
 

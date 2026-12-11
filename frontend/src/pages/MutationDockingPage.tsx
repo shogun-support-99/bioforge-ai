@@ -42,6 +42,7 @@ import { usePublishAgentContext } from "@/lib/agentContext";
 import { ContactTable } from "@/components/ContactTable";
 import { DossierExport } from "@/components/DossierExport";
 import { MolViewer3D } from "@/components/MolViewer3D";
+import { Rfd4DesignPanel } from "@/components/Rfd4DesignPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -99,6 +100,7 @@ export function MutationDockingPage() {
   const [foldError, setFoldError] = useState<string | null>(null);
   const [foldOutcome, setFoldOutcome] = useState<FoldOutcome | null>(null);
   const [foldOpen, setFoldOpen] = useState(false);
+  const [activeView, setActiveView] = useState<"benchmark" | "rfd4">("benchmark");
 
   const [contactIndex, setContactIndex] = useState<ContactPresetIndex | null>(null);
   const [contactTarget, setContactTarget] = useState("braf_wt");
@@ -327,6 +329,51 @@ export function MutationDockingPage() {
         </div>
       </header>
 
+      <div className="flex flex-wrap items-center gap-2 border-y border-hairline py-2">
+        <span className="eyebrow mr-1">Mode</span>
+        <div role="tablist" aria-label="Mutation 3D mode" className="flex flex-wrap rounded-lg border border-hairline bg-panel p-1">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === "benchmark"}
+            onClick={() => setActiveView("benchmark")}
+            className={cn(
+              "rounded-md px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors",
+              activeView === "benchmark" ? "bg-accent/10 text-accent" : "text-muted hover:text-ink"
+            )}
+          >
+            3-Target Benchmark
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === "rfd4"}
+            onClick={() => setActiveView("rfd4")}
+            className={cn(
+              "rounded-md px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors",
+              activeView === "rfd4" ? "bg-accent/10 text-accent" : "text-muted hover:text-ink"
+            )}
+          >
+            De Novo Design (RFD4-Proteina)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={foldOpen}
+            onClick={() => {
+              setActiveView("benchmark");
+              setFoldOpen(true);
+            }}
+            className="rounded-md px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
+          >
+            ESMFold
+          </button>
+        </div>
+      </div>
+
+      {activeView === "rfd4" && <Rfd4DesignPanel />}
+
+      <div className={cn("space-y-5", activeView === "rfd4" && "hidden")} aria-hidden={activeView === "rfd4"}>
       {error && (
         <div className="rounded-lg border border-alert/30 bg-alert/10 px-4 py-3 text-xs text-alert">{error}</div>
       )}
@@ -727,6 +774,7 @@ export function MutationDockingPage() {
           </Tabs>
         </CardContent>
       </Card>
+      </div>
 
       {foldOpen && (
         <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Custom fold">

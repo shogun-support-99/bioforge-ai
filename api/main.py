@@ -30,9 +30,10 @@ from api.schemas import (
     HitToLeadRunRequest,
     MutationAnalyzeRequest,
     MutationFoldRequest,
+    Rfd4DesignRequest,
     SafetyInteractionsRequest,
 )
-from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, dossier_export, openfda_client, pgx_knowledge
+from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, dossier_export, openfda_client, pgx_knowledge, rfd4_client
 from core import llm_router
 from ml import admet_scorer, disease_models
 
@@ -491,6 +492,28 @@ def mutation_docking_preset() -> dict[str, Any]:
         "pocket_center": list(POCKET_CENTER),
         "box_size": BOX_SIZE,
     }
+
+
+@app.get("/api/mutation-docking/rfd4/presets")
+def rfd4_presets() -> dict[str, Any]:
+    """Task metadata plus real, pre-seeded RFD4-Proteina reference designs."""
+    return rfd4_client.preset_payload()
+
+
+@app.post("/api/mutation-docking/rfd4/design")
+def rfd4_design(request: Rfd4DesignRequest) -> dict[str, Any]:
+    """Generate with NVIDIA RFD4-Proteina, or return a labelled cached reference."""
+    try:
+        return rfd4_client.design(
+            request.task,
+            request.length,
+            request.diffusion_steps,
+            force_live=request.force_live,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except (RuntimeError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.post("/api/mutation-docking/fold")
