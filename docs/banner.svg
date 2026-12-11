@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="BioForge AI — computational drug discovery studio">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#14B8A6" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- True Carbon base -->
+  <rect x="0" y="0" width="1200" height="420" fill="#09090B"/>
+  <rect x="0" y="0" width="1200" height="420" fill="url(#grid)"/>
+
+  <!-- viewport registration brackets -->
+  <g fill="none" stroke="#14B8A6" stroke-opacity="0.55" stroke-width="2">
+    <path d="M18 46V18h28"/>
+    <path d="M1154 18h28v28"/>
+    <path d="M1182 374v28h-28"/>
+    <path d="M46 402H18v-28"/>
+  </g>
+
+  <!-- registration crosses -->
+  <g stroke="#14B8A6" stroke-opacity="0.35" stroke-width="1.5">
+    <path d="M234 110h12M240 104v12"/>
+    <path d="M414 330h12M420 324v12"/>
+    <path d="M554 120h12M560 114v12"/>
+  </g>
+
+  <!-- top labels -->
+  <text x="48" y="56" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" letter-spacing="4" fill="#8E8E96">SPATIAL CLINICAL PLATFORM</text>
+  <text x="1152" y="56" text-anchor="end" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" letter-spacing="3" fill="#8E8E96">V5 · RFD4-PROTEINA</text>
+
+  <!-- benzene-ring motif -->
+  <g fill="none" stroke="#14B8A6" stroke-opacity="0.5" stroke-width="1.8">
+    <polygon points="1090,66 1106,75 1106,93 1090,102 1074,93 1074,75"/>
+    <circle cx="1090" cy="84" r="2.4" fill="#14B8A6" stroke="none"/>
+  </g>
+
+  <!-- DNA double helix (right) -->
+  <g stroke="#14B8A6" stroke-opacity="0.32" stroke-width="1.5">
+    <line x1="764" y1="146" x2="764" y2="274"/>
+    <line x1="816" y1="146" x2="816" y2="274"/>
+    <line x1="920" y1="146" x2="920" y2="274"/>
+    <line x1="972" y1="146" x2="972" y2="274"/>
+    <line x1="1076" y1="146" x2="1076" y2="274"/>
+    <line x1="1128" y1="146" x2="1128" y2="274"/>
+  </g>
+  <g fill="none" stroke="#14B8A6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <polyline points="712,210 764,146 816,146 868,210 920,274 972,274 1024,210 1076,146 1128,146"/>
+    <polyline points="712,210 764,274 816,274 868,210 920,146 972,146 1024,210 1076,274 1128,274"/>
+  </g>
+  <g fill="#09090B" stroke="#14B8A6" stroke-width="2.5">
+    <circle cx="764" cy="146" r="5"/><circle cx="816" cy="146" r="5"/>
+    <circle cx="764" cy="274" r="5"/><circle cx="816" cy="274" r="5"/>
+    <circle cx="920" cy="146" r="5"/><circle cx="972" cy="146" r="5"/>
+    <circle cx="920" cy="274" r="5"/><circle cx="972" cy="274" r="5"/>
+    <circle cx="1076" cy="146" r="5"/><circle cx="1128" cy="146" r="5"/>
+    <circle cx="1076" cy="274" r="5"/><circle cx="1128" cy="274" r="5"/>
+    <circle cx="712" cy="210" r="5.5" fill="#14B8A6"/>
+    <circle cx="868" cy="210" r="5.5" fill="#14B8A6"/>
+    <circle cx="1024" cy="210" r="5.5" fill="#14B8A6"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="46" y="198" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="94" font-weight="800" letter-spacing="0.5" fill="#FAFAFA">BIOFORGE<tspan fill="#14B8A6"> AI</tspan></text>
+  <rect x="50" y="222" width="64" height="4" fill="#14B8A6"/>
+  <text x="48" y="262" font-family="'JetBrains Mono', Consolas, monospace" font-size="19" letter-spacing="5" fill="#A1A1AA">COMPUTATIONAL DRUG DISCOVERY STUDIO</text>
+
+  <!-- bottom strip -->
+  <text x="48" y="376" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" letter-spacing="3" fill="#71717A">HIT-TO-LEAD · DE NOVO PROTEIN DESIGN · CLINICAL ML · PHARMACOVIGILANCE</text>
+</svg>
