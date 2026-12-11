@@ -314,15 +314,7 @@ export function HitToLeadPage() {
     }
   }
 
-  if (loading && !preset) {
-    return (
-      <div className="grid min-h-[60vh] place-items-center">
-        <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading EGFR showcase
-        </div>
-      </div>
-    );
-  }
+  
 
   const chartPoints = rows.map((row) => ({
     ...row,
@@ -389,8 +381,6 @@ export function HitToLeadPage() {
     });
     return copy;
   }, [rows, sortKey, sortDir]);
-
-    // toggleSort declared at module level
 
 
   if (loading && !preset) {
