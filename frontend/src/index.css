@@ -308,173 +308,25 @@ kbd {
   font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 
-/* ---------- Anti-Slop Enforcement: Kill all neon glows ---------- */
-.shadow-glow,
-.shadow-\[0_0_20px_rgba\(45\,212\,191\,.*\)\],
-.shadow-\[0_0_32px_rgb\(var\(--bf-accent-rgb\)\/.*\)\] {
+/* ---------- Anti-Slop Enforcement ----------
+   Every neon glow, radial teal fog and glowing text-shadow is neutralised.
+   Selectors use attribute matching so no escaped arbitrary-class syntax is
+   emitted (keeps the CSS build warning-free). */
+[class*="shadow-glow"],
+[class*="neon-glow"] {
   box-shadow: none !important;
 }
 
-/* Kill radial teal fog gradients */
-.bg-gradient-radial.from-teal-500,
-.bg-gradient-radial.from-teal-400,
-.bg-gradient-radial.from-teal-600,
-.bg-\[radial-gradient\(.*teal.*\)\] {
-  background: var(--bf-bg) !important;
+[class*="radial-gradient"][class*="teal"],
+[class*="bg-gradient-radial"] {
+  background-image: none !important;
 }
 
-/* Kill glowing text shadows */
-.text-shadow-teal,
-.text-shadow-\[0_0_.*rgba\(45\,212\,191.*\)\] {
+[class*="text-shadow"] {
   text-shadow: none !important;
 }
 
-/* Active nav indicator uses muted teal only */
 .nav-active-indicator {
   background: rgb(var(--bf-accent-rgb));
-}
-
-@layer components {
-  .mono-num {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-  }
-
-  .eyebrow {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-size: 0.64rem;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: var(--bf-muted);
-  }
-
-  .border-beam {
-    position: relative;
-    isolation: isolate;
-  }
-  .border-beam::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1px;
-    background: conic-gradient(
-      from var(--beam-angle, 0deg),
-      transparent 0deg,
-      transparent 300deg,
-      rgb(var(--bf-accent-rgb)) 330deg,
-      rgb(var(--bf-accent-rgb) / 0.55) 345deg,
-      transparent 360deg
-    );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 240ms ease;
-    animation: beam-spin 4.5s linear infinite;
-    pointer-events: none;
-  }
-  .border-beam:hover::before {
-    opacity: 1;
-  }
-
-  @keyframes beam-spin {
-    to {
-      --beam-angle: 360deg;
-    }
-  }
-
-  .metric-ticker {
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-@property --beam-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-}
-
-/* ---------- Legacy zinc utilities re-bound to v5 tokens ---------- */
-.text-zinc-400,
-.text-zinc-500,
-.text-zinc-600,
-.text-zinc-700 {
-  color: var(--bf-muted);
-}
-.text-zinc-300 {
-  color: var(--bf-ink);
-}
-
-.bg-black\/5 { background-color: rgb(var(--bf-sunken-rgb) / 0.4); }
-.bg-black\/10 { background-color: rgb(var(--bf-sunken-rgb) / 0.5); }
-.bg-black\/20 { background-color: rgb(var(--bf-sunken-rgb) / 0.65); }
-.bg-black\/30 { background-color: rgb(var(--bf-sunken-rgb) / 0.8); }
-.bg-black\/40 { background-color: rgb(var(--bf-sunken-rgb) / 0.9); }
-
-.bg-white\/5,
-.bg-white\/\[0\.03\],
-.bg-white\/\[0\.04\] {
-  background-color: rgb(var(--bf-surface-rgb) / 0.55);
-}
-[data-theme="carbon"] .bg-white\/5,
-[data-theme="carbon"] .bg-white\/\[0\.03\],
-[data-theme="carbon"] .bg-white\/\[0\.04\] {
-  background-color: rgb(255 255 255 / 0.045);
-}
-
-[cmdk-overlay] {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  background: rgb(9 9 11 / 0.55);
-  backdrop-filter: blur(6px);
-}
-
-[cmdk-dialog] {
-  z-index: 100;
-}
-
-kbd {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-}
-
-/* ---------- Anti-Slop Enforcement: Kill all neon glows ---------- */
-.shadow-glow,
-.shadow-\[0_0_20px_rgba\(45\,212\,191\,.*\)\],
-.shadow-\[0_0_32px_rgb\(var\(--bf-accent-rgb\)\/.*\)\] {
-  box-shadow: none !important;
-}
-
-/* Kill radial teal fog gradients */
-.bg-gradient-radial.from-teal-500,
-.bg-gradient-radial.from-teal-400,
-.bg-gradient-radial.from-teal-600,
-.bg-\[radial-gradient\(.*teal.*\)\] {
-  background: var(--bf-bg) !important;
-}
-
-/* Kill glowing text shadows */
-.text-shadow-teal,
-.text-shadow-\[0_0_.*rgba\(45\,212\,191.*\)\] {
-  text-shadow: none !important;
-}
-
-/* Active nav indicator uses muted teal only */
-.nav-active-indicator {
-  background: rgb(var(--bf-accent-rgb));
+  box-shadow: none;
 }
