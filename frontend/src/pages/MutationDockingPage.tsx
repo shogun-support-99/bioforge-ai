@@ -176,7 +176,7 @@ export function MutationDockingPage() {
     const wanted = new URLSearchParams(location.search).get("preset");
     if (!wanted || !contactIndex) return;
     const key =
-      wanted === "egfr" ? "egfr_wt" : wanted === "braf" ? "braf_wt" : wanted === "mpro" ? "mpro" : wanted;
+      wanted === "egfr" ? "egfr_t790m" : wanted === "braf" ? "braf_v600e" : wanted === "mpro" ? "mpro" : wanted;
     if (contactIndex.presets.some((item) => item.key === key)) {
       void loadContactTarget(key);
     }
@@ -430,17 +430,25 @@ export function MutationDockingPage() {
           </div>
           <div className="flex h-[430px] flex-col gap-2 p-3">
             <div className="rounded-xl border border-hairline bg-panel px-3.5 py-3">
-              <div className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted">ΔG binding affinity</div>
+              <div className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted">
+                ΔG binding affinity · {contactBundle?.label ?? "target"}
+              </div>
               <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="font-mono text-[30px] font-bold leading-none tracking-[-0.03em] text-ink">{fixed(wtScore, 2)}</span>
+                <span className="font-mono text-[30px] font-bold leading-none tracking-[-0.03em] text-ink">
+                  {contactBundle?.binding_kcal != null ? fixed(contactBundle.binding_kcal, 2) : "—"}
+                </span>
                 <span className="font-mono text-[10px] text-muted">kcal/mol</span>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-accent">
-                  <span className="h-1 w-1 rounded-full bg-accent" /> High binding affinity · optimal
+                  <span className="h-1 w-1 rounded-full bg-accent" />
+                  {contactBundle?.binding_method ?? "co-crystal pose"}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-alert/25 bg-alert/[0.07] px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-alert">
-                  ΔΔG {delta > 0 ? "+" : ""}{fixed(delta, 2)}
+                  ΔΔG{" "}
+                  {contactBundle?.ddg_kcal != null
+                    ? (contactBundle.ddg_kcal > 0 ? "+" : "") + fixed(contactBundle.ddg_kcal, 2)
+                    : (contactBundle?.ddg_label ?? "n/a")}
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-1">

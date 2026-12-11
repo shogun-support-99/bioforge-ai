@@ -19,11 +19,11 @@ client = TestClient(app)
 def test_contact_presets_are_cached_and_complete():
     payload = json.loads(PRESET_PATH.read_text("utf-8"))
     assert payload["ok"] is True
-    assert set(payload["presets"]) == {"braf_wt", "braf_v600e", "mpro"}
+    assert set(payload["presets"]) == {"braf_wt", "braf_v600e", "mpro", "egfr_t790m"}
     assert payload["thresholds"] == {"hbond": 3.5, "hydrophobic": 4.0, "clash": 2.5}
 
     for key, preset in payload["presets"].items():
-        assert preset["pdb_id"] in {"4MNE", "3OG7", "7VH8"}
+        assert preset["pdb_id"] in {"4MNE", "3OG7", "7VH8", "3UG2"}
         assert preset["protein_pdb"].startswith("ATOM")
         assert "$$$$" in preset["ligand_sdf"]
         assert preset["contacts"], key
@@ -67,9 +67,11 @@ def test_contact_presets_api_index():
     assert response.status_code == 200
     data = response.json()
     assert data["ok"] is True
-    assert len(data["presets"]) == 3
+    assert len(data["presets"]) == 4
     assert data["server"].startswith("FastAPI")
-    assert {item["key"] for item in data["presets"]} == {"braf_wt", "braf_v600e", "mpro"}
+    egfr = next(item for item in data["presets"] if item["key"] == "egfr_t790m")
+    assert egfr["ddg_kcal"] == 0.643 and egfr["binding_kcal"] < 0
+    assert {item["key"] for item in data["presets"]} == {"braf_wt", "braf_v600e", "mpro", "egfr_t790m"}
     for item in data["presets"]:
         assert item["summary"]["total"] >= 11
         assert item["thresholds"]["hbond"] == 3.5

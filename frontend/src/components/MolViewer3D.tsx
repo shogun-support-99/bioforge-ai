@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Atom, Box, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
+import { Atom, Box, Download, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
 import type { ContactRow } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { CornerBrackets } from "@/components/CornerBrackets";
@@ -113,6 +113,8 @@ export function MolViewer3D({
   const [surface, setSurface] = useState(false);
   const [spin, setSpin] = useState(false);
   const [sticks, setSticks] = useState(true);
+  const [showContacts, setShowContacts] = useState(true);
+  const showContactsRef = useRef(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [epoch, setEpoch] = useState(0);
@@ -134,8 +136,8 @@ export function MolViewer3D({
     setError(null);
     setReady(false);
     const dark =
-      host.closest('[data-theme="abyssal"]') !== null || document.documentElement.dataset.theme === "abyssal";
-    const viewer = win.$3Dmol.createViewer(host, { backgroundColor: dark ? "#091318" : "#F8FAFC", antialias: true });
+      host.closest('[data-theme="carbon"]') !== null || document.documentElement.dataset.theme === "carbon";
+    const viewer = win.$3Dmol.createViewer(host, { backgroundColor: dark ? "#09090B" : "#F7F8FA", antialias: true });
     viewerRef.current = viewer;
 
     try {
@@ -201,7 +203,9 @@ export function MolViewer3D({
           }
         }
 
-        paintContacts(viewer, contactsRef.current, selectedContactRef.current, dark);
+        if (showContactsRef.current) {
+          paintContacts(viewer, contactsRef.current, selectedContactRef.current, dark);
+        }
 
         const selected = contactsRef.current.find((row) => row.id === selectedContactRef.current);
         if (selected) {
@@ -270,9 +274,15 @@ export function MolViewer3D({
   }, [sticks, ready]);
 
   useEffect(() => {
+    if (!ready) return;
+    showContactsRef.current = showContacts;
+    paintRef.current?.();
+  }, [showContacts, ready]);
+
+  useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer || !ready) return;
-    const dark = document.documentElement.dataset.theme === "abyssal";
+    const dark = document.documentElement.dataset.theme === "carbon";
     if (surface) {
       try {
         viewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.4, color: dark ? "#38BDF8" : "#94A3B8" }, { model: 0 });
@@ -305,7 +315,9 @@ export function MolViewer3D({
     setSurface(false);
     setSpin(false);
     setSticks(true);
+    setShowContacts(true);
     sticksRef.current = true;
+    showContactsRef.current = true;
     viewer.spin(false);
     viewer.removeAllSurfaces();
     paintRef.current?.();
@@ -313,6 +325,30 @@ export function MolViewer3D({
 
   const dockButton =
     "grid h-9 w-9 place-items-center rounded-full border border-hairline bg-panel/92 text-muted shadow-sm backdrop-blur transition-colors hover:text-ink";
+  const labelButton =
+    "inline-flex items-center gap-1 rounded-md border border-hairline bg-panel/92 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted shadow-sm backdrop-blur transition-colors hover:text-ink";
+
+  function cycleStyle() {
+    if (sticks) {
+      setSticks(false);
+      setSurface(true);
+    } else {
+      setSticks(true);
+      setSurface(false);
+    }
+  }
+
+  function downloadPdb() {
+    const blob = new Blob([pdb], { type: "chemical/x-pdb" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = (title || "bioforge-structure").replace(/[^a-z0-9._-]+/gi, "-") + ".pdb";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
 
   return (
     <div className={cn("relative overflow-hidden rounded-[18px] border border-hairline bg-canvas", className)} style={{ height }}>
@@ -338,18 +374,24 @@ export function MolViewer3D({
         <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">3Dmol.js · cartoon</span>
       </div>
 
-      <div className="absolute bottom-4 right-4 flex items-center gap-2">
-        <button type="button" onClick={() => setSurface((value) => !value)} aria-label="Toggle surface" title="Surface" className={cn(dockButton, surface && "text-accent")}>
-          <Box className="h-4 w-4" />
+      <div className="absolute bottom-4 right-4 flex items-center gap-1.5">
+        <button type="button" onClick={cycleStyle} title="Cycle cartoon+sticks / sticks+surface" className={labelButton}>
+          <Atom className="h-3.5 w-3.5" /> Style
         </button>
-        <button type="button" onClick={() => setSticks((value) => !value)} aria-label="Toggle sticks" title="Sticks" className={cn(dockButton, sticks && "text-accent")}>
-          <Atom className="h-4 w-4" />
+        <button
+          type="button"
+          onClick={() => setShowContacts((value) => !value)}
+          aria-pressed={showContacts}
+          title="Toggle H-bond cylinders"
+          className={cn(labelButton, showContacts && "text-accent")}
+        >
+          <Sparkles className="h-3.5 w-3.5" /> H-Bonds
         </button>
-        <button type="button" onClick={() => setSpin((value) => !value)} aria-label="Toggle spin" title="Rotate" className={cn(dockButton, spin && "text-accent")}>
-          {spin ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        <button type="button" onClick={reset} title="Reset view" className={labelButton}>
+          <RotateCcw className="h-3.5 w-3.5" /> Reset
         </button>
-        <button type="button" onClick={reset} aria-label="Reset view" title="Reset" className={dockButton}>
-          <RotateCcw className="h-4 w-4" />
+        <button type="button" onClick={downloadPdb} title="Download PDB" className={labelButton}>
+          <Download className="h-3.5 w-3.5" /> PDB
         </button>
       </div>
 

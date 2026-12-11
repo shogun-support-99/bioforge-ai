@@ -30,6 +30,7 @@ type Props = {
   onSmilesSubmit?: (e: React.FormEvent) => void;
   onRGroupChip?: (transform: string, label: string) => void;
   rGroupChips?: { key: string; label: string; transform: string }[];
+  onRevertHistory?: (smiles: string, label: string) => void;
 };
 
 function toneFor(status: string | undefined) {
@@ -59,6 +60,7 @@ export function Mol2DCard({
   onSmilesSubmit,
   onRGroupChip,
   rGroupChips = [],
+  onRevertHistory,
 }: Props) {
   const props = data?.properties;
   const pains = data?.pains ?? [];
@@ -195,9 +197,7 @@ export function Mol2DCard({
                 key={idx}
                 type="button"
                 onClick={() => {
-                  if (entry.smiles) {
-                    // Revert to this edit - would need a handler from parent
-                  }
+                  if (entry.smiles) onRevertHistory?.(entry.smiles, entry.label);
                 }}
                 className="flex items-center gap-1 rounded border border-hairline bg-canvas/60 px-1.5 py-0.5 font-mono text-[9px] text-muted hover:border-accent/40 hover:text-accent transition-colors"
                 title={`QED ${entry.qedDelta >= 0 ? "+" : ""}${fixed(entry.qedDelta, 3)} · LogP ${entry.logpDelta >= 0 ? "+" : ""}${fixed(entry.logpDelta, 2)} · SA ${entry.saDelta >= 0 ? "+" : ""}${fixed(entry.saDelta, 1)}`}

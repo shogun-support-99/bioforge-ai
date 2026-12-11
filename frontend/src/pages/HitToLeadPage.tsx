@@ -511,6 +511,11 @@ export function HitToLeadPage() {
             activeTransform={activeTransform}
             onTransform={applyRGroup}
             onReset={resetInspection}
+            onRevertHistory={(smiles, label) => {
+              setSmilesInput(smiles);
+              setSmilesError(null);
+              void runInspection(smiles, label, null);
+            }}
             onCopy={() => {
               if (inspection?.smiles) void navigator.clipboard?.writeText(inspection.smiles);
             }}

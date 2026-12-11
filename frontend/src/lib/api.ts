@@ -158,6 +158,10 @@ export type ContactPresetSummary = {
   summary: ContactSummary;
   thresholds: ContactThresholds;
   source: string;
+  binding_kcal?: number | null;
+  binding_method?: string | null;
+  ddg_kcal?: number | null;
+  ddg_label?: string | null;
 };
 
 export type ContactPresetIndex = {
@@ -188,6 +192,10 @@ export type ContactPresetBundle = {
   thresholds: ContactThresholds;
   source: string;
   notes: string;
+  binding_kcal?: number | null;
+  binding_method?: string | null;
+  ddg_kcal?: number | null;
+  ddg_label?: string | null;
 };
 
 export type HitToLeadBundle = {

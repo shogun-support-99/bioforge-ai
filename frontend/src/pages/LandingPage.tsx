@@ -59,8 +59,8 @@ const BENCHMARKS = [
 ];
 
 const PRESETS = [
-  { label: "EGFR / Gefitinib", smiles: "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1", href: "/studio/hit-to-lead" },
-  { label: "BRAF V600E", smiles: "CN1CCN(CC1)c2ncnc3c2ncnc3C(F)(F)F", href: "/studio/mutation-docking?preset=1" },
+  { label: "EGFR / Gefitinib", smiles: "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1", href: "/studio/hit-to-lead?name=Gefitinib" },
+  { label: "BRAF V600E", smiles: "CN1CCN(CC1)c2ncnc3c2ncnc3C(F)(F)F", href: "/studio/mutation-docking?preset=braf_v600e" },
   { label: "Clopidogrel DDI", smiles: "COC(=O)C(Cc1ccccc1)SCc2ncccn2", href: "/studio/drug-safety?preset=clopidogrel-poly" },
 ];
 
@@ -94,7 +94,7 @@ export function LandingPage() {
   }, []);
 
   function handleQuickStart(smiles: string, href: string) {
-    const url = `${href}?smiles=${encodeURIComponent(smiles)}`;
+    const url = `${href}${href.includes("?") ? "&" : "?"}smiles=${encodeURIComponent(smiles)}`;
     window.location.href = url;
   }
 
