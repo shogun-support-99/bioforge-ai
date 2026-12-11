@@ -2,16 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================================
+   BioForge AI · UI v4 — Dual-Atmosphere Design Tokens
+   Porcelain Spatial Clinical Studio (default) + Abyssal Bio-HUD
+   ============================================================ */
+
 :root {
+  color-scheme: light;
+
+  --bf-bg: #f2f5f8;
+  --bf-surface: #ffffff;
+  --bf-border: #e2e8f0;
+  --bf-ink: #0f172a;
+  --bf-muted: #64748b;
+  --bf-grid: rgba(15, 23, 42, 0.045);
+  --bf-teal: #0f766e;
+  --bf-violet: #7c6cf6;
+  --bf-radius: 24px;
+
+  /* channel values so Tailwind's /alpha modifiers keep working */
+  --bf-canvas-rgb: 242 245 248;
+  --bf-surface-rgb: 255 255 255;
+  --bf-border-rgb: 226 232 240;
+  --bf-ink-rgb: 15 23 42;
+  --bf-muted-rgb: 100 116 139;
+  --bf-accent-rgb: 15 118 110;
+  --bf-violet-rgb: 124 108 246;
+  --bf-sunken-rgb: 241 245 249;
+  --bf-hairline-hover-rgb: 203 213 225;
+  --bf-glass: rgba(255, 255, 255, 0.72);
+  --bf-shadow: 0 4px 24px -8px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="abyssal"] {
   color-scheme: dark;
-  --canvas: 9 9 11;
-  --panel: 17 17 20;
-  --hairline: 39 39 42;
-  --accent: 56 189 248;
+
+  --bf-bg: #071014;
+  --bf-surface: #0c181f;
+  --bf-border: rgba(45, 212, 191, 0.16);
+  --bf-ink: #f1f5f9;
+  --bf-muted: #94a3b8;
+  --bf-grid: rgba(45, 212, 191, 0.06);
+  --bf-teal: #2dd4bf;
+  --bf-violet: #818cf8;
+
+  --bf-canvas-rgb: 7 16 20;
+  --bf-surface-rgb: 12 24 31;
+  --bf-border-rgb: 22 48 59;
+  --bf-ink-rgb: 241 245 249;
+  --bf-muted-rgb: 148 163 184;
+  --bf-accent-rgb: 45 212 191;
+  --bf-violet-rgb: 129 140 248;
+  --bf-sunken-rgb: 4 10 13;
+  --bf-hairline-hover-rgb: 34 66 79;
+  --bf-glass: rgba(12, 24, 31, 0.72);
+  --bf-shadow: 0 18px 60px -20px rgba(0, 0, 0, 0.65);
 }
 
 * {
-  border-color: #27272a;
+  border-color: rgb(var(--bf-border-rgb));
 }
 
 html {
@@ -21,16 +70,17 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #09090b;
-  color: #fafafa;
+  background-color: var(--bf-bg);
+  color: var(--bf-ink);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "ss01" on, "cv11" on;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: rgba(56, 189, 248, 0.28);
-  color: #fafafa;
+  background: rgb(var(--bf-accent-rgb) / 0.26);
+  color: var(--bf-ink);
 }
 
 ::-webkit-scrollbar {
@@ -38,38 +88,105 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: rgb(var(--bf-canvas-rgb));
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: rgb(var(--bf-border-rgb));
   border-radius: 999px;
-  border: 2px solid #09090b;
+  border: 2px solid rgb(var(--bf-canvas-rgb));
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: rgb(var(--bf-hairline-hover-rgb));
 }
 
+/* ---------- Swiss FUI grid + spatial primitives ---------- */
+
+.fui-grid {
+  background-image:
+    linear-gradient(to right, var(--bf-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bf-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.fui-grid-lg {
+  background-image:
+    linear-gradient(to right, var(--bf-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bf-grid) 1px, transparent 1px);
+  background-size: 112px 112px;
+}
+
+.studio-grid {
+  background-image:
+    linear-gradient(to right, var(--bf-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bf-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.bento-shell {
+  background: var(--bf-surface);
+  border: 1px solid var(--bf-border);
+  border-radius: var(--bf-radius);
+  box-shadow: var(--bf-shadow);
+}
+
+.hairline-card {
+  background: var(--bf-surface);
+  border: 1px solid var(--bf-border);
+  border-radius: var(--bf-radius);
+  box-shadow: var(--bf-shadow);
+}
+
+.glass {
+  background: var(--bf-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--bf-border);
+}
+
+/* corner registration brackets: <CornerBrackets /> wraps a canvas */
+.bf-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgb(var(--bf-accent-rgb) / 0.55);
+  border-style: solid;
+  pointer-events: none;
+}
+
+/* axis tick ruler */
+.bf-axis-x {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgb(var(--bf-muted-rgb) / 0.45) 0 1px,
+    transparent 1px 14px
+  );
+}
+.bf-axis-y {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgb(var(--bf-muted-rgb) / 0.45) 0 1px,
+    transparent 1px 14px
+  );
+}
+
+@keyframes bf-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.bf-marquee {
+  animation: bf-marquee 42s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bf-marquee { animation: none; }
+}
+
+@keyframes bf-pulse-node {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.35); }
+}
+.bf-node-pulse { animation: bf-pulse-node 3.2s ease-in-out infinite; }
+
 @layer components {
-  .studio-grid {
-    background-image:
-      linear-gradient(to right, rgba(39, 39, 42, 0.34) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(39, 39, 42, 0.34) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, black 35%, transparent 100%);
-  }
-
-  .glass {
-    background: rgba(17, 17, 20, 0.72);
-    backdrop-filter: blur(18px);
-    border: 1px solid rgba(39, 39, 42, 0.9);
-  }
-
-  .hairline-card {
-    background: linear-gradient(180deg, rgba(24, 24, 27, 0.92), rgba(17, 17, 20, 0.92));
-    border: 1px solid #27272a;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 60px rgba(0, 0, 0, 0.35);
-  }
-
   .mono-num {
     font-family: "JetBrains Mono", ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
@@ -81,7 +198,7 @@ body {
     font-size: 0.64rem;
     letter-spacing: 0.24em;
     text-transform: uppercase;
-    color: #71717a;
+    color: var(--bf-muted);
   }
 
   .border-beam {
@@ -98,8 +215,8 @@ body {
       from var(--beam-angle, 0deg),
       transparent 0deg,
       transparent 300deg,
-      #38bdf8 330deg,
-      #a5f3fc 345deg,
+      rgb(var(--bf-accent-rgb)) 330deg,
+      rgb(var(--bf-accent-rgb) / 0.55) 345deg,
       transparent 360deg
     );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -123,17 +240,6 @@ body {
   .metric-ticker {
     font-variant-numeric: tabular-nums;
   }
-
-  .scanline {
-    background: linear-gradient(
-      180deg,
-      transparent 0%,
-      rgba(56, 189, 248, 0.06) 48%,
-      rgba(56, 189, 248, 0.12) 50%,
-      rgba(56, 189, 248, 0.06) 52%,
-      transparent 100%
-    );
-  }
 }
 
 @property --beam-angle {
@@ -155,11 +261,42 @@ body {
   }
 }
 
+/* ---------- Legacy dark-only utilities re-bound to v4 tokens ----------
+   The v3 pages used a fixed zinc ramp and black overlays. Re-binding them
+   keeps every old screen readable in Porcelain Light without touching
+   thousands of class names. */
+.text-zinc-400,
+.text-zinc-500,
+.text-zinc-600,
+.text-zinc-700 {
+  color: var(--bf-muted);
+}
+.text-zinc-300 {
+  color: var(--bf-ink);
+}
+
+.bg-black\/5 { background-color: rgb(var(--bf-sunken-rgb) / 0.4); }
+.bg-black\/10 { background-color: rgb(var(--bf-sunken-rgb) / 0.5); }
+.bg-black\/20 { background-color: rgb(var(--bf-sunken-rgb) / 0.65); }
+.bg-black\/30 { background-color: rgb(var(--bf-sunken-rgb) / 0.8); }
+.bg-black\/40 { background-color: rgb(var(--bf-sunken-rgb) / 0.9); }
+
+.bg-white\/5,
+.bg-white\/\[0\.03\],
+.bg-white\/\[0\.04\] {
+  background-color: rgb(var(--bf-surface-rgb) / 0.55);
+}
+[data-theme="abyssal"] .bg-white\/5,
+[data-theme="abyssal"] .bg-white\/\[0\.03\],
+[data-theme="abyssal"] .bg-white\/\[0\.04\] {
+  background-color: rgb(255 255 255 / 0.045);
+}
+
 [cmdk-overlay] {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(0, 0, 0, 0.68);
+  background: rgb(7 16 20 / 0.55);
   backdrop-filter: blur(6px);
 }
 

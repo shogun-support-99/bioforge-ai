@@ -8,11 +8,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-accent text-canvas shadow-glow hover:bg-sky-300",
+        default: "bg-accent text-canvas shadow-glow hover:brightness-110",
         secondary: "border border-hairline bg-panel text-ink hover:border-hairline-hover hover:bg-white/[0.04]",
         ghost: "text-muted hover:bg-white/5 hover:text-ink",
         outline: "border border-hairline bg-transparent text-ink hover:border-hairline-hover",
         danger: "bg-alert/10 text-alert border border-alert/30 hover:bg-alert/15",
+        violet: "bg-violet text-canvas shadow-glow hover:brightness-110",
       },
       size: {
         default: "h-9 px-4",
