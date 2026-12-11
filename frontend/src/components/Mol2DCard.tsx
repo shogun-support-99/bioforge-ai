@@ -48,21 +48,21 @@ export function Mol2DCard({
   const pains = data?.pains ?? [];
   const brenk = data?.brenk ?? [];
   const sa = data?.sa_score;
-  const saTone = sa == null ? "text-zinc-500" : sa <= 4 ? "text-safe" : sa <= 6 ? "text-amber" : "text-alert";
+  const saTone = sa == null ? "text-muted" : sa <= 4 ? "text-safe" : sa <= 6 ? "text-amber" : "text-alert";
   const status = data?.status;
 
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-hairline bg-panel shadow-panel", className)}>
+    <div className={cn("overflow-hidden bento-shell", className)}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Atom className="h-4 w-4 text-accent" />
             <h2 className="truncate text-sm font-semibold tracking-tight">
               Live R-Group Workbench
-              {data?.name ? <span className="text-zinc-500"> · {data.name}</span> : null}
+              {data?.name ? <span className="text-muted"> · {data.name}</span> : null}
             </h2>
           </div>
-          <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-zinc-600">
+          <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-muted/75">
             Chemical workspace · portrait + liability pass
           </div>
         </div>
@@ -74,14 +74,14 @@ export function Mol2DCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 border-b border-hairline bg-black/20 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-1 border-b border-hairline bg-canvas/60 px-3 py-2">
         <span className="rounded-md border border-accent/25 bg-accent/10 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
           2D editor
         </span>
-        <span className="rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500">
+        <span className="rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
           R-vector [R1]
         </span>
-        <span className="hidden rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-600 sm:inline">
+        <span className="hidden rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/75 sm:inline">
           Auto-align
         </span>
         <div className="ml-auto flex items-center gap-1.5">
@@ -90,7 +90,7 @@ export function Mol2DCard({
               type="button"
               onClick={onCopy}
               disabled={!data}
-              className="rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 transition-colors hover:border-hairline-hover hover:text-ink disabled:opacity-40"
+              className="rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted transition-colors hover:border-hairline-hover hover:text-ink disabled:opacity-40"
             >
               <Copy className="mr-1 inline h-3 w-3" /> SMILES
             </button>
@@ -99,21 +99,14 @@ export function Mol2DCard({
             type="button"
             onClick={onReset}
             disabled={!data || loading}
-            className="rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 transition-colors hover:border-hairline-hover hover:text-ink disabled:opacity-40"
+            className="rounded-md border border-hairline px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted transition-colors hover:border-hairline-hover hover:text-ink disabled:opacity-40"
           >
             <RotateCcw className="mr-1 inline h-3 w-3" /> Reset
           </button>
         </div>
       </div>
 
-      <div
-        className="relative h-[380px] overflow-hidden bg-[#0A0A0C]"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(39,39,42,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(39,39,42,0.28) 1px, transparent 1px)",
-          backgroundSize: "44px 44px",
-        }}
-      >
+      <div className="relative m-3 h-[380px] overflow-hidden rounded-2xl border border-hairline bg-canvas fui-grid-lg">
         {data && (
           <div
             className="absolute inset-0 flex items-center justify-center p-4 [&_svg]:h-full [&_svg]:w-full [&_svg]:overflow-visible"
@@ -123,14 +116,14 @@ export function Mol2DCard({
           />
         )}
 
-        <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-hairline bg-canvas/85 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500 backdrop-blur">
+        <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-hairline bg-canvas/85 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted backdrop-blur">
           <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent/80" />
           Server SVG · {data ? Math.ceil(data.svg_bytes / 1024) : "--"} KB
         </div>
         <div className="pointer-events-none absolute right-3 top-3 rounded-md border border-accent/25 bg-canvas/85 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-accent backdrop-blur">
           R1 vector
         </div>
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 font-mono text-[9px] text-zinc-600">
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 font-mono text-[9px] text-muted/75">
           <span>{data?.server ?? "FastAPI · RDKit"}</span>
           <span>{data ? data.elapsed_ms + " ms round-trip" : ""}</span>
         </div>
@@ -142,7 +135,7 @@ export function Mol2DCard({
                 {error}
               </div>
             ) : (
-              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
                 <Loader2 className="h-4 w-4 animate-spin text-accent" /> Recomputing SVG
               </div>
             )}
@@ -153,7 +146,7 @@ export function Mol2DCard({
       <div className="border-t border-hairline p-3">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow">Quick R-group modifiers</span>
-          <span className="font-mono text-[9px] text-zinc-600">click to apply · rescored server-side</span>
+          <span className="font-mono text-[9px] text-muted/75">click to apply · rescored server-side</span>
         </div>
         <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-5 xl:grid-cols-9">
           {(data?.r_groups ?? []).map((group) => {
@@ -169,41 +162,41 @@ export function Mol2DCard({
                   "rounded-md border px-2 py-1.5 font-mono text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-35",
                   active
                     ? "border-accent/50 bg-accent/15 text-accent"
-                    : "border-hairline bg-black/20 text-zinc-400 hover:border-hairline-hover hover:text-ink"
+                    : "border-hairline bg-canvas/60 text-muted hover:border-hairline-hover hover:text-ink"
                 )}
               >
                 {group.label}
               </button>
             );
           })}
-          {!data && <span className="font-mono text-[9px] text-zinc-600">loading modifiers…</span>}
+          {!data && <span className="font-mono text-[9px] text-muted/75">loading modifiers…</span>}
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 border-t border-hairline p-3 sm:grid-cols-4">
-        <div className="rounded-lg border border-hairline bg-black/20 px-2.5 py-2">
-          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-600">PAINS</div>
+        <div className="rounded-lg border border-safe/25 bg-safe/[0.07] px-2.5 py-2">
+          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-safe/80">PAINS</div>
           <div className={cn("mt-1 flex items-center gap-1.5 text-xs font-medium", metricTone(pains.length === 0))}>
             {pains.length === 0 ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
             {pains.length === 0 ? "0 alerts" : pains.length + (pains.length === 1 ? " alert" : " alerts")}
           </div>
         </div>
-        <div className="rounded-lg border border-hairline bg-black/20 px-2.5 py-2">
-          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-600">Brenk</div>
+        <div className="rounded-lg border border-amber/25 bg-amber/[0.07] px-2.5 py-2">
+          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-amber/90">Brenk</div>
           <div className={cn("mt-1 flex items-center gap-1.5 text-xs font-medium", metricTone(brenk.length === 0, brenk.length > 0))}>
             {brenk.length === 0 ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
             {brenk.length === 0 ? "Clean" : brenk.length + (brenk.length === 1 ? " alert" : " alerts")}
           </div>
         </div>
-        <div className="rounded-lg border border-hairline bg-black/20 px-2.5 py-2">
-          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-600">SA score</div>
+        <div className="rounded-lg border border-accent/25 bg-accent/[0.07] px-2.5 py-2">
+          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-accent/80">SA score</div>
           <div className={cn("mt-1 text-xs font-medium", saTone)}>
             {sa == null ? "--" : fixed(sa, 1)}
-            <span className="ml-1 font-mono text-[9px] text-zinc-600">/ 10</span>
+            <span className="ml-1 font-mono text-[9px] text-muted/75">/ 10</span>
           </div>
         </div>
-        <div className="rounded-lg border border-hairline bg-black/20 px-2.5 py-2">
-          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-600">QED</div>
+        <div className="rounded-lg border border-violet/25 bg-violet/[0.07] px-2.5 py-2">
+          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-violet/80">QED</div>
           <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-accent">
             <Sparkles className="h-3.5 w-3.5" />
             {props ? fixed(props.qed, 2) : "--"}
@@ -224,7 +217,7 @@ export function Mol2DCard({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline bg-black/20 px-3 py-2 font-mono text-[9px] text-zinc-500">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline bg-canvas/60 px-3 py-2 font-mono text-[9px] text-muted">
         <span>MW <span className="text-ink">{props ? fixed(props.mw, 2) : "--"}</span> g/mol</span>
         <span>cLogP <span className="text-ink">{props ? fixed(props.logp, 2) : "--"}</span></span>
         <span>TPSA <span className="text-ink">{props ? fixed(props.tpsa, 1) : "--"}</span> Å²</span>

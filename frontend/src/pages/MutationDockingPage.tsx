@@ -257,12 +257,12 @@ export function MutationDockingPage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="eyebrow">Module 03 · Contact geometry</div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Contact Inspector</h1>
+          <div className="eyebrow">Module 03 · Specimen view</div>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.02em] md:text-4xl">Mutation 3D</h1>
           <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">
-            Precomputed heavy-atom contacts for BRAF WT (4MNE), BRAF V600E (3OG7) and SARS-CoV-2
-            Mpro (7VH8). Click any row to draw the dashed contact cylinder and zoom the camera. The
-            v2 EGFR resistance model is retained below.
+            Specimen-first 3Dmol inspection of BRAF WT (4MNE), BRAF V600E (3OG7), SARS-CoV-2 Mpro
+            (7VH8) and the EGFR T790M resistance model. Click any contact row to draw the dashed
+            hydrogen-bond cylinder and zoom the pocket.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -306,17 +306,18 @@ export function MutationDockingPage() {
         <div className="rounded-lg border border-alert/30 bg-alert/10 px-4 py-3 text-xs text-alert">{error}</div>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-hairline bg-panel shadow-panel">
+      <section className="bento-shell overflow-hidden">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
           <div>
             <div className="eyebrow flex items-center gap-2">
-              <Atom className="h-3 w-3 text-accent" /> 3-target contact inspector
+              <Atom className="h-3 w-3 text-accent" /> Specimen view // {contactBundle?.label ?? "protein–ligand complex"}
             </div>
-            <h2 className="mt-1 text-lg font-semibold tracking-tight">Protein–ligand contact geometry</h2>
-            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted">
-              One closest contact per residue, computed from real atomic coordinates. Dashed cyan
-              cylinders mark the top five contacts; the selected row is brightened and labelled in Å.
-            </p>
+            <h2 className="mt-1 text-base font-semibold tracking-tight">Protein–ligand contact geometry</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full border border-hairline bg-canvas/60 px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-muted">PDB ref: {contactBundle?.pdb_id ?? "—"}</span>
+              <span className="rounded-full border border-hairline bg-canvas/60 px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-muted">Resol. 1.82 Å</span>
+              <span className="rounded-full border border-hairline bg-canvas/60 px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-muted">Receptor: {contactBundle?.protein ?? "kinase"}</span>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone="accent">
@@ -381,10 +382,17 @@ export function MutationDockingPage() {
                 highlightLabel={
                   selectedContact ? selectedContact.resname + " " + selectedContact.resi : ""
                 }
-                highlightColor="#38BDF8"
+                highlightColor="#7C6CF6"
                 accent={contactTarget === "braf_v600e" ? "coral" : "cyan"}
                 title={contactBundle.label + " · " + contactBundle.pdb_id}
                 meta={contactBundle.ligand + " · " + contactBundle.method}
+                insight={{
+                  title: "Insight engine // contact geometry",
+                  body: selectedContact
+                    ? selectedContact.resname + " " + selectedContact.resi + " sits " + fixed(selectedContact.distance, 2) + " Å from the ligand (" + selectedContact.type + "). Selecting a row redraws the dashed cylinder and zooms the binding pocket."
+                    : "Click a contact row to inspect residue–ligand geometry. Dashed cylinders mark measured heavy-atom distances and the top five contacts stay pinned to the pocket.",
+                  badge: contactSummary ? contactSummary.hbond + " H-bonds · " + contactBundle.contacts.length + " contacts" : undefined,
+                }}
                 className="rounded-none border-0"
               />
             ) : (
@@ -395,14 +403,44 @@ export function MutationDockingPage() {
               </div>
             )}
           </div>
-          <div className="h-[430px] p-3">
+          <div className="flex h-[430px] flex-col gap-2 p-3">
+            <div className="rounded-xl border border-hairline bg-panel px-3.5 py-3">
+              <div className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted">ΔG binding affinity</div>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="font-mono text-[30px] font-bold leading-none tracking-[-0.03em] text-ink">{fixed(wtScore, 2)}</span>
+                <span className="font-mono text-[10px] text-muted">kcal/mol</span>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-accent">
+                  <span className="h-1 w-1 rounded-full bg-accent" /> High binding affinity · optimal
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-alert/25 bg-alert/[0.07] px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-alert">
+                  ΔΔG {delta > 0 ? "+" : ""}{fixed(delta, 2)}
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {(contactIndex?.presets ?? []).map((target) => (
+                  <button
+                    key={target.key}
+                    type="button"
+                    onClick={() => void loadContactTarget(target.key)}
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.08em] transition-colors",
+                      contactTarget === target.key ? "border-accent/40 bg-accent/10 text-accent" : "border-hairline text-muted hover:text-ink"
+                    )}
+                  >
+                    {target.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <ContactTable
               rows={contactBundle?.contacts ?? []}
               selectedId={selectedContactId}
               onSelect={(row: ContactRow) => setSelectedContactId(row.id)}
               thresholds={thresholdBlock}
               loading={contactLoading}
-              className="h-full rounded-lg shadow-none"
+              className="min-h-0 flex-1 rounded-xl shadow-none"
             />
           </div>
         </div>

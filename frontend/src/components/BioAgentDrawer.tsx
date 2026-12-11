@@ -187,7 +187,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
       aria-label="BioAgent copilot"
       aria-hidden={!open}
       className={cn(
-        "fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-hairline bg-panel shadow-2xl transition-transform duration-300 sm:w-[460px]",
+        "fixed bottom-0 right-0 top-0 z-50 flex w-full flex-col border-l border-hairline bg-panel shadow-2xl transition-transform duration-300 sm:bottom-3 sm:right-3 sm:top-3 sm:w-[440px] sm:rounded-[26px] sm:border",
         open ? "translate-x-0" : "pointer-events-none translate-x-full"
       )}
     >
@@ -197,7 +197,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
         </span>
         <div className="min-w-0">
           <div className="text-sm font-semibold tracking-tight">BioAgent</div>
-          <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-zinc-600">
+          <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-muted/75">
             4-step tool loop · cited answers
           </div>
         </div>
@@ -207,7 +207,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
               type="button"
               onClick={reset}
               disabled={busy}
-              className="rounded-md px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 transition-colors hover:bg-white/5 hover:text-ink disabled:opacity-40"
+              className="rounded-md px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted transition-colors hover:bg-canvas/60 hover:text-ink disabled:opacity-40"
             >
               Reset
             </button>
@@ -216,7 +216,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
             type="button"
             onClick={onClose}
             aria-label="Close BioAgent"
-            className="grid h-8 w-8 place-items-center rounded-md border border-hairline bg-black/20 text-zinc-500 transition-colors hover:text-ink"
+            className="grid h-8 w-8 place-items-center rounded-md border border-hairline bg-canvas/50 text-muted transition-colors hover:text-ink"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -226,7 +226,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
         {entries.length === 0 && !busy ? (
           <div className="space-y-4">
-            <div className="rounded-xl border border-hairline bg-black/20 p-4">
+            <div className="rounded-xl border border-hairline bg-canvas/50 p-4">
               <div className="eyebrow flex items-center gap-2">
                 <Sparkles className="h-3 w-3 text-accent" /> Multi-tool copilot
               </div>
@@ -238,7 +238,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
                 {["ChEMBL", "RDKit", "PubMed", "OpenFDA", "Presets"].map((label) => (
                   <span
                     key={label}
-                    className="rounded border border-hairline bg-white/[0.02] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-zinc-500"
+                    className="rounded border border-hairline bg-canvas/40 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted"
                   >
                     {label}
                   </span>
@@ -276,9 +276,9 @@ export function BioAgentDrawer({ open, onClose }: Props) {
               )
             )}
             {busy && (
-              <div className="flex items-center gap-2 rounded-lg border border-hairline bg-black/20 px-3 py-2.5">
+              <div className="flex items-center gap-2 rounded-lg border border-hairline bg-canvas/50 px-3 py-2.5">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
                   Planning · executing tools · synthesizing
                 </span>
               </div>
@@ -303,10 +303,10 @@ export function BioAgentDrawer({ open, onClose }: Props) {
             rows={2}
             maxLength={800}
             placeholder="Ask about a target, molecule, paper or FAERS signal..."
-            className="w-full resize-none bg-transparent px-3 pt-2.5 text-xs leading-5 text-ink placeholder:text-zinc-600 focus:outline-none"
+            className="w-full resize-none bg-transparent px-3 pt-2.5 text-xs leading-5 text-ink placeholder:text-muted/75 focus:outline-none"
           />
           <div className="flex items-center justify-between px-2.5 pb-2">
-            <span className="font-mono text-[8px] text-zinc-600">
+            <span className="font-mono text-[8px] text-muted/75">
               Enter send · Shift+Enter newline · ⌘J toggle
             </span>
             <button
@@ -314,7 +314,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
               onClick={() => void send(input)}
               disabled={!input.trim() || busy}
               aria-label="Send to BioAgent"
-              className="grid h-7 w-7 place-items-center rounded-md bg-accent text-canvas transition-colors hover:bg-sky-300 disabled:bg-zinc-800 disabled:text-zinc-600"
+              className="grid h-7 w-7 place-items-center rounded-md bg-accent text-canvas transition-colors hover:bg-sky-300 disabled:bg-zinc-800 disabled:text-muted/75"
             >
               {busy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -336,7 +336,7 @@ function AssistantBlock({ response }: { response: AgentChatResponse }) {
   return (
     <div className="space-y-2">
       <TracePanel steps={response.steps} citations={response.citations} />
-      <div className="rounded-xl border border-hairline bg-black/20 p-3">
+      <div className="rounded-xl border border-hairline bg-canvas/50 p-3">
         <MarkdownAnswer text={response.answer} citations={response.citations} />
         {response.citations.length > 0 && (
           <div className="mt-3 border-t border-hairline pt-2">
@@ -353,7 +353,7 @@ function AssistantBlock({ response }: { response: AgentChatResponse }) {
             </div>
           </div>
         )}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 font-mono text-[8px] text-zinc-600">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 font-mono text-[8px] text-muted/75">
           <span>
             {response.llm
               ? (response.llm.provider_label || response.llm.model || "Free LLM") +
@@ -394,7 +394,7 @@ function TracePanel({
             steps.every((step) => step.ok) ? "bg-safe" : "bg-amber"
           )}
         />
-        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">
+        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
           Tool trace · {steps.length} {steps.length === 1 ? "step" : "steps"}
         </span>
         <span className="ml-auto flex items-center gap-1">
@@ -405,7 +405,7 @@ function TracePanel({
         </span>
         <ChevronDown
           className={cn(
-            "h-3 w-3 text-zinc-600 transition-transform",
+            "h-3 w-3 text-muted/75 transition-transform",
             open && "rotate-180"
           )}
         />
@@ -434,7 +434,7 @@ function StepPill({
     .map(([key, value]) => key + "=" + String(value))
     .join(" · ");
   return (
-    <div className="overflow-hidden rounded-md border border-hairline bg-black/20">
+    <div className="overflow-hidden rounded-md border border-hairline bg-canvas/50">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -442,7 +442,7 @@ function StepPill({
       >
         <Icon className="h-3 w-3 text-accent/80" />
         <span className="text-[10px] text-ink">{step.label}</span>
-        <span className="font-mono text-[8px] text-zinc-600">{step.latency_ms} ms</span>
+        <span className="font-mono text-[8px] text-muted/75">{step.latency_ms} ms</span>
         {step.ok ? (
           <Check className="h-3 w-3 text-safe" />
         ) : (
@@ -450,7 +450,7 @@ function StepPill({
         )}
         <ChevronDown
           className={cn(
-            "ml-auto h-2.5 w-2.5 text-zinc-600 transition-transform",
+            "ml-auto h-2.5 w-2.5 text-muted/75 transition-transform",
             open && "rotate-180"
           )}
         />
@@ -458,7 +458,7 @@ function StepPill({
       {open && (
         <div className="border-t border-hairline px-2 py-1.5">
           {args && (
-            <div className="break-all font-mono text-[8px] leading-4 text-zinc-500">
+            <div className="break-all font-mono text-[8px] leading-4 text-muted">
               {args}
             </div>
           )}
@@ -490,7 +490,7 @@ function CitationChip({
   const citation = citations.find((item) => item.id === id);
   if (!citation) {
     return (
-      <span className="font-mono text-[8px] text-zinc-600">[{id}]</span>
+      <span className="font-mono text-[8px] text-muted/75">[{id}]</span>
     );
   }
   return (
@@ -654,7 +654,7 @@ function inline(
             const citation = citations.get(id);
             if (!citation) {
               return (
-                <span key={id} className="font-mono text-[8px] text-zinc-500">
+                <span key={id} className="font-mono text-[8px] text-muted">
                   [{id}]
                 </span>
               );

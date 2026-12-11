@@ -106,7 +106,8 @@ export function HitToLeadPage() {
     setInspectLoading(true);
     setInspectError(null);
     try {
-      const data = await api.hitToLeadInspect({ smiles, name });
+      const theme = document.documentElement.dataset.theme === "abyssal" ? "dark" : "light";
+      const data = await api.hitToLeadInspect({ smiles, name, theme });
       if (seq !== inspectSeq.current) return;
       setInspection(data);
       setActiveTransform(transformKey);
@@ -124,6 +125,17 @@ export function HitToLeadPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRow?.smiles]);
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      if (selectedRow?.smiles) {
+        void runInspection(selectedRow.smiles, selectedRow.name, activeTransform);
+      }
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRow?.smiles, selectedRow?.name, activeTransform]);
 
   function applyRGroup(group: HitInspectRGroup) {
     if (!group.smiles) return;

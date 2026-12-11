@@ -469,8 +469,13 @@ def available_r_groups(smiles: str) -> list[dict[str, Any]]:
     return out
 
 
-def _annotate_r_site(svg: str, drawer: rdMolDraw2D.MolDraw2DSVG, mol: Chem.Mol) -> str:
-    """Add a subtle cyan R1 halo to a solvent-facing aromatic carbon."""
+def _annotate_r_site(
+    svg: str,
+    drawer: rdMolDraw2D.MolDraw2DSVG,
+    mol: Chem.Mol,
+    theme: str = "dark",
+) -> str:
+    """Add a subtle accent R1 halo to a solvent-facing aromatic carbon."""
     try:
         candidates = [
             atom.GetIdx()
@@ -482,10 +487,11 @@ def _annotate_r_site(svg: str, drawer: rdMolDraw2D.MolDraw2DSVG, mol: Chem.Mol) 
         best = max(candidates, key=lambda idx: drawer.GetDrawCoords(idx).x - drawer.GetDrawCoords(idx).y)
         point = drawer.GetDrawCoords(best)
         cx, cy = float(point.x), float(point.y)
+        accent = "#38BDF8" if theme == "dark" else "#7C6CF6"
         marker = (
             f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='17' fill='none' "
-            "stroke='#38BDF8' stroke-width='1.2' stroke-dasharray='4 3' opacity='0.9'/>"
-            f"<text x='{cx + 21:.1f}' y='{cy + 4:.1f}' fill='#38BDF8' "
+            f"stroke='{accent}' stroke-width='1.2' stroke-dasharray='4 3' opacity='0.9'/>"
+            f"<text x='{cx + 21:.1f}' y='{cy + 4:.1f}' fill='{accent}' "
             "font-family='JetBrains Mono, monospace' font-size='12' font-weight='600'>R1</text>"
         )
         return svg.replace("</svg>", marker + "</svg>")
@@ -493,8 +499,13 @@ def _annotate_r_site(svg: str, drawer: rdMolDraw2D.MolDraw2DSVG, mol: Chem.Mol) 
         return svg
 
 
-def render_2d_svg(smiles: str, width: int = 560, height: int = 380) -> tuple[str, int]:
-    """Dark Precision Studio depiction, returned as an inline SVG string."""
+def render_2d_svg(
+    smiles: str,
+    width: int = 560,
+    height: int = 380,
+    theme: str = "dark",
+) -> tuple[str, int]:
+    """Theme-aware 2D depiction returned as an inline SVG string."""
     mol = mol_from_smiles(smiles)
     if mol is None:
         raise ValueError("invalid SMILES")
@@ -505,28 +516,47 @@ def render_2d_svg(smiles: str, width: int = 560, height: int = 380) -> tuple[str
     options.bondLineWidth = 2.2
     options.minFontSize = 14
     options.maxFontSize = 22
-    options.setAtomPalette(
-        {
-            6: (0.88, 0.90, 0.94),
-            7: (0.35, 0.75, 0.98),
-            8: (0.98, 0.45, 0.58),
-            16: (0.98, 0.78, 0.35),
-            9: (0.45, 0.92, 0.70),
-            17: (0.55, 0.90, 0.45),
-            35: (0.72, 0.55, 0.95),
-        }
-    )
+    if theme == "light":
+        options.setAtomPalette(
+            {
+                6: (0.11, 0.16, 0.23),
+                7: (0.05, 0.42, 0.82),
+                8: (0.86, 0.20, 0.34),
+                16: (0.72, 0.52, 0.06),
+                9: (0.05, 0.55, 0.38),
+                17: (0.16, 0.56, 0.16),
+                35: (0.50, 0.22, 0.72),
+            }
+        )
+    else:
+        options.setAtomPalette(
+            {
+                6: (0.88, 0.90, 0.94),
+                7: (0.35, 0.75, 0.98),
+                8: (0.98, 0.45, 0.58),
+                16: (0.98, 0.78, 0.35),
+                9: (0.45, 0.92, 0.70),
+                17: (0.55, 0.90, 0.45),
+                35: (0.72, 0.55, 0.95),
+            }
+        )
     drawer.DrawMolecule(mol)
     drawer.FinishDrawing()
     svg = drawer.GetDrawingText()
-    svg = _annotate_r_site(svg, drawer, mol)
+    svg = _annotate_r_site(svg, drawer, mol, theme)
     # Keep labels legible when the SVG is embedded without external CSS.
     svg = svg.split("?>", 1)[-1].lstrip() if svg.startswith("<?xml") else svg
     svg = svg.replace("<svg ", "<svg style=\"font-family:'JetBrains Mono',monospace\" ", 1)
     return svg, len(svg.encode("utf-8"))
 
 
-def inspect_molecule(smiles: str, name: str = "", width: int = 560, height: int = 380) -> dict[str, Any]:
+def inspect_molecule(
+    smiles: str,
+    name: str = "",
+    width: int = 560,
+    height: int = 380,
+    theme: str = "dark",
+) -> dict[str, Any]:
     """Full server-side workbench payload for one molecule."""
     mol = mol_from_smiles(smiles)
     if mol is None:
@@ -535,7 +565,7 @@ def inspect_molecule(smiles: str, name: str = "", width: int = 560, height: int 
     props = ligand_properties(canon)
     pains, brenk = structural_alerts(mol)
     sa = synthetic_accessibility(mol)
-    svg, svg_bytes = render_2d_svg(canon, width=width, height=height)
+    svg, svg_bytes = render_2d_svg(canon, width=width, height=height, theme=theme)
     return {
         "ok": True,
         "name": name or "Seed ligand",

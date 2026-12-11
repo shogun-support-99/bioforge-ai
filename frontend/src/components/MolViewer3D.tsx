@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Pause, Play, RotateCcw } from "lucide-react";
+import { Atom, Box, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
 import type { ContactRow } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { CornerBrackets } from "@/components/CornerBrackets";
 
 type Vec3 = [number, number, number];
 
@@ -27,7 +28,7 @@ function addDashedCylinder(viewer: any, start: Vec3, end: Vec3, color: string, r
   }
 }
 
-function paintContacts(viewer: any, rows: ContactRow[], selectedId: string | null) {
+function paintContacts(viewer: any, rows: ContactRow[], selectedId: string | null, dark: boolean) {
   if (!rows.length) return;
   const selected = rows.find((row) => row.id === selectedId) ?? null;
   const show = rows.slice(0, 5);
@@ -35,7 +36,7 @@ function paintContacts(viewer: any, rows: ContactRow[], selectedId: string | nul
 
   show.forEach((row, index) => {
     const active = row.id === selectedId;
-    const color = active ? "#A5F3FC" : "#38BDF8";
+    const color = active ? (dark ? "#A5F3FC" : "#7C6CF6") : dark ? "#38BDF8" : "#0F766E";
     const radius = active ? 0.075 : 0.045;
     addDashedCylinder(viewer, row.protein_xyz, row.ligand_xyz, color, radius, active ? 9 : 7);
     viewer.addSphere({
@@ -54,16 +55,18 @@ function paintContacts(viewer: any, rows: ContactRow[], selectedId: string | nul
     const stagger = (index % 3) * 0.42;
     viewer.addLabel(row.distance.toFixed(2) + " Å", {
       position: { x: middle[0], y: middle[1] + 0.28 + stagger, z: middle[2] },
-      fontColor: active ? "#E0F2FE" : "#7DD3FC",
-      backgroundColor: "#09090B",
-      backgroundOpacity: 0.84,
+      fontColor: active ? (dark ? "#E0F2FE" : "#4C1D95") : dark ? "#7DD3FC" : "#0F766E",
+      backgroundColor: dark ? "#071014" : "#FFFFFF",
+      backgroundOpacity: 0.9,
       fontSize: active ? 10 : 9,
       borderThickness: 1,
-      borderColor: active ? "#38BDF8" : "#164E63",
+      borderColor: active ? (dark ? "#38BDF8" : "#7C6CF6") : dark ? "#164E63" : "#99F6E4",
       inFront: true,
     });
   });
 }
+
+type Insight = { title: string; body: string; badge?: string };
 
 type Props = {
   pdb: string;
@@ -78,6 +81,7 @@ type Props = {
   accent?: "cyan" | "coral";
   contacts?: ContactRow[];
   selectedContactId?: string | null;
+  insight?: Insight | null;
   className?: string;
 };
 
@@ -87,13 +91,14 @@ export function MolViewer3D({
   height = 420,
   highlightResi = null,
   highlightLabel = "",
-  highlightColor = "#F43F5E",
+  highlightColor = "#7C6CF6",
   colorMode = "spectrum",
   title = "",
   meta = "",
   accent = "cyan",
   contacts = [],
   selectedContactId = null,
+  insight = null,
   className,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -110,6 +115,13 @@ export function MolViewer3D({
   const [sticks, setSticks] = useState(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [epoch, setEpoch] = useState(0);
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => setEpoch((value) => value + 1));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -121,7 +133,9 @@ export function MolViewer3D({
     }
     setError(null);
     setReady(false);
-    const viewer = win.$3Dmol.createViewer(host, { backgroundColor: "#09090B", antialias: true });
+    const dark =
+      host.closest('[data-theme="abyssal"]') !== null || document.documentElement.dataset.theme === "abyssal";
+    const viewer = win.$3Dmol.createViewer(host, { backgroundColor: dark ? "#091318" : "#F8FAFC", antialias: true });
     viewerRef.current = viewer;
 
     try {
@@ -136,8 +150,16 @@ export function MolViewer3D({
       }
 
       const proteinStyle = () => {
-        const opacity = ligand ? 0.7 : 1;
-        if (colorMode === "spectrum") return { cartoon: { color: "spectrum", opacity } };
+        const opacity = ligand ? 0.78 : 1;
+        if (colorMode === "spectrum") {
+          return {
+            cartoon: {
+              colorfunc: (atom: any) =>
+                atom.ss === "h" ? (dark ? "#14B8A6" : "#0F766E") : atom.ss === "s" ? (dark ? "#818CF8" : "#7C6CF6") : dark ? "#38BDF8" : "#7DD3FC",
+              opacity,
+            },
+          };
+        }
         if (colorMode === "chain") return { cartoon: { colorscheme: "chain", opacity } };
         return { cartoon: { colorscheme: { prop: "b", gradient: "roygb", min: 50, max: 90 }, opacity } };
       };
@@ -150,8 +172,8 @@ export function MolViewer3D({
           viewer.setStyle(
             { model: 1 },
             sticksRef.current
-              ? { stick: { radius: 0.24, colorscheme: "cyanCarbon" }, sphere: { radius: 0.3, colorscheme: "cyanCarbon" } }
-              : { stick: { radius: 0.18, colorscheme: "cyanCarbon" } }
+              ? { stick: { radius: 0.2, colorscheme: "Jmol" }, sphere: { radius: 0.24, colorscheme: "Jmol" } }
+              : { stick: { radius: 0.16, colorscheme: "Jmol" } }
           );
         }
         const activeHighlight = highlightResiRef.current;
@@ -167,8 +189,8 @@ export function MolViewer3D({
               viewer.addLabel(highlightLabelRef.current || "RES " + activeHighlight, {
                 position: { x: atom.x, y: atom.y + 1.4, z: atom.z },
                 fontColor: highlightColorRef.current,
-                backgroundColor: "#09090B",
-                backgroundOpacity: 0.78,
+                backgroundColor: dark ? "#071014" : "#FFFFFF",
+                backgroundOpacity: 0.92,
                 fontSize: 10,
                 borderThickness: 1,
                 borderColor: highlightColorRef.current,
@@ -179,7 +201,7 @@ export function MolViewer3D({
           }
         }
 
-        paintContacts(viewer, contactsRef.current, selectedContactRef.current);
+        paintContacts(viewer, contactsRef.current, selectedContactRef.current, dark);
 
         const selected = contactsRef.current.find((row) => row.id === selectedContactRef.current);
         if (selected) {
@@ -226,7 +248,7 @@ export function MolViewer3D({
       setError(exc instanceof Error ? exc.message : "Unable to render the structure.");
       return;
     }
-  }, [pdb, sdf, colorMode]);
+  }, [pdb, sdf, colorMode, epoch]);
 
   useEffect(() => {
     contactsRef.current = contacts;
@@ -250,9 +272,10 @@ export function MolViewer3D({
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer || !ready) return;
+    const dark = document.documentElement.dataset.theme === "abyssal";
     if (surface) {
       try {
-        viewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.55, color: "#38BDF8" }, { model: 0 });
+        viewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.4, color: dark ? "#38BDF8" : "#94A3B8" }, { model: 0 });
       } catch {
         /* surface is optional */
       }
@@ -281,19 +304,25 @@ export function MolViewer3D({
     if (!viewer) return;
     setSurface(false);
     setSpin(false);
-    setSticks(false);
-    sticksRef.current = false;
+    setSticks(true);
+    sticksRef.current = true;
     viewer.spin(false);
     viewer.removeAllSurfaces();
     paintRef.current?.();
   }
 
+  const dockButton =
+    "grid h-9 w-9 place-items-center rounded-full border border-hairline bg-panel/92 text-muted shadow-sm backdrop-blur transition-colors hover:text-ink";
+
   return (
-    <div className={cn("relative overflow-hidden rounded-xl border border-hairline bg-canvas", className)} style={{ height }}>
+    <div className={cn("relative overflow-hidden rounded-[18px] border border-hairline bg-canvas", className)} style={{ height }}>
       <div ref={hostRef} className="absolute inset-0" />
+      <CornerBrackets inset={12} size={15} tone="accent" />
+      <div className="pointer-events-none absolute bottom-16 left-2 top-16 w-[3px] bf-axis-y opacity-60" />
+
       {!ready && !error && (
         <div className="absolute inset-0 grid place-items-center">
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> Loading structure
           </div>
         </div>
@@ -304,49 +333,49 @@ export function MolViewer3D({
         </div>
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3">
-        <div className="pointer-events-auto glass rounded-lg px-2.5 py-1.5">
-          <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-zinc-500">3Dmol.js</div>
-          <div className={cn("mt-0.5 font-mono text-[10px]", accent === "coral" ? "text-alert" : "text-accent")}>
-            Cartoon · sticks
-          </div>
-        </div>
-        <div className="pointer-events-auto glass flex items-center gap-0.5 rounded-lg p-1">
-          <button
-            type="button"
-            onClick={() => setSurface((value) => !value)}
-            className={cn("rounded-md px-2 py-1 font-mono text-[9px] uppercase tracking-wide transition-colors", surface ? "bg-accent/15 text-accent" : "text-zinc-500 hover:text-ink")}
-          >
-            <Box className="mr-1 inline h-3 w-3" /> Surface
-          </button>
-          <button
-            type="button"
-            onClick={() => setSticks((value) => !value)}
-            className={cn("rounded-md px-2 py-1 font-mono text-[9px] uppercase tracking-wide transition-colors", sticks ? "bg-accent/15 text-accent" : "text-zinc-500 hover:text-ink")}
-          >
-            Sticks
-          </button>
-          <button
-            type="button"
-            onClick={() => setSpin((value) => !value)}
-            className={cn("rounded-md px-2 py-1 font-mono text-[9px] uppercase tracking-wide transition-colors", spin ? "bg-accent/15 text-accent" : "text-zinc-500 hover:text-ink")}
-          >
-            {spin ? <Pause className="mr-1 inline h-3 w-3" /> : <Play className="mr-1 inline h-3 w-3" />} Spin
-          </button>
-          <button
-            type="button"
-            onClick={reset}
-            className="rounded-md px-2 py-1 font-mono text-[9px] uppercase tracking-wide text-zinc-500 transition-colors hover:text-ink"
-          >
-            <RotateCcw className="mr-1 inline h-3 w-3" /> Reset
-          </button>
-        </div>
+      <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full border border-hairline bg-panel/85 px-2.5 py-1 backdrop-blur">
+        <span className={cn("h-1.5 w-1.5 rounded-full", accent === "coral" ? "bg-alert" : "bg-accent")} />
+        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">3Dmol.js · cartoon</span>
       </div>
 
+      <div className="absolute bottom-4 right-4 flex items-center gap-2">
+        <button type="button" onClick={() => setSurface((value) => !value)} aria-label="Toggle surface" title="Surface" className={cn(dockButton, surface && "text-accent")}>
+          <Box className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={() => setSticks((value) => !value)} aria-label="Toggle sticks" title="Sticks" className={cn(dockButton, sticks && "text-accent")}>
+          <Atom className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={() => setSpin((value) => !value)} aria-label="Toggle spin" title="Rotate" className={cn(dockButton, spin && "text-accent")}>
+          {spin ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        </button>
+        <button type="button" onClick={reset} aria-label="Reset view" title="Reset" className={dockButton}>
+          <RotateCcw className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1">
+        <div className="h-1 w-16 rounded-full bg-muted/50" />
+        <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-muted">10 Å</span>
+      </div>
+
+      {insight && (
+        <div className="pointer-events-none absolute bottom-16 left-4 w-[252px] rounded-xl glass p-3 shadow-sm">
+          <div className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.18em] text-muted">
+            <Sparkles className="h-3 w-3 text-violet" /> {insight.title}
+          </div>
+          <p className="mt-1.5 text-[10.5px] leading-4 text-ink/90">{insight.body}</p>
+          {insight.badge && (
+            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-safe/30 bg-safe/10 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-safe">
+              <span className="h-1 w-1 rounded-full bg-safe" /> {insight.badge}
+            </div>
+          )}
+        </div>
+      )}
+
       {(title || meta) && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-canvas via-canvas/70 to-transparent p-3 pt-10">
-          {title && <div className="text-xs font-medium text-ink">{title}</div>}
-          {meta && <div className="mt-0.5 font-mono text-[10px] text-zinc-500">{meta}</div>}
+        <div className="pointer-events-none absolute bottom-4 left-4 max-w-[45%]">
+          {title && <div className="text-[10px] font-medium text-ink/80">{title}</div>}
+          {meta && <div className="mt-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-muted">{meta}</div>}
         </div>
       )}
     </div>

@@ -44,6 +44,7 @@ class HitInspectRequest(BaseModel):
     smiles: str = Field(min_length=1, max_length=400)
     name: str | None = Field(default=None, max_length=80)
     transform: str | None = Field(default=None, max_length=24)
+    theme: Literal["light", "dark"] | None = Field(default=None, description="Optional 2D depiction theme")
 
     @field_validator("smiles")
     @classmethod

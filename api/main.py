@@ -281,7 +281,7 @@ def hit_to_lead_run(request: HitToLeadRunRequest) -> dict[str, Any]:
 
 @app.post("/api/hit-to-lead/inspect")
 def hit_to_lead_inspect(request: HitInspectRequest) -> dict[str, Any]:
-    """Dark RDKit SVG + PAINS/Brenk/SA + ADMET for one ligand edit.
+    """Theme-aware RDKit SVG + PAINS/Brenk/SA + ADMET for one ligand edit.
 
     Everything is computed on the server; the response is a JSON string plus
     a compact SVG (typically < 25 KB) so the browser ships no RDKit WASM.
@@ -291,6 +291,7 @@ def hit_to_lead_inspect(request: HitInspectRequest) -> dict[str, Any]:
         inspection = chem_utils.inspect_molecule(
             request.smiles,
             name=request.name or "Seed ligand",
+            theme=request.theme or "dark",
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=f"invalid SMILES: {exc}") from exc
@@ -304,6 +305,7 @@ def hit_to_lead_inspect(request: HitInspectRequest) -> dict[str, Any]:
             inspection = chem_utils.inspect_molecule(
                 edited["smiles"],
                 name=request.name or "Seed ligand",
+                theme=request.theme or "dark",
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=f"invalid transformed SMILES: {exc}") from exc

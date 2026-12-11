@@ -532,7 +532,7 @@ export const api = {
   hitToLeadPreset: () => request<HitToLeadPreset>("/api/hit-to-lead/preset"),
   hitToLeadRun: (body: { target: string; seed_smiles: string; analog_count: number; dock?: boolean }) =>
     request<HitToLeadRunResponse>("/api/hit-to-lead/run", { method: "POST", body: JSON.stringify(body) }),
-  hitToLeadInspect: (body: { smiles: string; name?: string; transform?: string }) =>
+  hitToLeadInspect: (body: { smiles: string; name?: string; transform?: string; theme?: "light" | "dark" }) =>
     request<HitInspectResponse>("/api/hit-to-lead/inspect", {
       method: "POST",
       body: JSON.stringify(body),
