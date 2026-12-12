@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api, type BatchResponse, type BatchRow } from "@/lib/api";
+import type { BenchAddResult } from "@/context/LabBenchContext";
 import { cn, fixed, pct } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ type SortKey =
 
 type Props = {
   onInspect?: (smiles: string, name: string) => void;
-  onPin?: (row: BatchRow) => void;
+  onPin?: (row: BatchRow) => BenchAddResult | void;
   className?: string;
 };
 

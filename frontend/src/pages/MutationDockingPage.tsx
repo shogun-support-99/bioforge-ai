@@ -175,10 +175,19 @@ export function MutationDockingPage() {
   }, []);
 
   useEffect(() => {
-    const wanted = new URLSearchParams(location.search).get("preset");
+    const params = new URLSearchParams(location.search);
+    const mode = params.get("mode");
+    if (mode === "rfd4" || mode === "benchmark") setActiveView(mode);
+    const wanted = params.get("target") ?? params.get("preset");
     if (!wanted || !contactIndex) return;
     const key =
-      wanted === "egfr" ? "egfr_t790m" : wanted === "braf" ? "braf_v600e" : wanted === "mpro" ? "mpro" : wanted;
+      wanted === "egfr"
+        ? "egfr_t790m"
+        : wanted === "braf"
+          ? "braf_v600e"
+          : wanted === "mpro"
+            ? "mpro"
+            : wanted;
     if (contactIndex.presets.some((item) => item.key === key)) {
       void loadContactTarget(key);
     }

@@ -5,9 +5,11 @@ import { HitToLeadPage } from "@/pages/HitToLeadPage";
 import { DiseaseTriagePage } from "@/pages/DiseaseTriagePage";
 import { MutationDockingPage } from "@/pages/MutationDockingPage";
 import { DrugSafetyPage } from "@/pages/DrugSafetyPage";
+import { LabBenchProvider } from "@/context/LabBenchContext";
 
 export default function App() {
   return (
+    <LabBenchProvider>
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
@@ -21,5 +23,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
+    </LabBenchProvider>
   );
 }

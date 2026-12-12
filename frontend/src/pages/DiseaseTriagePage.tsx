@@ -134,8 +134,14 @@ export function DiseaseTriagePage() {
   }, [modelKey, values]);
 
   useEffect(() => {
-    if (location.search.includes("preset=healthy")) setValues(HEALTHY);
-    if (location.search.includes("preset=high")) setValues(HIGH);
+    const params = new URLSearchParams(location.search);
+    const preset = params.get("preset");
+    if (preset === "healthy") setValues(HEALTHY);
+    if (preset === "high") setValues(HIGH);
+    const requestedModel = params.get("model");
+    if (requestedModel === "diabetes" || requestedModel === "cardiovascular") {
+      setModelKey(requestedModel);
+    }
   }, [location.search]);
 
   const prediction = data?.prediction;

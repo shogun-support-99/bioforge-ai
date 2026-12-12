@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Activity,
   Command as CommandIcon,
+  Copy,
   Dna,
   FlaskConical,
   Github,
@@ -12,6 +13,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Pill,
+  Pin,
   Search,
   Sparkles,
 } from "lucide-react";
@@ -19,8 +21,11 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { api, type DossierLab, type Health } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { BioAgentDrawer } from "@/components/BioAgentDrawer";
+import { CompareDrawer } from "@/components/CompareDrawer";
 import { DossierExport } from "@/components/DossierExport";
 import { ThemeToggle, type BfTheme } from "@/components/ThemeToggle";
+import { useLabBench } from "@/context/LabBenchContext";
+import { useAgentContext } from "@/lib/agentContext";
 
 const NAV = [
   { to: "/studio/hit-to-lead", label: "Hit-to-Lead", code: "01", icon: FlaskConical, lab: "hit-to-lead" as DossierLab },
@@ -40,7 +45,11 @@ export function StudioShell() {
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
+  const bench = useLabBench();
+  const agentContext = useAgentContext();
   const [theme, setTheme] = useState<BfTheme>(() => {
     const stored = typeof window !== "undefined" ? window.localStorage.getItem("bf-theme") : null;
     return stored === "carbon" ? "carbon" : "porcelain";
@@ -94,6 +103,54 @@ export function StudioShell() {
     () => NAV.find((item) => location.pathname.startsWith(item.to)) ?? NAV[0],
     [location.pathname]
   );
+
+  async function copyShareLink() {
+    const params = new URLSearchParams();
+    const search = new URLSearchParams(location.search);
+    if (current.to === "/studio/hit-to-lead") {
+      if (agentContext.active_smiles) params.set("smiles", agentContext.active_smiles);
+      if (agentContext.active_name) params.set("name", agentContext.active_name);
+    } else if (current.to === "/studio/mutation-docking") {
+      const target = (agentContext.active_target ?? "").toLowerCase();
+      const key = target.includes("egfr")
+        ? "egfr"
+        : target.includes("braf")
+          ? "braf"
+          : target.includes("mpro")
+            ? "mpro"
+            : "";
+      if (key) params.set("target", key);
+      const mode = search.get("mode");
+      if (mode) params.set("mode", mode);
+    } else if (current.to === "/studio/drug-safety") {
+      if (agentContext.active_drugs && agentContext.active_drugs.length) {
+        params.set("drugs", agentContext.active_drugs.join(","));
+      } else if (agentContext.active_drug) {
+        params.set("drug", agentContext.active_drug);
+      }
+    } else if (current.to === "/studio/disease-triage") {
+      const preset = search.get("preset");
+      const model = search.get("model");
+      if (preset) params.set("preset", preset);
+      if (model) params.set("model", model);
+    }
+    const query = params.toString();
+    const url = window.location.origin + current.to + (query ? "?" + query : "");
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = url;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
+    setCopyNotice("Link copied · " + url.replace(window.location.origin, ""));
+    window.setTimeout(() => setCopyNotice(null), 2600);
+  }
 
   return (
     <div data-theme={theme} className="relative min-h-screen bg-canvas">
@@ -213,6 +270,28 @@ export function StudioShell() {
 
             <button
               type="button"
+              data-testid="copy-link"
+              onClick={() => void copyShareLink()}
+              title="Copy a shareable link to this screen"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-panel/70 px-3 text-[10px] font-medium text-muted transition-colors hover:text-ink"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Copy Link</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="bench-pill"
+              onClick={() => setCompareOpen(true)}
+              title="Open the pinned Lab Bench comparison"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-panel/70 px-3 text-[10px] font-medium text-muted transition-colors hover:border-accent/40 hover:text-accent"
+            >
+              <Pin className="h-3.5 w-3.5" />
+              <span>Bench ({bench.count})</span>
+            </button>
+
+            <button
+              type="button"
               aria-label="BioAgent copilot"
               aria-expanded={agentOpen}
               onClick={() => setAgentOpen((value) => !value)}
@@ -310,6 +389,18 @@ export function StudioShell() {
           </Command.Group>
         </Command.List>
       </Command.Dialog>
+
+      <CompareDrawer open={compareOpen} onClose={() => setCompareOpen(false)} />
+
+      {copyNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 right-4 z-[120] max-w-[min(92vw,420px)] truncate rounded-full border border-safe/40 bg-panel px-3.5 py-2 font-mono text-[10px] text-safe shadow-2xl"
+        >
+          {copyNotice}
+        </div>
+      )}
 
       <BioAgentDrawer open={agentOpen} onClose={() => setAgentOpen(false)} />
     </div>

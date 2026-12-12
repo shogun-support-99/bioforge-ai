@@ -8,6 +8,7 @@ import {
   Crosshair,
   FlaskConical,
   Loader2,
+  Pin,
   Play,
   RotateCcw,
   ShieldCheck,
@@ -29,6 +30,7 @@ import { api, type Candidate, type DockResult, type HitInspectResponse, type Hit
 import { cn, fixed, pct } from "@/lib/utils";
 import { cleanMetrics, usePublishAgentContext } from "@/lib/agentContext";
 import { BatchScreener } from "@/components/BatchScreener";
+import { useLabBench, type BenchAddResult } from "@/context/LabBenchContext";
 import { DossierExport } from "@/components/DossierExport";
 import { Mol2DCard } from "@/components/Mol2DCard";
 import { MolViewer3D } from "@/components/MolViewer3D";
@@ -94,8 +96,11 @@ export function HitToLeadPage() {
   const [smilesInput, setSmilesInput] = useState("");
   const [smilesError, setSmilesError] = useState<string | null>(null);
   const [screenMode, setScreenMode] = useState<"single" | "batch">("single");
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
   const inspectSeq = useRef(0);
   const firstSelection = useRef(true);
+  const pinTimer = useRef<number | null>(null);
+  const bench = useLabBench();
 
   async function loadPreset() {
     setLoading(true);
@@ -114,7 +119,11 @@ export function HitToLeadPage() {
       const seedSmiles = bundle.seed_smiles || DEFAULT_SMILES;
       setSmilesInput(seedSmiles);
       setEditHistory([]);
-      void runInspection(seedSmiles, "Seed ligand", null);
+      void runInspection(
+        seedSmiles,
+        PRESET_OPTIONS.find((option) => option.smiles === seedSmiles)?.label.split(" (")[0] ?? "Seed ligand",
+        null
+      );
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : "Unable to load the showcase preset.");
     } finally {
@@ -273,6 +282,57 @@ export function HitToLeadPage() {
   const seedMetrics = (preset?.bundle.seed ?? {}) as { qed?: number; mw?: number; tox21?: number; herg?: number };
   const fdaMatches = inspection?.closest_fda_drugs ?? [];
   const closestFda = fdaMatches[0] ?? null;
+
+  function showPinNotice(result: BenchAddResult, name: string) {
+    const message =
+      result === "added"
+        ? "Pinned " + name + " · Bench (" + Math.min(5, bench.count + 1) + "/5)"
+        : result === "duplicate"
+          ? name + " is already on the bench"
+          : "Bench is full · remove a candidate to pin another";
+    setPinNotice(message);
+    if (pinTimer.current) window.clearTimeout(pinTimer.current);
+    pinTimer.current = window.setTimeout(() => setPinNotice(null), 3200);
+  }
+
+  function pinInspection() {
+    if (!inspection?.smiles) return;
+    const result = bench.addEntry({
+      name: inspection.name || "Ligand",
+      smiles: inspection.smiles,
+      qed: inspection.properties.qed,
+      mw: inspection.properties.mw,
+      logp: inspection.properties.logp,
+      sa_score: inspection.sa_score,
+      pains_count: inspection.pains.length,
+      brenk_count: inspection.brenk.length,
+      tox21: inspection.admet.tox21,
+      herg: inspection.admet.herg,
+      closest_fda_drug: fdaMatches[0]?.name ?? null,
+      closest_fda_tanimoto: fdaMatches[0]?.tanimoto ?? null,
+      transform: activeTransform,
+    });
+    showPinNotice(result, inspection.name || "Ligand");
+  }
+
+  function pinCandidate(row: Candidate) {
+    const result = bench.addEntry({
+      name: row.name,
+      smiles: row.smiles,
+      qed: row.qed,
+      mw: row.mw,
+      logp: row.logp,
+      sa_score: typeof row.sa_score === "number" ? row.sa_score : null,
+      pains_count: typeof row.pains_count === "number" ? row.pains_count : null,
+      brenk_count: typeof row.brenk_count === "number" ? row.brenk_count : null,
+      tox21: row.tox21,
+      herg: row.herg,
+      closest_fda_drug: null,
+      closest_fda_tanimoto: null,
+      transform: row.transform,
+    });
+    showPinNotice(result, row.name);
+  }
 
   async function runPipeline() {
     setRunning(true);
@@ -527,6 +587,28 @@ export function HitToLeadPage() {
               chembl: preset?.bundle.chembl ?? {},
             }}
           />
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="pin-bench"
+            onClick={pinInspection}
+            disabled={!inspection && !selectedRow}
+            title="Pin the active molecule to the Lab Bench"
+          >
+            <Pin className="h-3.5 w-3.5" /> Pin to Bench
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="check-fda-safety"
+            onClick={() => {
+              if (!closestFda) return;
+              navigate("/studio/drug-safety?drug=" + encodeURIComponent(closestFda.name));
+            }}
+            disabled={!closestFda}
+          >
+            Check FDA Safety →
+          </Button>
           <Button size="sm" onClick={runPipeline} disabled={running}>
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
             {running ? "Running..." : "Run pipeline"}
@@ -540,6 +622,25 @@ export function HitToLeadPage() {
 
       {screenMode === "batch" ? (
         <BatchScreener
+          onPin={(row) => {
+            const result = bench.addEntry({
+              name: row.name,
+              smiles: row.smiles,
+              qed: row.qed,
+              mw: row.mw,
+              logp: row.logp,
+              sa_score: row.sa_score,
+              pains_count: row.pains_count,
+              brenk_count: row.brenk_count,
+              tox21: row.tox21,
+              herg: row.herg,
+              closest_fda_drug: row.closest_fda_drug,
+              closest_fda_tanimoto: row.closest_fda_tanimoto,
+              transform: null,
+            });
+            showPinNotice(result, row.name);
+            return result;
+          }}
           onInspect={(smiles, name) => {
             setScreenMode("single");
             setSmilesInput(smiles);
@@ -610,18 +711,9 @@ export function HitToLeadPage() {
                   {inspection?.murcko_scaffold_smiles ?? "--"}
                 </div>
               </div>
-              <Button
-                size="sm"
-                className="w-full"
-                data-testid="check-fda-safety"
-                disabled={!closestFda}
-                onClick={() => {
-                  if (!closestFda) return;
-                  navigate("/studio/drug-safety?drug=" + encodeURIComponent(closestFda.name));
-                }}
-              >
-                Check FDA Safety →
-              </Button>
+              <div className="font-mono text-[8px] text-muted">
+                Handoff: Check FDA Safety → opens this match in Drug Safety.
+              </div>
             </CardContent>
           </Card>
 
@@ -895,6 +987,9 @@ export function HitToLeadPage() {
                               </button>
                             </th>
                           ))}
+                          <th className="py-2 pr-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
+                            Bench
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -920,6 +1015,20 @@ export function HitToLeadPage() {
                               {pct(row.herg, 0)}
                             </td>
                             <td className="py-2 pr-2 font-mono text-[11px] font-medium text-accent">{fixed(row.score, 3)}</td>
+                            <td className="py-2 pr-2">
+                              <button
+                                type="button"
+                                data-testid="pin-row"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  pinCandidate(row);
+                                }}
+                                title="Pin to Lab Bench"
+                                className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent"
+                              >
+                                <Pin className="h-3 w-3" />
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1015,6 +1124,17 @@ export function HitToLeadPage() {
       </div>
 
         </>
+      )}
+
+      {pinNotice && (
+        <div
+          data-testid="pin-notice"
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-16 right-4 z-[120] rounded-full border border-safe/40 bg-panel px-3.5 py-2 font-mono text-[10px] text-safe shadow-2xl"
+        >
+          {pinNotice}
+        </div>
       )}
 
       <div className="flex items-center justify-between border-t border-hairline pt-3 font-mono text-[9px] text-muted">
