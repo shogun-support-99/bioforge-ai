@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 
 from api.schemas import (
     AgentChatRequest,
+    AgentOptimizeRequest,
     DossierRequest,
     CritiqueRequest,
     DiseaseTriageRequest,
@@ -754,6 +755,20 @@ def agent_chat(request: AgentChatRequest) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         log.exception("agent chat failed: %s", exc)
         raise HTTPException(status_code=502, detail=f"agent unavailable: {exc}") from exc
+
+
+@app.post("/api/agent/optimize")
+def agent_optimize(request: AgentOptimizeRequest) -> dict[str, Any]:
+    """Propose three lead edits and verify each with RDKit + Tox21 + hERG + PAINS + SA."""
+    try:
+        context = request.context.model_dump() if request.context else None
+        name = request.name or (request.context.active_name if request.context else None)
+        return bio_agent.optimize_lead(request.smiles, name, request.metrics, context)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        log.exception("lead optimization failed: %s", exc)
+        raise HTTPException(status_code=502, detail=f"optimization unavailable: {exc}") from exc
 
 
 @app.get("/api/safety/presets")

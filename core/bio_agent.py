@@ -19,11 +19,12 @@ from typing import Any
 
 from rdkit import rdBase
 
-from core import pgx_knowledge
+from core import chem_utils, pgx_knowledge
 from core.bio_apis import chembl_target_context, pubmed_search
 from core.chem_utils import inspect_molecule, mol_from_smiles
 from core.llm_router import ask_free_llm
 from core.openfda_client import fetch_faers
+from ml import admet_scorer
 
 log = logging.getLogger("bioforge.agent")
 
@@ -1526,3 +1527,227 @@ def chat(
         ),
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+OPTIMIZE_SYSTEM = (
+    "You are a medicinal-chemistry lead optimizer. Propose exactly three realistic "
+    "single-point edits to the supplied active ligand. Preserve the core scaffold, keep "
+    "every candidate a valid neutral small-molecule SMILES, avoid salts and mixtures, and "
+    "target better QED, lower hERG/Tox21 liability and tractable synthesis. Reply with one "
+    'JSON object and no prose: {"edits":[{"smiles":"...","transform":"short label","rationale":"one sentence"}]}.'
+)
+
+
+def _lead_profile(smiles: str, name: str = "") -> dict[str, Any]:
+    """Full active-lead profile used as the optimization baseline."""
+    info = inspect_molecule(smiles, name=name, render=False)
+    props = info.get("properties") or {}
+    admet = admet_scorer.score_smiles(info["smiles"])
+    return {
+        "smiles": info["smiles"],
+        "name": _text(name, 80) or "Active lead",
+        "qed": round(float(props.get("qed") or 0.0), 4),
+        "mw": round(float(props.get("mw") or 0.0), 2),
+        "logp": round(float(props.get("logp") or 0.0), 3),
+        "sa_score": round(float(info.get("sa_score") or 0.0), 3),
+        "pains_count": len(info.get("pains") or []),
+        "brenk_count": len(info.get("brenk") or []),
+        "tox21": round(float(admet.get("tox21") or 0.5), 4),
+        "herg": round(float(admet.get("herg") or 0.5), 4),
+        "admet_model": admet.get("admet_model"),
+    }
+
+
+def _parse_edits(text: str) -> list[dict[str, Any]]:
+    if not text:
+        return []
+    cleaned = re.sub(r"`{3}(?:json)?", "", text).strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start < 0 or end <= start:
+        return []
+    try:
+        payload = json.loads(cleaned[start : end + 1])
+    except (TypeError, ValueError):
+        return []
+    rows = payload.get("edits") if isinstance(payload, dict) else payload
+    if not isinstance(rows, list):
+        return []
+    return [row for row in rows[:6] if isinstance(row, dict)]
+
+
+def _optimize_candidate(
+    smiles: str,
+    base: dict[str, Any],
+    transform: str,
+    rationale: str,
+    source: str,
+) -> dict[str, Any] | None:
+    try:
+        profile = _lead_profile(smiles)
+    except (ValueError, KeyError):
+        return None
+    if profile["smiles"] == base["smiles"]:
+        return None
+    if profile["mw"] < 180 or profile["mw"] > 650 or profile["qed"] < 0.05:
+        return None
+    delta = {
+        key: round(profile[key] - base[key], 4)
+        for key in ("qed", "sa_score", "tox21", "herg", "pains_count", "brenk_count")
+    }
+    return {
+        **profile,
+        "transform": _text(transform, 80) or "medicinal-chemistry edit",
+        "rationale": _text(rationale, 240) or "Verified single-point edit of the active lead.",
+        "verified": True,
+        "source": source,
+        "delta": delta,
+    }
+
+
+def _optimize_rank(row: dict[str, Any]) -> float:
+    return (
+        row["qed"]
+        - 0.30 * row["herg"]
+        - 0.15 * row["tox21"]
+        - 0.04 * (row["sa_score"] or 5.0)
+        + (0.03 if row["pains_count"] == 0 else 0.0)
+    )
+
+
+def optimize_lead(
+    smiles: str,
+    name: str | None = None,
+    metrics: dict[str, Any] | None = None,
+    context: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Propose, verify and score three medicinal-chemistry edits for the active lead."""
+    started = time.perf_counter()
+    raw = _text(smiles, 400)
+    if not raw:
+        raise ValueError("active SMILES is required")
+    base = _lead_profile(raw, name or "Active lead")
+
+    target = ""
+    if isinstance(context, dict):
+        target = _text(context.get("active_target"), 120)
+    supplied = ""
+    if isinstance(metrics, dict) and metrics:
+        supplied = json.dumps(metrics, ensure_ascii=False, sort_keys=True)[:400]
+
+    metrics_line = (
+        "Current metrics: QED {:.3f}, SA score {:.2f}, PAINS {}, hERG {:.3f}, "
+        "Tox21 {:.3f}, MW {:.1f}, LogP {:.2f}.".format(
+            base["qed"],
+            base["sa_score"],
+            base["pains_count"],
+            base["herg"],
+            base["tox21"],
+            base["mw"],
+            base["logp"],
+        )
+    )
+    prompt = "\n".join(
+        [
+            f"Active lead: {base['name']}",
+            f"SMILES: {base['smiles']}",
+            f"Target context: {target or 'unspecified'}",
+            metrics_line,
+            *([f"Client-reported metrics: {supplied}"] if supplied else []),
+            "Propose exactly three single-point edits that improve drug-likeness or lower "
+            "cardiotoxicity while remaining synthesizable. Return only the JSON object.",
+        ]
+    )
+
+    proposals: list[dict[str, Any]] = []
+    llm_meta: dict[str, Any] | None = None
+    try:
+        response = ask_free_llm(
+            prompt,
+            system=OPTIMIZE_SYSTEM,
+            max_tokens=700,
+            temperature=0.35,
+            timeout=26.0,
+            deadline_s=22.0,
+        )
+        llm_meta = {
+            "ok": bool(response.ok),
+            "provider": response.provider,
+            "provider_label": response.provider_label,
+            "model": response.model,
+            "latency_ms": response.latency_ms,
+            "error": response.error,
+        }
+        if response.ok:
+            proposals = _parse_edits(response.text)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("lead optimization LLM failed: %s", exc)
+        llm_meta = {
+            "ok": False,
+            "provider": None,
+            "provider_label": None,
+            "model": None,
+            "latency_ms": 0,
+            "error": str(exc),
+        }
+
+    candidates: list[dict[str, Any]] = []
+    seen = {base["smiles"]}
+    for item in proposals:
+        candidate = _optimize_candidate(
+            str(item.get("smiles") or ""),
+            base,
+            str(item.get("transform") or ""),
+            str(item.get("rationale") or ""),
+            "llm",
+        )
+        if not candidate or candidate["smiles"] in seen:
+            continue
+        seen.add(candidate["smiles"])
+        candidates.append(candidate)
+        if len(candidates) >= 3:
+            break
+
+    fallback_used = False
+    if len(candidates) < 3:
+        for row in chem_utils.generate_analogs(base["smiles"], count=10):
+            candidate = _optimize_candidate(
+                str(row.get("smiles") or ""),
+                base,
+                str(row.get("transform") or ""),
+                "Deterministic RDKit substituent edit verified against ADMET models.",
+                "rdkit-fallback",
+            )
+            if not candidate or candidate["smiles"] in seen:
+                continue
+            seen.add(candidate["smiles"])
+            candidates.append(candidate)
+            fallback_used = True
+            if len(candidates) >= 3:
+                break
+
+    candidates.sort(key=_optimize_rank, reverse=True)
+    candidates = candidates[:3]
+    for index, candidate in enumerate(candidates, start=1):
+        candidate["name"] = "OPT-" + str(index).zfill(2)
+
+    elapsed_ms = int(round((time.perf_counter() - started) * 1000))
+    return {
+        "ok": True,
+        "base": base,
+        "candidates": candidates,
+        "fallback": fallback_used,
+        "llm": llm_meta,
+        "source": (
+            "LLM proposals + RDKit/ADMET verification"
+            if candidates and any(row["source"] == "llm" for row in candidates)
+            else "Deterministic RDKit edits + ADMET verification"
+        ),
+        "disclaimer": (
+            "Computational hypotheses only. Every edit is RDKit-validated and rescored with "
+            "the local Tox21/hERG models; none is a synthesis route or assay result."
+        ),
+        "elapsed_ms": elapsed_ms,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+

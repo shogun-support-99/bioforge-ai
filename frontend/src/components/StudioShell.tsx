@@ -3,6 +3,7 @@ import { Command } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Activity,
+  BookOpen,
   Command as CommandIcon,
   Copy,
   Dna,
@@ -23,6 +24,8 @@ import { cn } from "@/lib/utils";
 import { BioAgentDrawer } from "@/components/BioAgentDrawer";
 import { CompareDrawer } from "@/components/CompareDrawer";
 import { DossierExport } from "@/components/DossierExport";
+import { GuidedTour } from "@/components/GuidedTour";
+import { MethodsModal, type MethodsTab } from "@/components/MethodsModal";
 import { ThemeToggle, type BfTheme } from "@/components/ThemeToggle";
 import { useLabBench } from "@/context/LabBenchContext";
 import { useAgentContext } from "@/lib/agentContext";
@@ -46,6 +49,8 @@ export function StudioShell() {
   const [open, setOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [methodsOpen, setMethodsOpen] = useState(false);
+  const [methodsTab, setMethodsTab] = useState<MethodsTab>("methods");
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const bench = useLabBench();
@@ -66,6 +71,12 @@ export function StudioShell() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setOpen((value) => !value);
@@ -73,6 +84,16 @@ export function StudioShell() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
         event.preventDefault();
         setAgentOpen((value) => !value);
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "e") {
+        event.preventDefault();
+        const trigger = document.querySelector<HTMLButtonElement>("[data-dossier-export]");
+        trigger?.click();
+      }
+      if (!typing && event.key === "?") {
+        event.preventDefault();
+        setMethodsTab("shortcuts");
+        setMethodsOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -268,6 +289,22 @@ export function StudioShell() {
               </span>
             </div>
 
+            <GuidedTour variant="studio" />
+
+            <button
+              type="button"
+              data-testid="methods-button"
+              onClick={() => {
+                setMethodsTab("methods");
+                setMethodsOpen(true);
+              }}
+              title="Methods, datasets and validation"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-panel/70 px-3 text-[10px] font-medium text-muted transition-colors hover:text-ink"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Methods</span>
+            </button>
+
             <button
               type="button"
               data-testid="copy-link"
@@ -391,6 +428,13 @@ export function StudioShell() {
       </Command.Dialog>
 
       <CompareDrawer open={compareOpen} onClose={() => setCompareOpen(false)} />
+
+      <MethodsModal
+        open={methodsOpen}
+        tab={methodsTab}
+        onClose={() => setMethodsOpen(false)}
+        onTab={setMethodsTab}
+      />
 
       {copyNotice && (
         <div

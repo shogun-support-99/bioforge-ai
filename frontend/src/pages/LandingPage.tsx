@@ -11,6 +11,7 @@ import {
   ScanLine,
   ShieldCheck,
 } from "lucide-react";
+import { GuidedTour } from "@/components/GuidedTour";
 import { HeroHelix3D } from "@/components/HeroHelix3D";
 import { api, type Health } from "@/lib/api";
 
@@ -140,6 +141,7 @@ export function LandingPage() {
               <span className="h-1.5 w-1.5 rounded-full bg-safe" />
               <span>{health ? health.free_models + " models" : "API offline"}</span>
             </span>
+            <GuidedTour variant="landing" />
             <Link
               to="/studio/hit-to-lead"
               className="group inline-flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-[12px] font-semibold text-canvas transition-transform hover:-translate-y-0.5"

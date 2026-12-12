@@ -201,6 +201,15 @@ class AgentChatRequest(BaseModel):
         return self
 
 
+class AgentOptimizeRequest(BaseModel):
+    """Active lead plus optional live metrics for BioAgent auto-optimization."""
+
+    smiles: str = Field(min_length=2, max_length=400)
+    name: str | None = Field(default=None, max_length=80)
+    metrics: dict[str, Any] = Field(default_factory=dict)
+    context: AgentChatContext | None = None
+
+
 class DossierRequest(BaseModel):
     """Two-page PDF dossier or raw scientific artifact export."""
 

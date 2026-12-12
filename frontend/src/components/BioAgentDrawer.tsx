@@ -22,6 +22,7 @@ import {
   Loader2,
   Pill,
   Sparkles,
+  Wand2,
   X,
 } from "lucide-react";
 import {
@@ -29,10 +30,11 @@ import {
   type AgentAction,
   type AgentChatResponse,
   type AgentCitation,
+  type AgentOptimizeResponse,
   type AgentStep,
 } from "@/lib/api";
 import { useAgentContext } from "@/lib/agentContext";
-import { cn } from "@/lib/utils";
+import { cn, pct } from "@/lib/utils";
 
 const DEFAULT_STARTERS = [
   "Compare BRAF WT vs V600E contacts for vemurafenib",
@@ -93,6 +95,9 @@ export function BioAgentDrawer({ open, onClose }: Props) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const counter = useRef(0);
   const requestId = useRef(0);
+  const [optimize, setOptimize] = useState<AgentOptimizeResponse | null>(null);
+  const [optimizing, setOptimizing] = useState(false);
+  const [optimizeError, setOptimizeError] = useState<string | null>(null);
 
   const routeKey = location.pathname.split("/").filter(Boolean).pop() ?? "";
   const starters = serverStarters ?? ROUTE_STARTERS[routeKey] ?? DEFAULT_STARTERS;
@@ -173,6 +178,35 @@ export function BioAgentDrawer({ open, onClose }: Props) {
     }
   }
 
+  async function runOptimize() {
+    if (!agentContext.active_smiles || optimizing) return;
+    setOptimizing(true);
+    setOptimizeError(null);
+    try {
+      const response = await api.agentOptimize({
+        smiles: agentContext.active_smiles,
+        name: agentContext.active_name,
+        metrics: agentContext.active_metrics,
+        context: { ...agentContext, route: location.pathname },
+      });
+      setOptimize(response);
+    } catch (exc) {
+      setOptimizeError(
+        exc instanceof Error ? exc.message : "Auto-optimization could not complete."
+      );
+    } finally {
+      setOptimizing(false);
+    }
+  }
+
+  function applyOptimization(smiles: string, name: string) {
+    navigate(
+      "/studio/hit-to-lead?smiles=" + encodeURIComponent(smiles) + "&name=" + encodeURIComponent(name)
+    );
+    setOptimize(null);
+    onClose();
+  }
+
   function handleAction(action: AgentAction) {
     const params = new URLSearchParams();
     if (action.kind === "smiles" && action.smiles) {
@@ -206,7 +240,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
   return (
     <aside
       role="dialog"
-      aria-label="BioAgent copilot"
+      aria-label="BioAgent panel"
       aria-hidden={!open}
       className={cn(
         "fixed bottom-0 right-0 top-0 z-50 flex w-full flex-col border-l border-hairline bg-panel shadow-2xl transition-transform duration-300 sm:bottom-3 sm:right-3 sm:top-3 sm:w-[440px] sm:rounded-[26px] sm:border",
@@ -246,6 +280,42 @@ export function BioAgentDrawer({ open, onClose }: Props) {
       </header>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+        {agentContext.active_smiles && (
+          <div className="mb-4 rounded-xl border border-accent/25 bg-accent/[0.05] p-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="eyebrow flex items-center gap-1.5">
+                  <Wand2 className="h-3 w-3 text-accent" /> Lead optimization
+                </div>
+                <div className="mt-1 truncate text-xs font-medium text-ink">
+                  {agentContext.active_name ?? "Active lead"}
+                </div>
+                <div className="mt-0.5 truncate font-mono text-[8px] text-muted" title={agentContext.active_smiles}>
+                  {agentContext.active_smiles}
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="auto-optimize"
+                onClick={() => void runOptimize()}
+                disabled={optimizing}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-medium text-canvas transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+              >
+                {optimizing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                {optimizing ? "Verifying..." : "Auto-Optimize Active Lead"}
+              </button>
+            </div>
+            {optimizeError && (
+              <div className="mt-2 rounded-md border border-alert/30 bg-alert/10 px-2 py-1.5 text-[9px] leading-4 text-alert">
+                {optimizeError}
+              </div>
+            )}
+            {optimize && (
+              <OptimizationCards response={optimize} onApply={applyOptimization} />
+            )}
+          </div>
+        )}
+
         {entries.length === 0 && !busy ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-hairline bg-canvas/50 p-4">
@@ -740,4 +810,114 @@ function inline(
     }
     return <span key={index}>{token}</span>;
   });
+}
+
+function signed(value: number, digits = 2): string {
+  return (value >= 0 ? "+" : "") + value.toFixed(digits);
+}
+
+function DeltaBadge({
+  label,
+  value,
+  digits,
+  higherIsBetter,
+  unit,
+}: {
+  label: string;
+  value: number;
+  digits: number;
+  higherIsBetter: boolean;
+  unit?: string;
+}) {
+  const good = higherIsBetter ? value > 0 : value < 0;
+  const bad = higherIsBetter ? value < 0 : value > 0;
+  return (
+    <div
+      className={cn(
+        "rounded-md border px-1.5 py-1",
+        good
+          ? "border-safe/30 bg-safe/10 text-safe"
+          : bad
+            ? "border-alert/30 bg-alert/10 text-alert"
+            : "border-hairline bg-canvas/40 text-muted"
+      )}
+    >
+      <div className="font-mono text-[7px] uppercase tracking-[0.1em]">{label}</div>
+      <div className="font-mono text-[10px] font-semibold">
+        {signed(value, digits)}
+        {unit ? <span className="ml-0.5 text-[8px] font-normal">{unit}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+function OptimizationCards({
+  response,
+  onApply,
+}: {
+  response: AgentOptimizeResponse;
+  onApply: (smiles: string, name: string) => void;
+}) {
+  return (
+    <div data-testid="optimize-cards" className="mt-3 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
+        <span>
+          {response.candidates.length} verified edits ·{" "}
+          {response.fallback ? "RDKit fallback" : "LLM proposal"}
+        </span>
+        <span>{response.elapsed_ms} ms</span>
+      </div>
+      {response.candidates.map((row) => (
+        <div
+          key={row.smiles}
+          data-testid="optimize-card"
+          className="rounded-lg border border-hairline bg-panel p-2.5"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[9px] font-semibold text-accent">{row.name}</span>
+                <span className="truncate text-[10px] font-medium text-ink">{row.transform}</span>
+              </div>
+              <div className="mt-0.5 break-all font-mono text-[8px] leading-4 text-muted" title={row.smiles}>
+                {row.smiles}
+              </div>
+            </div>
+            <span className="shrink-0 rounded border border-hairline bg-canvas/50 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.1em] text-muted">
+              {row.source === "llm" ? "LLM" : "RDKit"}
+            </span>
+          </div>
+          <p className="mt-1.5 text-[10px] leading-4 text-muted">{row.rationale}</p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            <DeltaBadge label="ΔQED" value={row.delta.qed} digits={3} higherIsBetter />
+            <DeltaBadge
+              label="ΔhERG"
+              value={row.delta.herg * 100}
+              digits={1}
+              higherIsBetter={false}
+              unit="pp"
+            />
+            <DeltaBadge label="ΔSA" value={row.delta.sa_score} digits={2} higherIsBetter={false} />
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 font-mono text-[8px] text-muted">
+            <span>
+              QED {row.qed.toFixed(3)} · SA {row.sa_score == null ? "--" : row.sa_score.toFixed(2)}
+            </span>
+            <span>
+              hERG {pct(row.herg, 1)} · PAINS {row.pains_count} · Tox21 {pct(row.tox21, 1)}
+            </span>
+          </div>
+          <button
+            type="button"
+            data-testid="apply-optimize"
+            onClick={() => onApply(row.smiles, row.name + " · " + row.transform)}
+            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2 py-1.5 text-[10px] font-medium text-ink transition-colors hover:bg-accent/20"
+          >
+            <ArrowRight className="h-3 w-3 text-accent" /> Apply to Workbench
+          </button>
+        </div>
+      ))}
+      <p className="font-mono text-[8px] leading-4 text-muted">{response.disclaimer}</p>
+    </div>
+  );
 }

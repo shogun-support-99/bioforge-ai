@@ -646,6 +646,54 @@ export type AgentChatResponse = {
   generated_at: string;
 };
 
+export type OptimizeMetrics = {
+  qed: number;
+  mw: number;
+  logp: number;
+  sa_score: number | null;
+  pains_count: number;
+  brenk_count: number;
+  tox21: number;
+  herg: number;
+  admet_model?: string | null;
+};
+
+export type OptimizeCandidate = OptimizeMetrics & {
+  smiles: string;
+  name: string;
+  transform: string;
+  rationale: string;
+  verified: boolean;
+  source: "llm" | "rdkit-fallback";
+  delta: {
+    qed: number;
+    sa_score: number;
+    tox21: number;
+    herg: number;
+    pains_count: number;
+    brenk_count: number;
+  };
+};
+
+export type AgentOptimizeResponse = {
+  ok: boolean;
+  base: OptimizeMetrics & { name: string; smiles: string };
+  candidates: OptimizeCandidate[];
+  fallback: boolean;
+  llm: {
+    ok: boolean;
+    provider: string | null;
+    provider_label: string | null;
+    model: string | null;
+    latency_ms: number;
+    error: string | null;
+  } | null;
+  source: string;
+  disclaimer: string;
+  elapsed_ms: number;
+  generated_at: string;
+};
+
 export const api = {
   health: () => request<Health>("/api/health"),
   agentChat: (body: {
@@ -656,6 +704,16 @@ export const api = {
     context?: AgentChatContext;
   }) =>
     request<AgentChatResponse>("/api/agent/chat", { method: "POST", body: JSON.stringify(body) }),
+  agentOptimize: (body: {
+    smiles: string;
+    name?: string;
+    metrics?: Record<string, number>;
+    context?: AgentChatContext;
+  }) =>
+    request<AgentOptimizeResponse>("/api/agent/optimize", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   contactPresets: () => request<ContactPresetIndex>("/api/contacts/presets"),
   contactPreset: (key: string) => request<ContactPresetBundle>(`/api/contacts/preset/${key}`),
   hitToLeadPreset: () => request<HitToLeadPreset>("/api/hit-to-lead/preset"),

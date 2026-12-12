@@ -79,6 +79,7 @@ export function DossierExport({
       <Button
         variant="secondary"
         size="sm"
+        data-dossier-export="true"
         onClick={() => {
           setOpen((value) => !value);
           setError(null);
