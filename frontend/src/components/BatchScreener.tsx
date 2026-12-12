@@ -223,7 +223,7 @@ export function BatchScreener({ onInspect, onPin, className }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <FlaskConical className="h-4 w-4 text-accent" />
+            <FlaskConical className="h-4 w-4 text-accent-strong" />
             <h2 className="text-sm font-semibold tracking-tight">Batch SMILES Screener</h2>
           </div>
           <p className="mt-1 max-w-xl text-[11px] leading-5 text-muted">
@@ -295,7 +295,7 @@ export function BatchScreener({ onInspect, onPin, className }: Props) {
           )}
 
           {data && data.invalid.length > 0 && (
-            <div className="mt-2 max-h-24 overflow-y-auto rounded-lg border border-amber/30 bg-amber/10 px-2.5 py-2 font-mono text-[9px] text-amber">
+            <div tabIndex={0} role="region" aria-label="Screener log" className="mt-2 max-h-24 overflow-y-auto rounded-lg border border-amber/30 bg-amber/10 px-2.5 py-2 font-mono text-[9px] text-amber">
               {data.invalid.map((row) => (
                 <div key={row.index} className="truncate" title={row.input}>
                   line {row.index + 1}: {row.error} · {row.input}
@@ -333,7 +333,7 @@ export function BatchScreener({ onInspect, onPin, className }: Props) {
             </button>
           </div>
 
-          <div className="max-h-[430px] overflow-auto">
+          <div className="max-h-[430px] overflow-auto" tabIndex={0} role="region" aria-label="Scrollable screener results table">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead className="sticky top-0 z-10 bg-panel">
                 <tr className="border-b border-hairline">
@@ -370,7 +370,7 @@ export function BatchScreener({ onInspect, onPin, className }: Props) {
                         {row.status}
                       </Badge>
                     </td>
-                    <td className="px-2 py-2 font-mono text-accent">{fixed(row.qed, 3)}</td>
+                    <td className="px-2 py-2 font-mono text-accent-strong">{fixed(row.qed, 3)}</td>
                     <td className="px-2 py-2 font-mono text-muted">{fixed(row.mw, 1)}</td>
                     <td className="px-2 py-2 font-mono text-muted">{fixed(row.logp, 2)}</td>
                     <td className="px-2 py-2 font-mono text-muted">{row.sa_score == null ? "--" : fixed(row.sa_score, 1)}</td>
@@ -391,7 +391,7 @@ export function BatchScreener({ onInspect, onPin, className }: Props) {
                         {row.closest_fda_tanimoto == null ? "" : "T " + fixed(row.closest_fda_tanimoto, 2)}
                       </div>
                     </td>
-                    <td className="px-2 py-2 font-mono font-medium text-accent">{fixed(row.score, 3)}</td>
+                    <td className="px-2 py-2 font-mono font-medium text-accent-strong">{fixed(row.score, 3)}</td>
                     <td className="px-2 py-2">
                       <div className="flex items-center justify-end gap-1">
                         <button
@@ -399,7 +399,7 @@ export function BatchScreener({ onInspect, onPin, className }: Props) {
                           data-testid="batch-inspect"
                           onClick={() => onInspect?.(row.smiles, row.name)}
                           title="Inspect in 2D workbench"
-                          className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent"
+                          className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent-strong"
                         >
                           <Search className="h-3 w-3" />
                         </button>
@@ -409,7 +409,7 @@ export function BatchScreener({ onInspect, onPin, className }: Props) {
                             data-testid="batch-pin"
                             onClick={() => onPin(row)}
                             title="Pin to Lab Bench"
-                            className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent"
+                            className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent-strong"
                           >
                             <Pin className="h-3 w-3" />
                           </button>

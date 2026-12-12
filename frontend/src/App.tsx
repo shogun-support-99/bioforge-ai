@@ -10,7 +10,7 @@ import { LabBenchProvider } from "@/context/LabBenchContext";
 export default function App() {
   return (
     <LabBenchProvider>
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/studio" element={<StudioShell />}>

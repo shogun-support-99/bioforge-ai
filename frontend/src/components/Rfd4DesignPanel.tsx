@@ -126,7 +126,7 @@ export function Rfd4DesignPanel() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="eyebrow flex items-center gap-2">
-              <Dna className="h-3 w-3 text-accent" /> Generative protein design
+              <Dna className="h-3 w-3 text-accent-strong" /> Generative protein design
             </div>
             <h2 className="mt-1 text-base font-semibold tracking-tight">De Novo Design · RFD4-Proteina</h2>
             <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted">
@@ -149,7 +149,7 @@ export function Rfd4DesignPanel() {
               className={cn(
                 "rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.08em] transition-colors",
                 task === item.id
-                  ? "border-accent/40 bg-accent/10 text-accent"
+                  ? "border-accent/40 bg-accent/10 text-accent-strong"
                   : "border-hairline bg-canvas/60 text-muted hover:text-ink"
               )}
             >
@@ -300,11 +300,11 @@ export function Rfd4DesignPanel() {
           <div className="bento-shell p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="eyebrow flex items-center gap-2">
-                <Sparkles className="h-3 w-3 text-accent" /> Designed amino-acid sequence
+                <Sparkles className="h-3 w-3 text-accent-strong" /> Designed amino-acid sequence
               </div>
               <span className="font-mono text-[9px] text-muted">{result.sequence.length} aa · one-letter code</span>
             </div>
-            <p className="mt-3 max-h-36 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-hairline bg-canvas/60 p-3 font-mono text-[11px] leading-6 tracking-[0.08em] text-ink">
+            <p tabIndex={0} className="mt-3 max-h-36 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-hairline bg-canvas/60 p-3 font-mono text-[11px] leading-6 tracking-[0.08em] text-ink">
               {sequence}
             </p>
             {result.warnings.length > 0 && (

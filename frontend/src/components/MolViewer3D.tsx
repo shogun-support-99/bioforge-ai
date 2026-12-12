@@ -3,6 +3,28 @@ import { Atom, Box, Download, Pause, Play, RotateCcw, Sparkles } from "lucide-re
 import type { ContactRow } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
+
+let molLibraryPromise: Promise<void> | null = null;
+
+function ensureMolLibrary(): Promise<void> {
+  if (window.$3Dmol) return Promise.resolve();
+  if (molLibraryPromise) return molLibraryPromise;
+  molLibraryPromise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/3Dmol/3.0.0/3Dmol-min.js";
+    script.async = true;
+    script.dataset.bioforgeMol = "true";
+    script.onload = () => resolve();
+    script.onerror = () => {
+      script.remove();
+      molLibraryPromise = null;
+      reject(new Error("3Dmol.js failed to load from the CDN."));
+    };
+    document.head.appendChild(script);
+  });
+  return molLibraryPromise;
+}
+
 type Vec3 = [number, number, number];
 
 function lerp3(start: Vec3, end: Vec3, t: number): Vec3 {
@@ -119,6 +141,7 @@ export function MolViewer3D({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [epoch, setEpoch] = useState(0);
+  const [libraryReady, setLibraryReady] = useState(false);
 
   useEffect(() => {
     const observer = new MutationObserver(() => setEpoch((value) => value + 1));
@@ -127,13 +150,25 @@ export function MolViewer3D({
   }, []);
 
   useEffect(() => {
+    let active = true;
+    ensureMolLibrary()
+      .then(() => {
+        if (active) setLibraryReady(true);
+      })
+      .catch((exc) => {
+        if (active) setError(exc instanceof Error ? exc.message : "3Dmol.js failed to load.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!libraryReady) return;
     const host = hostRef.current;
     if (!host) return;
     const win = window as Window;
-    if (!win.$3Dmol) {
-      setError("3Dmol.js failed to load from the CDN.");
-      return;
-    }
+    if (!win.$3Dmol) return;
     setError(null);
     setReady(false);
     const dark =
@@ -253,7 +288,7 @@ export function MolViewer3D({
       setError(exc instanceof Error ? exc.message : "Unable to render the structure.");
       return;
     }
-  }, [pdb, sdf, colorMode, epoch, structureFormat]);
+  }, [pdb, sdf, colorMode, epoch, structureFormat, libraryReady]);
 
   useEffect(() => {
     contactsRef.current = contacts;
@@ -384,7 +419,7 @@ export function MolViewer3D({
             onClick={() => setShowContacts((value) => !value)}
             aria-pressed={showContacts}
             title="Toggle H-bond cylinders"
-            className={cn(labelButton, showContacts && "text-accent")}
+            className={cn(labelButton, showContacts && "text-accent-strong")}
           >
             <Sparkles className="h-3.5 w-3.5" /> H-Bonds
           </button>
@@ -402,15 +437,10 @@ export function MolViewer3D({
         </button>
       </div>
 
-      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1">
-        <div className="h-1 w-16 rounded-full bg-muted/50" />
-        <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-muted">10 Å</span>
-      </div>
-
       {insight && (
         <div className="pointer-events-none absolute bottom-16 left-4 w-[252px] rounded-xl glass p-3 shadow-sm">
           <div className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.18em] text-muted">
-            <Sparkles className="h-3 w-3 text-violet" /> {insight.title}
+            <Sparkles className="h-3 w-3 text-accent-strong" /> {insight.title}
           </div>
           <p className="mt-1.5 text-[10.5px] leading-4 text-ink/90">{insight.body}</p>
           {insight.badge && (

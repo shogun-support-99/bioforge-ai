@@ -65,6 +65,29 @@ const R_GROUP_CHIPS = [
   { key: "methoxy", label: "+OMe", transform: "methoxy" },
 ];
 
+
+function AccessibleScatterPoint(props: any) {
+  const data = props.payload ?? props;
+  const name = String(data.name ?? props.name ?? "Candidate");
+  const qed = typeof data.qed === "number" ? fixed(data.qed, 3) : "--";
+  const tox21 = typeof data.tox21 === "number" ? fixed(data.tox21, 3) : "--";
+  const radius = Math.max(3, Math.sqrt(Number(props.size ?? 64) / Math.PI));
+  return (
+    <>
+      <title>{name + ", QED " + qed + ", Tox21 " + tox21}</title>
+      <circle
+        cx={props.cx}
+        cy={props.cy}
+        r={radius}
+        fill={props.fill ?? "#3B82F6"}
+        stroke={props.stroke ?? "transparent"}
+        strokeWidth={props.strokeWidth ?? 0}
+        fillOpacity={props.fillOpacity ?? 0.86}
+      />
+    </>
+  );
+}
+
 function num(value: unknown, fallback = 0): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
@@ -109,7 +132,9 @@ export function HitToLeadPage() {
       const data = await api.hitToLeadPreset();
       const bundle = data.bundle;
       setPreset(data);
-      setTarget(bundle.target || "EGFR");
+      const requestedTarget = new URLSearchParams(location.search).get("target")?.trim().toUpperCase();
+      const canonicalTargets: Record<string, string> = { EGFR: "EGFR", BRAF: "BRAF", MPRO: "Mpro" };
+      setTarget((requestedTarget && canonicalTargets[requestedTarget]) || bundle.target || "EGFR");
       setSeed(bundle.seed_smiles || DEFAULT_SMILES);
       setCount(Math.max(5, Math.min(15, bundle.candidates.length)));
       setSelected(bundle.top_candidate?.name ?? bundle.candidates[0]?.name ?? null);
@@ -490,7 +515,7 @@ export function HitToLeadPage() {
     return (
       <div className="grid min-h-[60vh] place-items-center">
         <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading EGFR showcase
+          <Loader2 className="h-4 w-4 animate-spin text-accent-strong" /> Loading EGFR showcase
         </div>
       </div>
     );
@@ -514,7 +539,7 @@ export function HitToLeadPage() {
               onClick={() => setScreenMode("single")}
               className={cn(
                 "rounded-md px-3 py-1.5 transition-colors",
-                screenMode === "single" ? "bg-accent text-white" : "text-muted hover:text-ink"
+                screenMode === "single" ? "bg-accent text-accent-foreground" : "text-muted hover:text-ink"
               )}
             >
               Single
@@ -525,7 +550,7 @@ export function HitToLeadPage() {
               onClick={() => setScreenMode("batch")}
               className={cn(
                 "rounded-md px-3 py-1.5 transition-colors",
-                screenMode === "batch" ? "bg-accent text-white" : "text-muted hover:text-ink"
+                screenMode === "batch" ? "bg-accent text-accent-foreground" : "text-muted hover:text-ink"
               )}
             >
               Batch (25)
@@ -551,7 +576,7 @@ export function HitToLeadPage() {
                       void runInspection(p.smiles, p.label, null);
                       setPresetOpen(false);
                     }}
-                    className="w-full text-left rounded-md px-3 py-2 text-[11px] font-medium text-muted transition-colors hover:bg-accent/10 hover:text-accent"
+                    className="w-full text-left rounded-md px-3 py-2 text-[11px] font-medium text-muted transition-colors hover:bg-accent/10 hover:text-accent-strong"
                   >
                     {p.label}
                   </button>
@@ -682,7 +707,7 @@ export function HitToLeadPage() {
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
-                  <ShieldCheck className="h-3.5 w-3.5 text-accent" /> Closest FDA Drug
+                  <ShieldCheck className="h-3.5 w-3.5 text-accent-strong" /> Closest FDA Drug
                 </span>
                 <span className="font-mono text-[9px] font-normal text-muted">Morgan r=2 · 2048</span>
               </CardTitle>
@@ -721,7 +746,7 @@ export function HitToLeadPage() {
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
-                  <Zap className="h-3.5 w-3.5 text-accent" /> Optimization space · QED vs Tox21
+                  <Zap className="h-3.5 w-3.5 text-accent-strong" /> Optimization space · QED vs Tox21
                 </span>
                 <Badge tone="neutral">{rows.length} r-derivatives</Badge>
               </CardTitle>
@@ -763,7 +788,7 @@ export function HitToLeadPage() {
                     />
                     <ReferenceLine x={0.3} stroke="var(--bf-muted)" strokeDasharray="4 4" />
                     <ReferenceLine y={0.5} stroke="var(--bf-muted)" strokeDasharray="4 4" />
-                    <Scatter data={workbenchPoints} name="Derivatives">
+                    <Scatter data={workbenchPoints} name="Derivatives" shape={<AccessibleScatterPoint />}>
                       {workbenchPoints.map((point, index) => (
                         <Cell
                           key={String(point.name) + index}
@@ -789,13 +814,13 @@ export function HitToLeadPage() {
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
-                  <Atom className="h-3.5 w-3.5 text-accent" /> Live derivative ranking
+                  <Atom className="h-3.5 w-3.5 text-accent-strong" /> Live derivative ranking
                 </span>
                 <span className="font-mono text-[9px] font-normal text-muted">R₁ substitutions</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable candidate data table">
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr className="border-y border-hairline bg-canvas/60">
@@ -821,7 +846,7 @@ export function HitToLeadPage() {
                           <td className="px-2 py-1.5 font-mono text-[9px] text-muted">{String(index + 1).padStart(2, "0")}</td>
                           <td className="px-2 py-1.5 font-medium text-ink">{row.name}</td>
                           <td className="px-2 py-1.5 font-mono text-[9px] text-muted">{row.transform}</td>
-                          <td className="px-2 py-1.5 font-mono text-accent">{fixed(row.qed, 2)}</td>
+                          <td className="px-2 py-1.5 font-mono text-accent-strong">{fixed(row.qed, 2)}</td>
                           <td className="px-2 py-1.5 font-mono text-muted">{row.sa_score == null ? "--" : fixed(row.sa_score, 1)}</td>
                           <td className="px-2 py-1.5">
                             <Badge tone={statusTone(status)} className="px-1.5 py-0 text-[8px] tracking-[0.1em]">
@@ -848,13 +873,14 @@ export function HitToLeadPage() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 <span>Pipeline inputs</span>
-                <Crosshair className="h-3.5 w-3.5 text-accent" />
+                <Crosshair className="h-3.5 w-3.5 text-accent-strong" />
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
                 <label className="eyebrow">Target</label>
                 <select
+                  aria-label="Molecular target"
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-hairline bg-canvas/60 px-3 py-1.5 font-mono text-[11px] text-ink focus:outline-none focus:border-accent/50"
@@ -878,9 +904,10 @@ export function HitToLeadPage() {
               <div>
                 <div className="flex items-center justify-between">
                   <label className="eyebrow">Analog count</label>
-                  <span className="font-mono text-xs text-accent">{count}</span>
+                  <span className="font-mono text-xs text-accent-strong">{count}</span>
                 </div>
                 <Slider
+                  aria-label="Analog count"
                   className="mt-2"
                   min={5}
                   max={15}
@@ -971,7 +998,7 @@ export function HitToLeadPage() {
                 </div>
 
                 <TabsContent value="candidates">
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable candidate data table">
                     <table className="w-full min-w-[600px] border-collapse text-left">
                       <thead>
                         <tr className="border-b border-hairline">
@@ -1014,7 +1041,7 @@ export function HitToLeadPage() {
                             <td className={cn("py-2 pr-2 font-mono text-[11px]", row.herg > 0.5 ? "text-alert" : "text-muted")}>
                               {pct(row.herg, 0)}
                             </td>
-                            <td className="py-2 pr-2 font-mono text-[11px] font-medium text-accent">{fixed(row.score, 3)}</td>
+                            <td className="py-2 pr-2 font-mono text-[11px] font-medium text-accent-strong">{fixed(row.score, 3)}</td>
                             <td className="py-2 pr-2">
                               <button
                                 type="button"
@@ -1024,7 +1051,7 @@ export function HitToLeadPage() {
                                   pinCandidate(row);
                                 }}
                                 title="Pin to Lab Bench"
-                                className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent"
+                                className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent-strong"
                               >
                                 <Pin className="h-3 w-3" />
                               </button>
@@ -1076,7 +1103,7 @@ export function HitToLeadPage() {
                         />
                         <ReferenceLine x={0.5} stroke="var(--bf-muted)" strokeDasharray="4 4" />
                         <ReferenceLine y={0.3} stroke="#E11D48" strokeDasharray="4 4" opacity={0.5} />
-                        <Scatter data={chartPoints} name="Analogs">
+                        <Scatter data={chartPoints} name="Analogs" shape={<AccessibleScatterPoint />}>
                           {chartPoints.map((point) => (
                             <Cell key={point.name} fill={point.fill} />
                           ))}

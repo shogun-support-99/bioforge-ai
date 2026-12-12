@@ -8,7 +8,7 @@ export function Badge({
 }: React.HTMLAttributes<HTMLSpanElement> & { tone?: "neutral" | "accent" | "safe" | "alert" | "amber" }) {
   const tones = {
     neutral: "border-hairline bg-elevated text-muted",
-    accent: "border-accent/30 bg-accent/10 text-accent",
+    accent: "border-accent/30 bg-accent/10 text-accent-strong",
     safe: "border-safe/30 bg-safe/10 text-safe",
     alert: "border-alert/30 bg-alert/10 text-alert",
     amber: "border-amber/30 bg-amber/10 text-amber",

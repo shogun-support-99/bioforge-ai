@@ -77,6 +77,15 @@ const PRESETS = [
   { label: "Clopidogrel DDI", smiles: "COC(=O)C(Cc1ccccc1)SCc2ncccn2", href: "/studio/drug-safety?preset=clopidogrel-poly" },
 ];
 
+
+const TARGET_ROUTES: Record<string, { target: string; smiles?: string; name?: string }> = {
+  egfr: { target: "EGFR" },
+  braf: { target: "BRAF", smiles: "CC1=CC(=CC(=C1)C2=NC(=NC(=O)N2C3CC3)C(F)(F)F)OCCOC", name: "Vemurafenib" },
+  "braf v600e": { target: "BRAF", smiles: "CC1=CC(=CC(=C1)C2=NC(=NC(=O)N2C3CC3)C(F)(F)F)OCCOC", name: "Vemurafenib" },
+  mpro: { target: "Mpro", smiles: "CC(C)C1=NC(=NC(=O)N1C(C)C)C(C)C", name: "Nirmatrelvir" },
+  "sars-cov-2 mpro": { target: "Mpro", smiles: "CC(C)C1=NC(=NC(=O)N1C(C)C)C(C)C", name: "Nirmatrelvir" },
+};
+
 const DATASETS = [
   { name: "Tox21", detail: "12-assay toxicity ensemble", value: "ROC-AUC 0.818" },
   { name: "hERG", detail: "Cardiotoxicity classifier", value: "ROC-AUC 0.868" },
@@ -124,20 +133,28 @@ export function LandingPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const target = query.trim();
-    if (!target) return;
-    navigate("/studio/hit-to-lead?smiles=" + encodeURIComponent(target));
+    const value = query.trim();
+    if (!value) return;
+    const targetRoute = TARGET_ROUTES[value.toLowerCase().replace(/\s+/g, " ")];
+    if (targetRoute) {
+      const params = new URLSearchParams({ target: targetRoute.target });
+      if (targetRoute.smiles) params.set("smiles", targetRoute.smiles);
+      if (targetRoute.name) params.set("name", targetRoute.name);
+      navigate("/studio/hit-to-lead?" + params.toString());
+      return;
+    }
+    navigate("/studio/hit-to-lead?smiles=" + encodeURIComponent(value));
   }
 
   return (
     <div data-theme={theme} className="min-h-screen bg-canvas text-ink">
       <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-5 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-3 px-4 sm:gap-6 sm:px-5 lg:px-8">
           <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="BioForge AI home">
             <span className="grid h-8 w-8 place-items-center rounded-lg border border-hairline bg-panel">
               <Dna className="h-[18px] w-[18px] text-ink" strokeWidth={1.5} />
             </span>
-            <span className="text-[13px] font-bold tracking-[0.08em]">BIOFORGE AI</span>
+            <span className="hidden text-[13px] font-bold tracking-[0.08em] min-[420px]:inline">BIOFORGE AI</span>
           </Link>
 
           <nav className="ml-2 hidden items-center gap-1 lg:flex" aria-label="Main">
@@ -168,7 +185,7 @@ export function LandingPage() {
             <ThemeToggle theme={theme} onToggle={() => setTheme(theme === "carbon" ? "porcelain" : "carbon")} />
             <Button asChild size="sm" className="h-9 px-4">
               <Link to="/studio/hit-to-lead">
-                Launch Studio <ArrowRight className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Launch Studio</span><span className="sm:hidden">Studio</span> <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </Button>
           </div>
@@ -202,7 +219,7 @@ export function LandingPage() {
                   onChange={(event) => setQuery(event.target.value)}
                   aria-label="SMILES or target"
                   placeholder="Enter a SMILES string or target"
-                  className="h-9 min-w-0 flex-1 bg-transparent px-1 text-sm text-ink placeholder:text-muted/75 focus:outline-none"
+                  className="h-9 min-w-0 flex-1 bg-transparent px-1 text-sm text-ink placeholder:text-muted focus:outline-none"
                 />
                 <Button type="submit" size="sm" className="h-9 px-4" disabled={!query.trim()}>
                   Analyze <ArrowRight className="h-3.5 w-3.5" />
@@ -279,7 +296,7 @@ export function LandingPage() {
                   </div>
                   <Link
                     to="/studio/hit-to-lead?name=Gefitinib"
-                    className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-accent hover:underline"
+                    className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-accent-strong hover:underline"
                   >
                     Inspect <ArrowUpRight className="h-3 w-3" />
                   </Link>
@@ -330,7 +347,7 @@ export function LandingPage() {
                         <div className="mono-num text-sm font-semibold text-ink">{module.metric}</div>
                         <div className="mt-0.5 text-[10px] text-muted">{module.metricNote}</div>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted transition-colors group-hover:text-accent">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted transition-colors group-hover:text-accent-strong">
                         {module.cta} <ArrowUpRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -345,7 +362,7 @@ export function LandingPage() {
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-4">
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-                <ShieldCheck className="h-3.5 w-3.5 text-accent" /> Methods & provenance
+                <ShieldCheck className="h-3.5 w-3.5 text-accent-strong" /> Methods & provenance
               </div>
               <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">Measured, not implied.</h2>
               <p className="mt-3 max-w-sm text-xs leading-6 text-muted">
@@ -371,11 +388,11 @@ export function LandingPage() {
       <footer className="border-t border-hairline">
         <div className="mx-auto grid max-w-[1280px] gap-8 px-5 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
           <div className="sm:col-span-2">
-            <Link to="/" className="flex items-center gap-2.5">
+            <Link to="/" aria-label="BioForge AI home" className="flex items-center gap-2.5">
               <span className="grid h-8 w-8 place-items-center rounded-lg border border-hairline bg-panel">
                 <Dna className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </span>
-              <span className="text-[13px] font-bold tracking-[0.08em]">BIOFORGE AI</span>
+              <span className="hidden text-[13px] font-bold tracking-[0.08em] min-[420px]:inline">BIOFORGE AI</span>
             </Link>
             <p className="mt-3 max-w-sm text-xs leading-6 text-muted">
               A computational discovery workstation for medicinal chemistry, clinical triage, structural
@@ -385,20 +402,20 @@ export function LandingPage() {
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Product</div>
             <div className="mt-3 flex flex-col gap-2 text-xs">
-              <Link to="/studio/hit-to-lead" className="hover:text-accent">Hit-to-Lead</Link>
-              <Link to="/studio/disease-triage" className="hover:text-accent">Disease Triage</Link>
-              <Link to="/studio/mutation-docking" className="hover:text-accent">Mutation 3D</Link>
-              <Link to="/studio/drug-safety" className="hover:text-accent">Drug Safety</Link>
+              <Link to="/studio/hit-to-lead" className="hover:text-accent-strong">Hit-to-Lead</Link>
+              <Link to="/studio/disease-triage" className="hover:text-accent-strong">Disease Triage</Link>
+              <Link to="/studio/mutation-docking" className="hover:text-accent-strong">Mutation 3D</Link>
+              <Link to="/studio/drug-safety" className="hover:text-accent-strong">Drug Safety</Link>
             </div>
           </div>
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Project</div>
             <div className="mt-3 flex flex-col gap-2 text-xs">
-              <a href="https://github.com/shogun-support-99/bioforge-ai" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-accent">
+              <a href="https://github.com/shogun-support-99/bioforge-ai" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-accent-strong">
                 <Github className="h-3.5 w-3.5" /> Source on GitHub
               </a>
-              <a href="#methods" className="hover:text-accent">Methods & validation</a>
-              <Link to="/studio/hit-to-lead" className="flex items-center gap-1.5 hover:text-accent">
+              <a href="#methods" className="hover:text-accent-strong">Methods & validation</a>
+              <Link to="/studio/hit-to-lead" className="flex items-center gap-1.5 hover:text-accent-strong">
                 <Sparkles className="h-3.5 w-3.5" /> Open the studio
               </Link>
             </div>

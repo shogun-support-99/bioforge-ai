@@ -93,7 +93,7 @@ export function GuidedTour({ variant = "studio" }: { variant?: "studio" | "landi
           className="fixed bottom-5 right-5 z-[130] w-[min(92vw,390px)] rounded-xl border border-hairline bg-panel p-5 shadow-panel"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-accent">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-accent-strong">
               Step {index + 1} / {STEPS.length} · {step.tag}
             </div>
             <button

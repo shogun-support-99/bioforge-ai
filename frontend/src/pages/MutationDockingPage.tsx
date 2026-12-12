@@ -284,7 +284,7 @@ export function MutationDockingPage() {
     return (
       <div className="grid min-h-[60vh] place-items-center">
         <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading WT vs T790M bundle
+          <Loader2 className="h-4 w-4 animate-spin text-accent-strong" /> Loading WT vs T790M bundle
         </div>
       </div>
     );
@@ -350,7 +350,7 @@ export function MutationDockingPage() {
             onClick={() => setActiveView("benchmark")}
             className={cn(
               "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors",
-              activeView === "benchmark" ? "bg-accent/10 text-accent" : "text-muted hover:text-ink"
+              activeView === "benchmark" ? "bg-accent/10 text-accent-strong" : "text-muted hover:text-ink"
             )}
           >
             3-Target Benchmark
@@ -362,7 +362,7 @@ export function MutationDockingPage() {
             onClick={() => setActiveView("rfd4")}
             className={cn(
               "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors",
-              activeView === "rfd4" ? "bg-accent/10 text-accent" : "text-muted hover:text-ink"
+              activeView === "rfd4" ? "bg-accent/10 text-accent-strong" : "text-muted hover:text-ink"
             )}
           >
             De Novo Design (RFD4-Proteina)
@@ -393,7 +393,7 @@ export function MutationDockingPage() {
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
           <div>
             <div className="eyebrow flex items-center gap-2">
-              <Atom className="h-3 w-3 text-accent" /> Specimen view // {contactBundle?.label ?? "protein–ligand complex"}
+              <Atom className="h-3 w-3 text-accent-strong" /> Specimen view // {contactBundle?.label ?? "protein–ligand complex"}
             </div>
             <h2 className="mt-1 text-base font-semibold tracking-tight">Protein–ligand contact geometry</h2>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -431,7 +431,7 @@ export function MutationDockingPage() {
               <span
                 className={cn(
                   "font-mono text-[10px] uppercase tracking-[0.12em]",
-                  contactTarget === target.key ? "text-accent" : "text-muted/75"
+                  contactTarget === target.key ? "text-accent-strong" : "text-muted"
                 )}
               >
                 {target.label}
@@ -443,7 +443,7 @@ export function MutationDockingPage() {
           ))}
           {!contactIndex && (
             <span className="flex items-center gap-1.5 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
-              <Loader2 className="h-3 w-3 animate-spin text-accent" /> Loading targets
+              <Loader2 className="h-3 w-3 animate-spin text-accent-strong" /> Loading targets
             </span>
           )}
         </div>
@@ -481,7 +481,7 @@ export function MutationDockingPage() {
             ) : (
               <div className="grid h-[430px] place-items-center bg-canvas">
                 <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-                  <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading protein + ligand
+                  <Loader2 className="h-4 w-4 animate-spin text-accent-strong" /> Loading protein + ligand
                 </div>
               </div>
             )}
@@ -498,7 +498,7 @@ export function MutationDockingPage() {
                 <span className="font-mono text-[10px] text-muted">kcal/mol</span>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-accent">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-accent-strong">
                   <span className="h-1 w-1 rounded-full bg-accent" />
                   {contactBundle?.binding_method ?? "co-crystal pose"}
                 </span>
@@ -517,7 +517,7 @@ export function MutationDockingPage() {
                     onClick={() => void loadContactTarget(target.key)}
                     className={cn(
                       "rounded-full border px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.08em] transition-colors",
-                      contactTarget === target.key ? "border-accent/40 bg-accent/10 text-accent" : "border-hairline text-muted hover:text-ink"
+                      contactTarget === target.key ? "border-accent/40 bg-accent/10 text-accent-strong" : "border-hairline text-muted hover:text-ink"
                     )}
                   >
                     {target.label}
@@ -539,7 +539,7 @@ export function MutationDockingPage() {
         <div className="grid gap-2 border-t border-hairline px-3 py-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-lg border border-hairline bg-canvas/60 px-3 py-2">
             <div className="eyebrow">H-bonds</div>
-            <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold text-accent">
+            <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold text-accent-strong">
               {contactSummary?.hbond ?? "—"}
               <span className="font-mono text-[9px] font-normal text-muted">polar ≤ 3.5 Å</span>
             </div>
@@ -573,7 +573,7 @@ export function MutationDockingPage() {
             href={contactBundle?.source ?? "https://www.rcsb.org/"}
             target="_blank"
             rel="noreferrer"
-            className="text-accent/80 transition-colors hover:text-accent"
+            className="text-accent-strong transition-colors hover:text-accent-strong"
           >
             RCSB {contactBundle?.pdb_id ?? ""} ↗
           </a>
@@ -592,7 +592,7 @@ export function MutationDockingPage() {
         <Card>
           <CardContent className="pt-5">
             <div className="eyebrow">WT · 2ITY</div>
-            <div className="mt-2 text-2xl font-semibold mono-num text-accent">{fixed(wtScore, 2)}</div>
+            <div className="mt-2 text-2xl font-semibold mono-num text-accent-strong">{fixed(wtScore, 2)}</div>
             <div className="mt-1 font-mono text-[9px] text-muted">kcal/mol · Vina</div>
           </CardContent>
         </Card>
@@ -747,7 +747,7 @@ export function MutationDockingPage() {
                     </div>
                   </div>
                 ))}
-                <div className="md:col-span-2 rounded-lg border border-amber/20 bg-amber/[0.06] px-4 py-3 text-[11px] leading-5 text-amber/90">
+                <div className="md:col-span-2 rounded-lg border border-amber/20 bg-amber/[0.06] px-4 py-3 text-[11px] leading-5 text-amber">
                   The gatekeeper side chain moves {fixed(Math.abs(contactDelta), 2)} Å away from the ligand.
                   Contact distance is a geometric proxy, not a free-energy decomposition.
                 </div>
@@ -809,7 +809,7 @@ export function MutationDockingPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto p-5" tabIndex={0} role="region" aria-label="Mutation details">
               <div className="grid gap-4">
                 <div className="space-y-3">
                   <div>
@@ -822,7 +822,7 @@ export function MutationDockingPage() {
                           setMutationNotation("T790M");
                           setOffset(DEFAULT_OFFSET);
                         }}
-                        className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-accent transition-colors hover:bg-accent/15"
+                        className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-accent-strong transition-colors hover:bg-accent/15"
                       >
                         Load EGFR 750-865 sample
                       </button>
@@ -891,7 +891,7 @@ export function MutationDockingPage() {
                       <div className="grid gap-3 sm:grid-cols-3">
                         <div className="rounded-lg border border-hairline bg-canvas/60 p-3">
                           <div className="eyebrow">WT pLDDT</div>
-                          <div className="mt-1 text-lg font-semibold mono-num text-accent">
+                          <div className="mt-1 text-lg font-semibold mono-num text-accent-strong">
                             {fixed(asNumber(foldOutcome.wt?.mean_plddt), 1)}
                           </div>
                         </div>

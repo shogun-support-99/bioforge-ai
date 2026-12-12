@@ -66,7 +66,7 @@ export function StudioShell() {
     window.localStorage.setItem("bf-theme", theme);
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "carbon" ? "#09090B" : "#F7F8FA");
+    if (meta) meta.setAttribute("content", theme === "carbon" ? "#09090B" : "#FAFAFA");
   }, [theme]);
 
   useEffect(() => {
@@ -182,7 +182,7 @@ export function StudioShell() {
             collapsed && "md:w-[76px]"
           )}
         >
-          <Link to="/" className="flex h-16 shrink-0 items-center gap-2.5 border-b border-hairline px-4">
+          <Link to="/" aria-label="BioForge AI home" className="flex h-16 shrink-0 items-center gap-2.5 border-b border-hairline px-4">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-hairline bg-elevated">
               <Dna className="h-[18px] w-[18px] text-ink" strokeWidth={1.5} />
             </span>
@@ -198,6 +198,7 @@ export function StudioShell() {
             </div>
             <NavLink
               to="/"
+              aria-label="Landing"
               className="group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-muted transition-colors hover:bg-elevated hover:text-ink"
             >
               <Home className="h-4 w-4 shrink-0" strokeWidth={1.5} />
@@ -214,6 +215,7 @@ export function StudioShell() {
                   <NavLink
                     key={item.to}
                     to={item.to}
+                    aria-label={item.label}
                     className={({ isActive }) =>
                       cn(
                         "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-colors",
@@ -225,12 +227,12 @@ export function StudioShell() {
                   >
                     {({ isActive }) => (
                       <>
-                        <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-accent" : "text-muted")} strokeWidth={1.5} />
+                        <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-accent-strong" : "text-muted")} strokeWidth={1.5} />
                         <span className={cn("hidden truncate md:inline", collapsed && "md:hidden")}>{item.label}</span>
                         <span
                           className={cn(
                             "mono-num ml-auto hidden text-[9px] md:inline",
-                            isActive ? "text-accent" : "text-muted/70",
+                            isActive ? "text-accent-strong" : "text-muted",
                             collapsed && "md:hidden"
                           )}
                         >
@@ -250,6 +252,7 @@ export function StudioShell() {
               data-testid="bench-pill"
               onClick={() => setCompareOpen(true)}
               title="Open the pinned Lab Bench comparison"
+              aria-label={"Open Lab Bench, " + bench.count + " pinned"}
               className="flex h-9 w-full items-center gap-2 rounded-lg border border-hairline bg-elevated/60 px-2.5 text-[11px] font-medium text-muted transition-colors hover:border-accent/30 hover:text-ink"
             >
               <Pin className="h-4 w-4 shrink-0" strokeWidth={1.5} />

@@ -69,7 +69,7 @@ export function DevelopabilityCards({ profile, title = "Developability", classNa
     <div data-testid="protparam-cards" className={cn("bento-shell p-4", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="eyebrow flex items-center gap-2">
-          <Activity className="h-3 w-3 text-accent" /> {title}
+          <Activity className="h-3 w-3 text-accent-strong" /> {title}
         </div>
         <Badge tone={unstable ? "alert" : "safe"}>
           {unstable ? "instability ≥ 40 · unstable" : "instability < 40 · stable"}

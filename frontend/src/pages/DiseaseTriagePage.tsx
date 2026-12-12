@@ -310,7 +310,7 @@ export function DiseaseTriagePage() {
                 onClick={() => setModelKey(key)}
                 className={cn(
                   "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors",
-                  modelKey === key ? "bg-accent/15 text-accent" : "text-muted hover:text-ink"
+                  modelKey === key ? "bg-accent/15 text-accent-strong" : "text-muted hover:text-ink"
                 )}
               >
                 {key === "cardiovascular" ? "CVD" : "Diabetes"}
@@ -331,7 +331,7 @@ export function DiseaseTriagePage() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 <span>Biomarker rail</span>
-                <Activity className="h-3.5 w-3.5 text-accent" />
+                <Activity className="h-3.5 w-3.5 text-accent-strong" />
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -364,7 +364,7 @@ export function DiseaseTriagePage() {
               <div className="rounded-lg border border-hairline bg-canvas/50 p-3" data-testid="whatif-controls">
                 <div className="flex items-center justify-between gap-2">
                   <div className="eyebrow flex items-center gap-1.5">
-                    <FlaskConical className="h-3 w-3 text-accent" /> Clinical What-If
+                    <FlaskConical className="h-3 w-3 text-accent-strong" /> Clinical What-If
                   </div>
                   {baseline && (
                     <button
@@ -436,6 +436,7 @@ export function DiseaseTriagePage() {
                     </span>
                   </div>
                   <Slider
+                    aria-label={feature.label}
                     className="mt-2.5"
                     min={feature.min}
                     max={feature.max}
@@ -490,7 +491,7 @@ export function DiseaseTriagePage() {
             <Card>
               <CardHeader className="flex-row items-center justify-between">
                 <CardTitle>SHAP contribution</CardTitle>
-                {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />}
+                {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-strong" />}
               </CardHeader>
               <CardContent>
                 <div className="h-[300px] w-full">
@@ -649,7 +650,7 @@ export function DiseaseTriagePage() {
                                 href={paper.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[11px] font-medium leading-5 text-ink transition-colors hover:text-accent"
+                                className="text-[11px] font-medium leading-5 text-ink transition-colors hover:text-accent-strong"
                               >
                                 {paper.title}
                               </a>
@@ -695,7 +696,7 @@ export function DiseaseTriagePage() {
                 </TabsContent>
 
                 <TabsContent value="drivers">
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable feature table">
                     <table className="w-full min-w-[560px] text-left text-xs">
                       <thead>
                         <tr className="border-b border-hairline font-mono text-[9px] uppercase tracking-[0.14em] text-muted">

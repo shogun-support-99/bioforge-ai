@@ -135,3 +135,37 @@ def test_api_accepts_messages_only_and_returns_actions(monkeypatch):
 def test_api_rejects_empty_turn_bundle():
     assert client.post("/api/agent/chat", json={"messages": []}).status_code == 422
     assert client.post("/api/agent/chat", json={"message": ""}).status_code == 422
+
+
+
+def test_conversational_turn_uses_defined_chat_system(monkeypatch):
+    seen = {}
+
+    def fake_llm(prompt, **kwargs):
+        seen.update(kwargs)
+        return LLMResponse(
+            text="You're talking to **BioForge BioAgent**, an AI research copilot.",
+            provider="nvidia",
+            provider_label="NVIDIA NIM",
+            model="test-model",
+            latency_ms=1,
+            ok=True,
+        )
+
+    monkeypatch.setattr(bio_agent, "ask_free_llm", fake_llm)
+    response = client.post("/api/agent/chat", json={"message": "who am i talking to ?"})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["steps"] == []
+    assert seen["system"] is bio_agent.CHAT_SYSTEM
+    assert "BioForge BioAgent" in data["answer"]
+
+
+def test_identity_answer_works_when_model_is_offline(monkeypatch):
+    monkeypatch.setattr(bio_agent, "ask_free_llm", _fail_llm)
+    result = bio_agent.chat("who am i talking to ?")
+    assert result["ok"] is True
+    assert result["steps"] == []
+    assert "BioForge BioAgent" in result["answer"]
+    assert "AI" in result["answer"]
+    assert "not a human" in result["answer"]

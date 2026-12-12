@@ -80,12 +80,12 @@ export function ContactTable({
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-hairline px-4 py-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="grid h-5 w-5 place-items-center rounded-md border border-accent/30 bg-accent/10 text-accent">
+            <span className="grid h-5 w-5 place-items-center rounded-md border border-accent/30 bg-accent/10 text-accent-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" />
             </span>
             <h3 className="text-sm font-semibold tracking-tight">Contact table</h3>
           </div>
-          <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-600">
+          <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
             One closest contact per residue · click to focus
           </div>
         </div>
@@ -94,7 +94,7 @@ export function ContactTable({
         </Badge>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 border-b border-hairline bg-black/20 px-2 py-2">
+      <div className="flex flex-wrap items-center gap-1 border-b border-hairline bg-canvas/60 px-2 py-2">
         {FILTERS.map((item) => (
           <button
             key={item.key}
@@ -103,17 +103,17 @@ export function ContactTable({
             className={cn(
               "rounded-md border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors",
               filter === item.key
-                ? "border-accent/40 bg-accent/10 text-accent"
-                : "border-transparent text-zinc-500 hover:border-hairline hover:text-ink"
+                ? "border-accent/40 bg-accent/10 text-accent-strong"
+                : "border-transparent text-muted hover:border-hairline hover:text-ink"
             )}
           >
             {item.label}
-            <span className="ml-1 text-[8px] text-zinc-600">{counts[item.key] ?? 0}</span>
+            <span className="ml-1 text-[8px] text-muted">{counts[item.key] ?? 0}</span>
           </button>
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1 overflow-auto" tabIndex={0} role="region" aria-label="Scrollable contacts table">
         <table className="w-full border-collapse text-left">
           <thead className="sticky top-0 z-10 bg-panel">
             <tr className="border-b border-hairline">
@@ -121,7 +121,7 @@ export function ContactTable({
                 <th
                   key={label}
                   className={cn(
-                    "px-3 py-2 font-mono text-[8px] uppercase tracking-[0.16em] text-zinc-600",
+                    "px-3 py-2 font-mono text-[8px] uppercase tracking-[0.16em] text-muted",
                     label === "Atoms" && "hidden sm:table-cell"
                   )}
                 >
@@ -155,7 +155,7 @@ export function ContactTable({
                 >
                   <td className={cn("border-l-2 px-3 py-2", selected ? "border-accent" : "border-transparent")}>
                     <div className="font-medium text-ink">{row.label}</div>
-                    <div className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-zinc-600">
+                    <div className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted">
                       chain {row.chain}
                     </div>
                   </td>
@@ -165,10 +165,10 @@ export function ContactTable({
                       {TYPE_LABEL[row.type] ?? row.type}
                     </Badge>
                   </td>
-                  <td className="hidden px-3 py-2 font-mono text-[9px] text-zinc-500 sm:table-cell">
+                  <td className="hidden px-3 py-2 font-mono text-[9px] text-muted sm:table-cell">
                     <span className="text-zinc-300">{row.protein_atom}</span>
-                    <span className="mx-1 text-zinc-600">···</span>
-                    <span className="text-accent/80">{row.ligand_atom}</span>
+                    <span className="mx-1 text-muted">···</span>
+                    <span className="text-accent-strong">{row.ligand_atom}</span>
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-2">
@@ -185,7 +185,7 @@ export function ContactTable({
                         />
                       </div>
                       <span className="w-12 text-right font-mono text-[10px] text-ink">
-                        {fixed(row.distance, 2)} <span className="text-[8px] text-zinc-600">Å</span>
+                        {fixed(row.distance, 2)} <span className="text-[8px] text-muted">Å</span>
                       </span>
                     </div>
                   </td>
@@ -194,7 +194,7 @@ export function ContactTable({
             })}
             {!visible.length && (
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center font-mono text-[10px] text-zinc-600">
+                <td colSpan={4} className="px-4 py-10 text-center font-mono text-[10px] text-muted">
                   {loading ? "Computing contact geometry…" : "No contacts in this filter."}
                 </td>
               </tr>
@@ -203,11 +203,11 @@ export function ContactTable({
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hairline bg-black/20 px-3 py-2 font-mono text-[8px] text-zinc-600">
-        <span className="text-accent">H-bond ≤ {fixed(thresholds?.hbond ?? 3.5, 1)} Å</span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hairline bg-canvas/60 px-3 py-2 font-mono text-[8px] text-muted">
+        <span className="text-accent-strong">H-bond ≤ {fixed(thresholds?.hbond ?? 3.5, 1)} Å</span>
         <span className="text-amber">Hydrophobic ≤ {fixed(thresholds?.hydrophobic ?? 4.0, 1)} Å</span>
         <span className="text-alert">Clash &lt; {fixed(thresholds?.clash ?? 2.5, 1)} Å</span>
-        <span className="ml-auto text-zinc-500">click → cylinder + zoom</span>
+        <span className="ml-auto text-muted">click → cylinder + zoom</span>
       </div>
     </div>
   );

@@ -142,7 +142,7 @@ export function CompareDrawer({ open, onClose }: Props) {
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
           <div>
             <div className="flex items-center gap-2">
-              <Pin className="h-4 w-4 text-accent" />
+              <Pin className="h-4 w-4 text-accent-strong" />
               <h2 className="text-sm font-semibold tracking-tight">Lab Bench · Compare Candidates</h2>
               <Badge tone="accent">
                 {count} / {BENCH_LIMIT}
@@ -201,7 +201,7 @@ export function CompareDrawer({ open, onClose }: Props) {
             </div>
           </div>
         ) : (
-          <div className="flex-1 overflow-auto">
+          <div className="flex-1 overflow-auto" tabIndex={0} role="region" aria-label="Scrollable comparison table">
             <table className="w-full min-w-[720px] border-collapse text-left">
               <thead className="sticky top-0 z-10 bg-panel">
                 <tr className="border-b border-hairline">
@@ -233,7 +233,7 @@ export function CompareDrawer({ open, onClose }: Props) {
                               onClose();
                             }}
                             title="Load in Workbench"
-                            className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent"
+                            className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-accent-strong"
                           >
                             <ArrowUpRight className="h-3 w-3" />
                           </button>

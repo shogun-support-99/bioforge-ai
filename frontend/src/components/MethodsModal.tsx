@@ -74,7 +74,7 @@ export function MethodsModal({ open, tab, onClose, onTab }: Props) {
         <header className="flex items-start justify-between gap-3 border-b border-hairline px-5 py-4">
           <div>
             <div className="eyebrow flex items-center gap-2">
-              <ShieldCheck className="h-3 w-3 text-accent" /> Transparency
+              <ShieldCheck className="h-3 w-3 text-accent-strong" /> Transparency
             </div>
             <h2 className="mt-1 text-lg font-semibold tracking-tight">
               Methods, datasets & validation
@@ -101,7 +101,7 @@ export function MethodsModal({ open, tab, onClose, onTab }: Props) {
               onClick={() => onTab(key)}
               className={cn(
                 "rounded-md px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
-                tab === key ? "bg-accent/15 text-accent" : "text-muted hover:text-ink"
+                tab === key ? "bg-accent/15 text-accent-strong" : "text-muted hover:text-ink"
               )}
             >
               {key === "methods" ? "Methods" : "Shortcuts"}
@@ -109,14 +109,14 @@ export function MethodsModal({ open, tab, onClose, onTab }: Props) {
           ))}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-5 py-4" tabIndex={0} role="region" aria-label="Methods content">
           {tab === "methods" ? (
             <div className="space-y-5">
               <div>
                 <div className="eyebrow flex items-center gap-2">
-                  <Database className="h-3 w-3 text-accent" /> Datasets
+                  <Database className="h-3 w-3 text-accent-strong" /> Datasets
                 </div>
-                <div className="mt-2 overflow-x-auto">
+                <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable datasets table">
                   <table className="w-full min-w-[560px] text-left text-[11px]">
                     <thead>
                       <tr className="border-b border-hairline text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">
@@ -140,7 +140,7 @@ export function MethodsModal({ open, tab, onClose, onTab }: Props) {
 
               <div>
                 <div className="eyebrow flex items-center gap-2">
-                  <FlaskConical className="h-3 w-3 text-accent" /> Verified benchmarks
+                  <FlaskConical className="h-3 w-3 text-accent-strong" /> Verified benchmarks
                 </div>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {BENCHMARKS.map(([label, value, note]) => (

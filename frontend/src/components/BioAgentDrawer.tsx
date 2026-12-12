@@ -242,6 +242,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
       role="dialog"
       aria-label="BioAgent panel"
       aria-hidden={!open}
+      {...(!open ? { inert: "" } : {})}
       className={cn(
         "fixed bottom-0 right-0 top-0 z-50 flex w-full flex-col border-l border-hairline bg-panel shadow-2xl transition-transform duration-300 sm:bottom-3 sm:right-3 sm:top-3 sm:w-[440px] sm:rounded-xl sm:border",
         open ? "translate-x-0" : "pointer-events-none translate-x-full"
@@ -249,7 +250,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
     >
       <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-hairline px-4">
         <span className="grid h-8 w-8 place-items-center rounded-md border border-accent/30 bg-accent/10">
-          <Sparkles className="h-4 w-4 text-accent" />
+          <Sparkles className="h-4 w-4 text-accent-strong" />
         </span>
         <div className="min-w-0">
           <div className="text-sm font-semibold tracking-tight">BioAgent</div>
@@ -279,13 +280,13 @@ export function BioAgentDrawer({ open, onClose }: Props) {
         </div>
       </header>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4" tabIndex={0} role="region" aria-label="BioAgent conversation">
         {agentContext.active_smiles && (
           <div className="mb-4 rounded-xl border border-accent/25 bg-accent/[0.05] p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="eyebrow flex items-center gap-1.5">
-                  <Wand2 className="h-3 w-3 text-accent" /> Lead optimization
+                  <Wand2 className="h-3 w-3 text-accent-strong" /> Lead optimization
                 </div>
                 <div className="mt-1 truncate text-xs font-medium text-ink">
                   {agentContext.active_name ?? "Active lead"}
@@ -299,7 +300,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
                 data-testid="auto-optimize"
                 onClick={() => void runOptimize()}
                 disabled={optimizing}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-accent/90 disabled:opacity-60"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-foreground transition-colors hover:bg-accent/90 disabled:opacity-60"
               >
                 {optimizing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
                 {optimizing ? "Verifying..." : "Auto-Optimize Active Lead"}
@@ -320,7 +321,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
           <div className="space-y-4">
             <div className="rounded-xl border border-hairline bg-canvas/50 p-4">
               <div className="eyebrow flex items-center gap-2">
-                <Sparkles className="h-3 w-3 text-accent" /> Multi-tool copilot
+                <Sparkles className="h-3 w-3 text-accent-strong" /> Multi-tool copilot
               </div>
               <p className="mt-2 text-xs leading-5 text-muted">
                 Ask about a target, molecule, paper or FAERS signal. BioAgent plans at
@@ -347,7 +348,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
                     onClick={() => void send(prompt)}
                     className="group flex items-start gap-2 rounded-lg border border-hairline bg-panel px-3 py-2.5 text-left text-[11px] leading-5 text-muted transition-colors hover:border-accent/30 hover:bg-accent/[0.04] hover:text-ink"
                   >
-                    <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-accent/70" />
+                    <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-accent-strong" />
                     <span>{prompt}</span>
                   </button>
                 ))}
@@ -373,7 +374,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
             )}
             {busy && (
               <div className="flex items-center gap-2 rounded-lg border border-hairline bg-canvas/50 px-3 py-2.5">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-strong" />
                 <span className="text-[10px] font-medium text-muted">
                   Planning · executing tools · synthesizing
                 </span>
@@ -392,6 +393,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
       <div className="shrink-0 border-t border-hairline bg-panel/95 p-3">
         <div className="rounded-xl border border-hairline bg-canvas/80 transition-colors focus-within:border-accent/40">
           <textarea
+            aria-label="Message BioAgent"
             ref={inputRef}
             value={input}
             onChange={(event) => setInput(event.target.value)}
@@ -399,7 +401,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
             rows={2}
             maxLength={800}
             placeholder="Ask about a target, molecule, paper or FAERS signal..."
-            className="w-full resize-none bg-transparent px-3 pt-2.5 text-xs leading-5 text-ink placeholder:text-muted/75 focus:outline-none"
+            className="w-full resize-none bg-transparent px-3 pt-2.5 text-xs leading-5 text-ink placeholder:text-muted focus:outline-none"
           />
           <div className="flex items-center justify-between px-2.5 pb-2">
             <span className="text-[9px] text-muted">
@@ -410,7 +412,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
               onClick={() => void send(input)}
               disabled={!input.trim() || busy}
               aria-label="Send to BioAgent"
-              className="grid h-7 w-7 place-items-center rounded-md bg-accent text-white transition-colors hover:bg-accent/90 disabled:bg-elevated disabled:text-muted"
+              className="grid h-7 w-7 place-items-center rounded-md bg-accent text-accent-foreground transition-colors hover:bg-accent/90 disabled:bg-elevated disabled:text-muted"
             >
               {busy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -466,14 +468,14 @@ function AssistantBlock({
                   onClick={() => onAction(action)}
                   className="inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[10px] text-ink transition-colors hover:bg-accent/20"
                 >
-                  <ArrowRight className="h-3 w-3 text-accent" />
+                  <ArrowRight className="h-3 w-3 text-accent-strong" />
                   {action.label}
                 </button>
               ))}
             </div>
           </div>
         )}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 font-mono text-[8px] text-muted/75">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 font-mono text-[8px] text-muted">
           <span>
             {response.llm
               ? (response.llm.provider_label || response.llm.model || "Free LLM") +
@@ -520,12 +522,12 @@ function TracePanel({
         <span className="ml-auto flex items-center gap-1">
           {steps.map((step) => {
             const Icon = TOOL_ICONS[step.tool] ?? Sparkles;
-            return <Icon key={step.index} className="h-3 w-3 text-accent/80" />;
+            return <Icon key={step.index} className="h-3 w-3 text-accent-strong" />;
           })}
         </span>
         <ChevronDown
           className={cn(
-            "h-3 w-3 text-muted/75 transition-transform",
+            "h-3 w-3 text-muted transition-transform",
             open && "rotate-180"
           )}
         />
@@ -560,7 +562,7 @@ function StepPill({
         onClick={() => setOpen((value) => !value)}
         className="flex w-full items-center gap-2 px-2 py-1.5 text-left transition-colors hover:bg-white/[0.03]"
       >
-        <Icon className="h-3 w-3 text-accent/80" />
+        <Icon className="h-3 w-3 text-accent-strong" />
         <span className="text-[10px] text-ink">{step.label}</span>
         <span className="text-[9px] text-muted">{step.latency_ms} ms</span>
         {step.ok ? (
@@ -570,7 +572,7 @@ function StepPill({
         )}
         <ChevronDown
           className={cn(
-            "ml-auto h-2.5 w-2.5 text-muted/75 transition-transform",
+            "ml-auto h-2.5 w-2.5 text-muted transition-transform",
             open && "rotate-180"
           )}
         />
@@ -618,7 +620,7 @@ function CitationChip({
       href={citation.url}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1 rounded border border-accent/20 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[8px] text-accent transition-colors hover:bg-accent/10"
+      className="inline-flex items-center gap-1 rounded border border-accent/20 bg-accent/[0.06] px-1.5 py-0.5 font-mono text-[8px] text-accent-strong transition-colors hover:bg-accent/10"
     >
       <span>{id}</span>
       {withLabel && <span className="max-w-[180px] truncate">{citation.label}</span>}
@@ -785,7 +787,7 @@ function inline(
                 href={citation.url}
                 target="_blank"
                 rel="noreferrer"
-                className="mx-0.5 inline-flex translate-y-[-1px] items-center rounded border border-accent/25 bg-accent/10 px-1 py-px font-mono text-[8px] text-accent transition-colors hover:bg-accent/20"
+                className="mx-0.5 inline-flex translate-y-[-1px] items-center rounded border border-accent/25 bg-accent/10 px-1 py-px font-mono text-[8px] text-accent-strong transition-colors hover:bg-accent/20"
               >
                 {id}
               </a>
@@ -802,7 +804,7 @@ function inline(
           href={link[2]}
           target="_blank"
           rel="noreferrer"
-          className="text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
+          className="text-accent-strong underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
         >
           {link[1]}
         </a>
@@ -876,7 +878,7 @@ function OptimizationCards({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-mono text-[9px] font-semibold text-accent">{row.name}</span>
+                <span className="font-mono text-[9px] font-semibold text-accent-strong">{row.name}</span>
                 <span className="truncate text-[10px] font-medium text-ink">{row.transform}</span>
               </div>
               <div className="mt-0.5 break-all font-mono text-[8px] leading-4 text-muted" title={row.smiles}>
@@ -913,7 +915,7 @@ function OptimizationCards({
             onClick={() => onApply(row.smiles, row.name + " · " + row.transform)}
             className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2 py-1.5 text-[10px] font-medium text-ink transition-colors hover:bg-accent/20"
           >
-            <ArrowRight className="h-3 w-3 text-accent" /> Apply to Workbench
+            <ArrowRight className="h-3 w-3 text-accent-strong" /> Apply to Workbench
           </button>
         </div>
       ))}

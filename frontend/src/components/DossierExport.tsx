@@ -99,10 +99,10 @@ export function DossierExport({
           className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-lg border border-hairline bg-panel shadow-panel"
         >
           <div className="border-b border-hairline px-3 py-2.5">
-            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-zinc-500">
+            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
               Server-side export
             </p>
-            <p className="mt-1 text-[10px] leading-4 text-zinc-500">
+            <p className="mt-1 text-[10px] leading-4 text-muted">
               Current state · ReportLab PDF or raw artifact
             </p>
           </div>
@@ -117,14 +117,14 @@ export function DossierExport({
                   role="menuitem"
                   onClick={() => void handleDownload(format)}
                   disabled={busy !== null}
-                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-white/[0.05] disabled:opacity-50"
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-elevated disabled:opacity-50"
                 >
-                  <Icon className="h-3.5 w-3.5 text-accent" />
+                  <Icon className="h-3.5 w-3.5 text-accent-strong" />
                   <span className="flex-1">
                     <span className="block text-[11px] text-ink">{meta.label}</span>
-                    <span className="block font-mono text-[9px] text-zinc-600">{meta.hint}</span>
+                    <span className="block font-mono text-[9px] text-muted">{meta.hint}</span>
                   </span>
-                  <span className="font-mono text-[9px] uppercase text-zinc-600">.{format}</span>
+                  <span className="font-mono text-[9px] uppercase text-muted">.{format}</span>
                 </button>
               );
             })}

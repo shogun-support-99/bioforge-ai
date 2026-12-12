@@ -48,12 +48,12 @@ const nf = new Intl.NumberFormat("en-US");
 const SEVERITY_CELL: Record<string, string> = {
   high: "border-alert/40 bg-alert/15 text-alert",
   moderate: "border-amber/40 bg-amber/15 text-amber",
-  low: "border-accent/30 bg-accent/10 text-accent",
+  low: "border-accent/30 bg-accent/10 text-accent-strong",
   none: "border-hairline/70 bg-canvas/40 text-muted",
 };
 
 const TONE_TEXT: Record<string, string> = {
-  accent: "text-accent",
+  accent: "text-accent-strong",
   safe: "text-safe",
   amber: "text-amber",
   alert: "text-alert",
@@ -205,7 +205,7 @@ function ConflictRow({ conflict }: { conflict: SafetyConflict }) {
         </Badge>
       </div>
       <p className="mt-1.5 text-[11px] leading-5 text-muted">{conflict.mechanism}</p>
-      <p className="mt-1 text-[11px] leading-5 text-muted/75">{conflict.recommendation}</p>
+      <p className="mt-1 text-[11px] leading-5 text-muted">{conflict.recommendation}</p>
     </div>
   );
 }
@@ -485,7 +485,7 @@ export function DrugSafetyPage() {
                 className={cn(
                   "rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors",
                   activePreset === preset.id
-                    ? "border-accent/40 bg-accent/10 text-accent"
+                    ? "border-accent/40 bg-accent/10 text-accent-strong"
                     : "border-hairline bg-canvas/60 text-muted hover:border-hairline-hover hover:text-ink"
                 )}
               >
@@ -503,12 +503,12 @@ export function DrugSafetyPage() {
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px]",
                   index === 0
-                    ? "border-accent/30 bg-accent/10 text-accent"
+                    ? "border-accent/30 bg-accent/10 text-accent-strong"
                     : "border-hairline bg-canvas/60 text-muted"
                 )}
               >
                 {index === 0 && (
-                  <span className="text-[8px] uppercase tracking-[0.14em] text-accent/70">index</span>
+                  <span className="text-[8px] uppercase tracking-[0.14em] text-accent-strong">index</span>
                 )}
                 {name}
                 {selected.length > 2 && (
@@ -524,10 +524,11 @@ export function DrugSafetyPage() {
               </span>
             ))}
             <select
+              aria-label="Add co-medication"
               value=""
               onChange={(event) => addDrug(event.target.value)}
               disabled={selected.length >= 6 || !presets}
-              className="h-7 rounded-full border border-dashed border-hairline bg-transparent px-2.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted outline-none transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+              className="h-7 rounded-full border border-dashed border-hairline bg-transparent px-2.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted outline-none transition-colors hover:border-accent/40 hover:text-accent-strong disabled:cursor-not-allowed disabled:opacity-40"
             >
               <option value="" className="bg-panel">
                 + Add co-medication
@@ -585,7 +586,7 @@ export function DrugSafetyPage() {
           <CardHeader className="flex-row items-start justify-between space-y-0">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-accent" />
+                <Activity className="h-4 w-4 text-accent-strong" />
                 FAERS disproportionality
               </CardTitle>
               <p className="mt-1 text-[11px] leading-5 text-muted">
@@ -605,7 +606,7 @@ export function DrugSafetyPage() {
           <CardContent className="flex flex-1 flex-col">
             {faersLoading ? (
               <div className="grid h-[330px] place-items-center">
-                <Loader2 className="h-5 w-5 animate-spin text-accent" />
+                <Loader2 className="h-5 w-5 animate-spin text-accent-strong" />
               </div>
             ) : faers && faers.ok ? (
               chartData.length ? (
@@ -723,12 +724,12 @@ export function DrugSafetyPage() {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5 font-mono text-[9px] text-muted">
-                {interactionLoading && <Loader2 className="h-3 w-3 animate-spin text-accent" />}
+                {interactionLoading && <Loader2 className="h-3 w-3 animate-spin text-accent-strong" />}
                 <span>{summary ? summary.high_conflicts + " high" : "--"}</span>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto pb-1">
+              <div className="overflow-x-auto pb-1" tabIndex={0} role="region" aria-label="Scrollable evidence table">
                 <table className="w-full table-fixed border-separate border-spacing-1">
                   <colgroup>
                     <col className="w-[30%]" />
@@ -858,7 +859,7 @@ export function DrugSafetyPage() {
           <CardHeader className="flex-row items-start justify-between space-y-0">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-accent" />
+                <Sparkles className="h-4 w-4 text-accent-strong" />
                 AI safety synthesis
               </CardTitle>
               <p className="mt-1 text-[11px] leading-5 text-muted">
@@ -877,7 +878,7 @@ export function DrugSafetyPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {brief?.ok ? (
-              <div className="max-h-[300px] overflow-y-auto whitespace-pre-wrap text-[11px] leading-6 text-ink">
+              <div className="max-h-[300px] overflow-y-auto whitespace-pre-wrap text-[11px] leading-6 text-ink" tabIndex={0} role="region" aria-label="Evidence text">
                 {brief.text}
               </div>
             ) : (

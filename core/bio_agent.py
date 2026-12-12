@@ -78,6 +78,17 @@ PLANNER_SYSTEM = (
     "Never repeat a call listed in the completed steps."
 )
 
+CHAT_SYSTEM = (
+    "You are BioForge BioAgent, an AI computational drug-discovery copilot. "
+    "Answer conversational and established-science questions directly and concisely in "
+    "GitHub-flavored markdown. When asked who you are, clearly say that the user is "
+    "talking to BioForge BioAgent, an AI assistant, not a human. Use the active workspace "
+    "and recent history when relevant. No tool observations are available in this turn: "
+    "never claim to have run a tool and never invent citations, measurements, or results. "
+    "If live data is needed, explain which lookup you can run next. Do not add Identity, "
+    "Limitations, or Disclaimer headings; mention research-only limits only when relevant."
+)
+
 SYNTHESIS_SYSTEM = (
     "You are BioForge BioAgent, a computational drug-discovery copilot. Answer in "
     "GitHub-flavored markdown using ONLY the supplied tool observations. Each observation "
@@ -470,6 +481,15 @@ def _tool_ddi(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _direct_context_answer(message: str, context: dict[str, Any]) -> str:
+    if re.search(
+        r"\b(?:who\s+am\s+i\s+talking\s+to|who\s+are\s+you|what\s+are\s+you|your\s+name)\b",
+        message.lower(),
+    ):
+        return (
+            "You're talking to **BioForge BioAgent**, an AI computational drug-discovery "
+            "copilot — not a human. I can inspect molecules, query ChEMBL, PubMed and "
+            "OpenFDA, check CYP450/CPIC interactions, and compare mutation contacts."
+        )
     smiles = _text(context.get("active_smiles"), 400)
     name = _text(context.get("active_name"), 80)
     target = _text(context.get("active_target"), 120)
