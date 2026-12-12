@@ -556,6 +556,7 @@ def inspect_molecule(
     width: int = 560,
     height: int = 380,
     theme: str = "dark",
+    render: bool = True,
 ) -> dict[str, Any]:
     """Full server-side workbench payload for one molecule."""
     mol = mol_from_smiles(smiles)
@@ -565,7 +566,7 @@ def inspect_molecule(
     props = ligand_properties(canon)
     pains, brenk = structural_alerts(mol)
     sa = synthetic_accessibility(mol)
-    svg, svg_bytes = render_2d_svg(canon, width=width, height=height, theme=theme)
+    svg, svg_bytes = render_2d_svg(canon, width=width, height=height, theme=theme) if render else ("", 0)
     return {
         "ok": True,
         "name": name or "Seed ligand",

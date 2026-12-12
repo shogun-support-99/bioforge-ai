@@ -55,6 +55,30 @@ class HitInspectRequest(BaseModel):
         return value
 
 
+class HitBatchRequest(BaseModel):
+    """Parallel batch screen for 2-25 row-oriented SMILES strings.
+
+    Each row is either a bare SMILES or "SMILES,Name"; invalid rows are
+    reported individually instead of failing the whole request.
+    """
+
+    smiles: list[str] = Field(min_length=2, max_length=25)
+    theme: Literal["light", "dark"] | None = Field(default=None, description="Optional 2D depiction theme")
+
+    @field_validator("smiles")
+    @classmethod
+    def clean_rows(cls, values: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for value in values:
+            text = str(value).strip()
+            if not text:
+                continue
+            cleaned.append(text[:500])
+        if len(cleaned) < 2:
+            raise ValueError("at least two SMILES rows are required")
+        return cleaned
+
+
 class DockRequest(BaseModel):
     smiles: str = Field(min_length=1, max_length=400)
     name: str | None = None

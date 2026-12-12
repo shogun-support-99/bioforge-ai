@@ -101,11 +101,54 @@ export type HitInspectResponse = {
     herg_auc?: number | null;
     tox21_assays?: Record<string, number>;
   };
+  closest_fda_drugs: FdaMatch[];
+  murcko_scaffold_smiles: string | null;
   applied_transform: { key: string; label: string } | null;
   pareto: boolean;
   status: "LEAD" | "VIABLE" | "MODERATE" | "LIABILITY";
   elapsed_ms: number;
   server: string;
+  source: string;
+  disclaimer: string;
+};
+
+export type FdaMatch = {
+  name: string;
+  drug_class: string;
+  smiles: string;
+  tanimoto: number;
+};
+
+export type BatchRow = {
+  rank: number;
+  index: number;
+  name: string;
+  smiles: string;
+  input_smiles: string;
+  mw: number;
+  logp: number;
+  qed: number;
+  tpsa: number;
+  sa_score: number | null;
+  pains_count: number;
+  brenk_count: number;
+  tox21: number | null;
+  herg: number | null;
+  closest_fda_drug: string | null;
+  closest_fda_class: string | null;
+  closest_fda_tanimoto: number | null;
+  status: "LEAD" | "VIABLE" | "MODERATE" | "LIABILITY";
+  score: number;
+};
+
+export type BatchResponse = {
+  ok: boolean;
+  rows: BatchRow[];
+  invalid: { index: number; input: string; error: string }[];
+  count: number;
+  submitted: number;
+  elapsed_ms: number;
+  library_size: number;
   source: string;
   disclaimer: string;
 };
@@ -622,6 +665,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  hitToLeadBatch: (body: { smiles: string[]; theme?: "light" | "dark" }) =>
+    request<BatchResponse>("/api/hit-to-lead/batch", { method: "POST", body: JSON.stringify(body) }),
   hitToLeadDock: (body: { smiles: string; name?: string }) =>
     request<{ dock: DockResult; protein_pdb: string; name: string | null }>("/api/hit-to-lead/dock", {
       method: "POST",

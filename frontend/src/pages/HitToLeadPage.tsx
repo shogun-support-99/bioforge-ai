@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUpDown,
   Atom,
@@ -10,6 +10,7 @@ import {
   Loader2,
   Play,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import {
 import { api, type Candidate, type DockResult, type HitInspectResponse, type HitInspectRGroup, type HitToLeadPreset, type LLMResult } from "@/lib/api";
 import { cn, fixed, pct } from "@/lib/utils";
 import { cleanMetrics, usePublishAgentContext } from "@/lib/agentContext";
+import { BatchScreener } from "@/components/BatchScreener";
 import { DossierExport } from "@/components/DossierExport";
 import { Mol2DCard } from "@/components/Mol2DCard";
 import { MolViewer3D } from "@/components/MolViewer3D";
@@ -67,6 +69,7 @@ function num(value: unknown, fallback = 0): number {
 
 export function HitToLeadPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [preset, setPreset] = useState<HitToLeadPreset | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +93,9 @@ export function HitToLeadPage() {
   const [editHistory, setEditHistory] = useState<{ smiles: string; label: string; qedDelta: number; logpDelta: number; saDelta: number }[]>([]);
   const [smilesInput, setSmilesInput] = useState("");
   const [smilesError, setSmilesError] = useState<string | null>(null);
+  const [screenMode, setScreenMode] = useState<"single" | "batch">("single");
   const inspectSeq = useRef(0);
+  const firstSelection = useRef(true);
 
   async function loadPreset() {
     setLoading(true);
@@ -106,8 +111,10 @@ export function HitToLeadPage() {
       setDock(bundle.top_dock ?? null);
       setDockName(bundle.top_candidate?.name ?? null);
       setCritique(null);
-      setSmilesInput(bundle.seed_smiles || DEFAULT_SMILES);
+      const seedSmiles = bundle.seed_smiles || DEFAULT_SMILES;
+      setSmilesInput(seedSmiles);
       setEditHistory([]);
+      void runInspection(seedSmiles, "Seed ligand", null);
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : "Unable to load the showcase preset.");
     } finally {
@@ -163,9 +170,12 @@ export function HitToLeadPage() {
   }
 
   useEffect(() => {
-    if (selectedRow?.smiles) {
-      void runInspection(selectedRow.smiles, selectedRow.name, null);
+    if (!selectedRow?.smiles) return;
+    if (firstSelection.current) {
+      firstSelection.current = false;
+      return;
     }
+    void runInspection(selectedRow.smiles, selectedRow.name, null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRow?.smiles]);
 
@@ -261,6 +271,8 @@ export function HitToLeadPage() {
 
 
   const seedMetrics = (preset?.bundle.seed ?? {}) as { qed?: number; mw?: number; tox21?: number; herg?: number };
+  const fdaMatches = inspection?.closest_fda_drugs ?? [];
+  const closestFda = fdaMatches[0] ?? null;
 
   async function runPipeline() {
     setRunning(true);
@@ -435,6 +447,30 @@ export function HitToLeadPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-full border border-hairline bg-canvas/60 p-0.5 font-mono text-[9px] uppercase tracking-[0.12em]">
+            <button
+              type="button"
+              data-testid="mode-single"
+              onClick={() => setScreenMode("single")}
+              className={cn(
+                "rounded-full px-2.5 py-1 transition-colors",
+                screenMode === "single" ? "bg-accent text-canvas" : "text-muted hover:text-ink"
+              )}
+            >
+              Single
+            </button>
+            <button
+              type="button"
+              data-testid="mode-batch"
+              onClick={() => setScreenMode("batch")}
+              className={cn(
+                "rounded-full px-2.5 py-1 transition-colors",
+                screenMode === "batch" ? "bg-accent text-canvas" : "text-muted hover:text-ink"
+              )}
+            >
+              Batch (25)
+            </button>
+          </div>
           <Badge tone="accent">
             <FlaskConical className="h-3 w-3" /> EGFR / Gefitinib
           </Badge>
@@ -502,6 +538,17 @@ export function HitToLeadPage() {
         <div className="rounded-lg border border-alert/30 bg-alert/10 px-3 py-2 text-xs text-alert">{error}</div>
       )}
 
+      {screenMode === "batch" ? (
+        <BatchScreener
+          onInspect={(smiles, name) => {
+            setScreenMode("single");
+            setSmilesInput(smiles);
+            setSmilesError(null);
+            void runInspection(smiles, name, null);
+          }}
+        />
+      ) : (
+        <>
       <div className="grid grid-cols-12 gap-3">
         <div className="col-span-12 xl:col-span-8">
           <Mol2DCard
@@ -530,6 +577,54 @@ export function HitToLeadPage() {
         </div>
 
         <div className="col-span-12 space-y-3 xl:col-span-4">
+          <Card data-testid="fda-match-card">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="h-3.5 w-3.5 text-accent" /> Closest FDA Drug
+                </span>
+                <span className="font-mono text-[9px] font-normal text-muted">Morgan r=2 · 2048</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div data-testid="closest-fda" className="rounded-lg border border-hairline bg-canvas/60 p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold text-ink">
+                    {closestFda?.name ?? (inspectLoading ? "Matching..." : "--")}
+                  </span>
+                  {closestFda && <Badge tone="accent">{closestFda.tanimoto.toFixed(2)}</Badge>}
+                </div>
+                <div className="mt-0.5 truncate text-[10px] text-muted">
+                  {closestFda?.drug_class ?? "Awaiting inspection"}
+                </div>
+              </div>
+              {fdaMatches.slice(0, 3).map((match) => (
+                <div key={match.name} className="flex items-center justify-between gap-2 font-mono text-[9px]">
+                  <span className="truncate text-muted">{match.name}</span>
+                  <span className="shrink-0 text-ink">{match.tanimoto.toFixed(2)}</span>
+                </div>
+              ))}
+              <div className="border-t border-hairline pt-2">
+                <div className="eyebrow">Bemis–Murcko scaffold</div>
+                <div className="mt-1 break-all font-mono text-[9px] leading-4 text-muted">
+                  {inspection?.murcko_scaffold_smiles ?? "--"}
+                </div>
+              </div>
+              <Button
+                size="sm"
+                className="w-full"
+                data-testid="check-fda-safety"
+                disabled={!closestFda}
+                onClick={() => {
+                  if (!closestFda) return;
+                  navigate("/studio/drug-safety?drug=" + encodeURIComponent(closestFda.name));
+                }}
+              >
+                Check FDA Safety →
+              </Button>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center justify-between gap-2">
@@ -918,6 +1013,9 @@ export function HitToLeadPage() {
           </Card>
         </div>
       </div>
+
+        </>
+      )}
 
       <div className="flex items-center justify-between border-t border-hairline pt-3 font-mono text-[9px] text-muted">
         <span>Research demo · predicted toxicity and docking are computational hypotheses.</span>

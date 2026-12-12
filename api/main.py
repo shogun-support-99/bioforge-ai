@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import psutil
+from rdkit import Chem
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -25,6 +26,7 @@ from api.schemas import (
     DossierRequest,
     CritiqueRequest,
     DiseaseTriageRequest,
+    HitBatchRequest,
     DockRequest,
     HitInspectRequest,
     HitToLeadRunRequest,
@@ -33,7 +35,7 @@ from api.schemas import (
     Rfd4DesignRequest,
     SafetyInteractionsRequest,
 )
-from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, dossier_export, openfda_client, pgx_knowledge, rfd4_client
+from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, dossier_export, fda_similarity, openfda_client, pgx_knowledge, rfd4_client
 from core import llm_router
 from ml import admet_scorer, disease_models
 
@@ -346,14 +348,134 @@ def hit_to_lead_inspect(request: HitInspectRequest) -> dict[str, Any]:
         status = "MODERATE"
 
     elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+    closest_fda = fda_similarity.closest_fda_drugs(inspection["smiles"], top_n=3)
     return {
         **inspection,
         "admet": admet,
+        "closest_fda_drugs": closest_fda,
+        "murcko_scaffold_smiles": fda_similarity.murcko_scaffold_smiles(inspection["smiles"]),
         "applied_transform": applied_transform,
         "pareto": pareto,
         "status": status,
         "elapsed_ms": elapsed_ms,
         "server": "FastAPI · RDKit 2023.09",
+    }
+
+
+def _batch_status(qed: float, sa: float | None, tox21: float | None, pains_count: int) -> str:
+    tox = float(tox21) if tox21 is not None else 0.0
+    if pains_count or (sa is not None and sa > 6.0) or tox > 0.7:
+        return "LIABILITY"
+    if qed >= 0.6 and tox < 0.3 and (sa is None or sa <= 4.0):
+        return "LEAD"
+    if qed >= 0.45 and tox < 0.5 and (sa is None or sa <= 4.5):
+        return "VIABLE"
+    return "MODERATE"
+
+
+@app.post("/api/hit-to-lead/batch")
+def hit_to_lead_batch(request: HitBatchRequest) -> dict[str, Any]:
+    """Score 2-25 SMILES in one request: ADMET, PAINS/Brenk, SA, FDA match.
+
+    Rows are ranked by a deterministic composite score. Invalid SMILES are
+    returned in an invalid list with their original index so the UI can show
+    exactly which pasted lines failed.
+    """
+    started = time.perf_counter()
+    parsed: list[dict[str, Any]] = []
+    invalid: list[dict[str, Any]] = []
+    for index, raw in enumerate(request.smiles):
+        line = raw.strip()
+        if not line:
+            invalid.append({"index": index, "input": raw[:120], "error": "empty row"})
+            continue
+        smiles_part, _, name_part = line.partition(",")
+        smiles_part = smiles_part.strip()
+        name_part = name_part.strip() or f"Ligand {index + 1:02d}"
+        if not smiles_part:
+            invalid.append({"index": index, "input": raw[:120], "error": "missing SMILES"})
+            continue
+        if Chem.MolFromSmiles(smiles_part) is None:
+            invalid.append({"index": index, "input": raw[:120], "error": "invalid SMILES"})
+            continue
+        parsed.append({"index": index, "input": line, "smiles": smiles_part, "name": name_part[:80]})
+
+    admet_rows: list[dict[str, Any]] = []
+    if parsed:
+        try:
+            admet_rows = admet_scorer.predict_batch([item["smiles"] for item in parsed])
+        except Exception as exc:  # noqa: BLE001
+            log.warning("batch ADMET failed: %s", exc)
+            admet_rows = [{} for _ in parsed]
+
+    rows: list[dict[str, Any]] = []
+    for item, admet in zip(parsed, admet_rows):
+        try:
+            inspection = chem_utils.inspect_molecule(
+                item["smiles"],
+                name=item["name"],
+                theme=request.theme or "dark",
+                render=False,
+            )
+        except ValueError as exc:
+            invalid.append({"index": item["index"], "input": item["input"][:120], "error": str(exc)})
+            continue
+        props = inspection["properties"]
+        sa = inspection["sa_score"]
+        pains_count = len(inspection["pains"])
+        brenk_count = len(inspection["brenk"])
+        tox = admet.get("tox21")
+        herg = admet.get("herg")
+        tox_val = float(tox) if tox is not None else 0.0
+        herg_val = float(herg) if herg is not None else 0.0
+        sa_val = float(sa) if sa is not None else 8.0
+        score = round(
+            0.5 * float(props["qed"])
+            + 0.2 * (1.0 - tox_val)
+            + 0.15 * (1.0 - herg_val)
+            + 0.15 * max(0.0, 1.0 - sa_val / 10.0)
+            - 0.1 * pains_count,
+            4,
+        )
+        matches = fda_similarity.closest_fda_drugs(inspection["smiles"], top_n=1)
+        top_match = matches[0] if matches else None
+        rows.append(
+            {
+                "index": item["index"],
+                "name": item["name"],
+                "smiles": inspection["smiles"],
+                "input_smiles": item["smiles"],
+                "mw": props["mw"],
+                "logp": props["logp"],
+                "qed": props["qed"],
+                "tpsa": props["tpsa"],
+                "sa_score": sa,
+                "pains_count": pains_count,
+                "brenk_count": brenk_count,
+                "tox21": tox,
+                "herg": herg,
+                "closest_fda_drug": top_match["name"] if top_match else None,
+                "closest_fda_class": top_match["drug_class"] if top_match else None,
+                "closest_fda_tanimoto": top_match["tanimoto"] if top_match else None,
+                "status": _batch_status(float(props["qed"]), sa, tox, pains_count),
+                "score": score,
+            }
+        )
+
+    rows.sort(key=lambda row: (-float(row["score"]), str(row["name"])))
+    for rank, row in enumerate(rows, 1):
+        row["rank"] = rank
+
+    return {
+        "ok": bool(rows),
+        "rows": rows,
+        "invalid": invalid,
+        "count": len(rows),
+        "submitted": len(request.smiles),
+        "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+        "library_size": fda_similarity.library_size(),
+        "source": "RDKit Morgan FP (r=2, 2048) + FDA Tanimoto + ADMET + SA_Score",
+        "disclaimer": "Computational screening hypotheses; not an assay result.",
     }
 
 

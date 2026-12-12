@@ -236,6 +236,12 @@ export function DrugSafetyPage() {
         if (!alive) return;
         setPresets(data);
         const params = new URLSearchParams(location.search);
+        const single = params.get("drug");
+        if (single && single.trim()) {
+          setSelected([single.trim().slice(0, 80)]);
+          setActivePreset(null);
+          return;
+        }
         const requested = params.get("drugs");
         if (requested) {
           const names = requested
