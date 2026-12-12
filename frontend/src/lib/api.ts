@@ -278,6 +278,7 @@ export type Rfd4Design = {
   elapsed_ms?: number;
   requested_length?: number;
   requested_diffusion_steps?: number;
+  protparam?: Record<string, unknown> | null;
 };
 
 export type Rfd4PresetsResponse = {

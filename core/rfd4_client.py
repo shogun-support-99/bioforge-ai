@@ -19,6 +19,8 @@ from typing import Any
 
 import requests
 
+from core import protein_profiler
+
 ROOT = Path(__file__).resolve().parents[1]
 PRESET_PATH = ROOT / "data" / "presets" / "rfd4_designs.json"
 COMPONENT_PATH = ROOT / "data" / "presets" / "rfd4_components.cif"
@@ -397,6 +399,7 @@ def _normalize(task: str, payload: dict[str, Any], response: dict[str, Any], *, 
         "warnings": response.get("warnings") or [],
         "notice": None,
         "reference": False,
+        "protparam": protein_profiler.profile_sequence(sequence),
     }
 
 
@@ -434,6 +437,7 @@ def reference_designs() -> dict[str, dict[str, Any]]:
         result["is_live"] = False
         result["cached"] = True
         result["reference"] = True
+        result["protparam"] = protein_profiler.profile_sequence(result.get("sequence", ""))
         output[result["task"]] = result
     return output
 
@@ -459,6 +463,8 @@ def design(task: str, length: int, diffusion_steps: int, *, force_live: bool = F
     if not force_live:
         cached = _fresh_cache(digest)
         if cached:
+            if not cached.get("protparam"):
+                cached["protparam"] = protein_profiler.profile_sequence(cached.get("sequence", ""))
             return cached
     key = _key()
     if not key:

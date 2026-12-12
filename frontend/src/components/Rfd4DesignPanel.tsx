@@ -9,6 +9,8 @@ import {
 } from "@/lib/api";
 import { cleanMetrics, usePublishAgentContext } from "@/lib/agentContext";
 import { cn, fixed } from "@/lib/utils";
+import { DevelopabilityCards, type ProtParamProfile } from "@/components/DevelopabilityCards";
+import { DossierExport } from "@/components/DossierExport";
 import { MolViewer3D } from "@/components/MolViewer3D";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -267,6 +269,31 @@ export function Rfd4DesignPanel() {
                 <Metric label="Clash fraction" value={fixed(result.clash_fraction * 100, 2) + "%"} note="inter-residue < 1.5 Å" />
                 <Metric label="Bond violations" value={fixed(result.bond_violations * 100, 2) + "%"} note="unreasonable bond lengths" />
               </div>
+
+              <DevelopabilityCards
+                profile={(result.protparam ?? null) as ProtParamProfile | null}
+                title="RFD4 developability · ProtParam"
+              />
+
+              <DossierExport
+                lab="mutation-docking"
+                formats={["pdf"]}
+                title={"RFD4 developability dossier / " + result.task_label}
+                className="w-full [&>button]:w-full"
+                context={{
+                  label: "RFD4 · " + result.task_label,
+                  pdb_id: "de novo",
+                  protein: "RFD4-Proteina designed chain",
+                  mutation: "WT",
+                  ligand: "none",
+                  method: result.source + " · " + result.model,
+                  contacts: [],
+                  summary: { total: 0 },
+                  thresholds: {},
+                  protparam: result.protparam ?? null,
+                  notes: result.notice,
+                }}
+              />
             </div>
           </div>
 

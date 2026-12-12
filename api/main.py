@@ -35,7 +35,7 @@ from api.schemas import (
     Rfd4DesignRequest,
     SafetyInteractionsRequest,
 )
-from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, dossier_export, fda_similarity, openfda_client, pgx_knowledge, rfd4_client
+from core import bio_agent, bio_apis, bionemo_client, chem_utils, contact_analyzer, dossier_export, fda_similarity, openfda_client, pgx_knowledge, protein_profiler, rfd4_client
 from core import llm_router
 from ml import admet_scorer, disease_models
 
@@ -626,12 +626,15 @@ def rfd4_presets() -> dict[str, Any]:
 def rfd4_design(request: Rfd4DesignRequest) -> dict[str, Any]:
     """Generate with NVIDIA RFD4-Proteina, or return a labelled cached reference."""
     try:
-        return rfd4_client.design(
+        result = rfd4_client.design(
             request.task,
             request.length,
             request.diffusion_steps,
             force_live=request.force_live,
         )
+        if not result.get("protparam"):
+            result["protparam"] = protein_profiler.profile_sequence(result.get("sequence", ""))
+        return result
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except (RuntimeError, FileNotFoundError) as exc:
@@ -647,10 +650,12 @@ def mutation_docking_fold(request: MutationFoldRequest) -> dict[str, Any]:
     wt_fold = bionemo_client.fold_sequence_esmfold(request.sequence, timeout=180)
     if not wt_fold.get("ok"):
         raise HTTPException(status_code=502, detail=f"wild-type folding failed: {wt_fold.get('error')}")
+    wt_fold["protparam"] = protein_profiler.profile_sequence(request.sequence)
 
     mut_fold = bionemo_client.fold_sequence_esmfold(mutation["sequence"], timeout=180)
     if not mut_fold.get("ok"):
         raise HTTPException(status_code=502, detail=f"mutant folding failed: {mut_fold.get('error')}")
+    mut_fold["protparam"] = protein_profiler.profile_sequence(mutation["sequence"])
 
     wt_dock = None
     mut_dock = None

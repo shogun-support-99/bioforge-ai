@@ -27,6 +27,8 @@ from typing import Any
 
 import requests
 
+from core import protein_profiler
+
 log = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -317,6 +319,8 @@ def fold_sequence_esmfold(
             if hit.get("nim_error"):
                 hit["nim_error"] = _redact(hit["nim_error"])
             hit["cached"] = True
+            if not hit.get("protparam"):
+                hit["protparam"] = protein_profiler.profile_sequence(cleaned)
             return hit
 
     started = time.perf_counter()
@@ -344,6 +348,7 @@ def fold_sequence_esmfold(
             "elapsed_s": round(time.perf_counter() - started, 2),
             "cache_key": key,
             "sequence_stats": stats,
+            "protparam": protein_profiler.profile_sequence(cleaned),
         }
         if use_cache:
             cache_put(key, result)
@@ -355,6 +360,7 @@ def fold_sequence_esmfold(
         if atlas is not None:
             atlas["nim_error"] = err
             atlas["fallback_from"] = "nvidia-esmfold"
+            atlas["protparam"] = protein_profiler.profile_sequence(cleaned)
             if use_cache:
                 cache_put(key, atlas)
             return atlas
@@ -370,6 +376,7 @@ def fold_sequence_esmfold(
                 "elapsed_s": round(time.perf_counter() - started, 2),
                 "cache_key": key,
                 "sequence_stats": stats,
+                "protparam": protein_profiler.profile_sequence(cleaned),
                 "error": err,
             }
         return {

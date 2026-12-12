@@ -40,6 +40,7 @@ import {
 import { cn, fixed } from "@/lib/utils";
 import { usePublishAgentContext } from "@/lib/agentContext";
 import { ContactTable } from "@/components/ContactTable";
+import { DevelopabilityCards, type ProtParamProfile } from "@/components/DevelopabilityCards";
 import { DossierExport } from "@/components/DossierExport";
 import { MolViewer3D } from "@/components/MolViewer3D";
 import { Rfd4DesignPanel } from "@/components/Rfd4DesignPanel";
@@ -324,6 +325,7 @@ export function MutationDockingPage() {
               source: contactBundle?.source,
               protein_pdb: contactBundle?.protein_pdb,
               ligand_sdf: contactBundle?.ligand_sdf,
+              protparam: (foldOutcome?.wt?.protparam as Record<string, unknown> | undefined) ?? null,
             }}
           />
           <Button variant="secondary" size="sm" onClick={() => setFoldOpen(true)}>
@@ -906,6 +908,20 @@ export function MutationDockingPage() {
                           </div>
                         </div>
                       </div>
+
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <DevelopabilityCards
+                          compact
+                          profile={(foldOutcome.wt?.protparam ?? null) as ProtParamProfile | null}
+                          title="Wild-type developability"
+                        />
+                        <DevelopabilityCards
+                          compact
+                          profile={(foldOutcome.mutant?.protparam ?? null) as ProtParamProfile | null}
+                          title={(foldOutcome.mutation?.notation ?? mutationNotation) + " developability"}
+                        />
+                      </div>
+
                       <div className="grid gap-3">
                         <MolViewer3D
                           pdb={String(foldOutcome.wt?.pdb ?? "")}

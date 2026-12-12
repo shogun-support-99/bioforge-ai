@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Activity,
   BookOpen,
   Brain,
+  FlaskConical,
   HeartPulse,
   Loader2,
+  Lock,
   RefreshCw,
   Sparkles,
 } from "lucide-react";
@@ -44,6 +46,28 @@ const FEATURES = [
 const HIGH = { age: 72, systolic_bp: 168, cholesterol: 285, glucose: 182, bmi: 36.5, max_hr: 92 };
 const HEALTHY = { age: 34, systolic_bp: 112, cholesterol: 168, glucose: 86, bmi: 22, max_hr: 178 };
 const PRE_DIABETIC = { age: 58, systolic_bp: 142, cholesterol: 224, glucose: 138, bmi: 31.2, max_hr: 118 };
+
+const MODEL_LABELS: Record<ModelKey, string> = {
+  cardiovascular: "Cardiovascular risk · 10-year",
+  diabetes: "Type 2 diabetes risk",
+};
+
+type Intervention = {
+  id: string;
+  label: string;
+  feature: string;
+  delta: number;
+  note: string;
+};
+
+/** Five 1-click clinical interventions applied to the locked baseline snapshot. */
+const INTERVENTIONS: Intervention[] = [
+  { id: "hba1c", label: "−1.0% HbA1c", feature: "glucose", delta: -28, note: "≈ −28 mg/dL fasting glucose" },
+  { id: "sbp", label: "−15 mmHg Systolic BP", feature: "systolic_bp", delta: -15, note: "antihypertensive effect" },
+  { id: "ldl", label: "−30 mg/dL LDL", feature: "cholesterol", delta: -30, note: "lipid-lowering effect" },
+  { id: "bmi", label: "−3.0 BMI", feature: "bmi", delta: -3, note: "weight reduction" },
+  { id: "smoking", label: "Smoking Cessation", feature: "max_hr", delta: 8, note: "≈ +8 bpm conditioning proxy" },
+];
 
 function RiskGauge({ value, color }: { value: number; color: string }) {
   const clamped = Math.max(0, Math.min(1, value));
@@ -96,6 +120,14 @@ export function DiseaseTriagePage() {
   const [loading, setLoading] = useState(true);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [baseline, setBaseline] = useState<{
+    values: Record<string, number>;
+    risks: Record<ModelKey, number | null>;
+  } | null>(null);
+  const [interventions, setInterventions] = useState<string[]>([]);
+  const [whatIf, setWhatIf] = useState<Record<ModelKey, number> | null>(null);
+  const [whatIfLoading, setWhatIfLoading] = useState(false);
+  const whatIfSeq = useRef(0);
 
   usePublishAgentContext(
     {
@@ -126,6 +158,102 @@ export function DiseaseTriagePage() {
       setSummaryLoading(false);
     }
   }
+
+  async function lockBaseline() {
+    const snapshot = { ...values };
+    const risks: Record<ModelKey, number | null> = {
+      cardiovascular: modelKey === "cardiovascular" ? prediction?.risk ?? null : null,
+      diabetes: modelKey === "diabetes" ? prediction?.risk ?? null : null,
+    };
+    setBaseline({ values: snapshot, risks });
+    setInterventions([]);
+    setWhatIf(null);
+    try {
+      const models: ModelKey[] = ["cardiovascular", "diabetes"];
+      const [cvd, diabetes] = await Promise.all(
+        models.map((key) =>
+          api.diseasePredict({
+            model_key: key,
+            features: snapshot,
+            include_pubmed: false,
+            include_llm: false,
+          })
+        )
+      );
+      setBaseline((current) =>
+        current && current.values === snapshot
+          ? {
+              ...current,
+              risks: { cardiovascular: cvd.prediction.risk, diabetes: diabetes.prediction.risk },
+            }
+          : current
+      );
+    } catch {
+      // The locally known model risk remains a valid baseline if refetching fails.
+    }
+  }
+
+  function unlockBaseline() {
+    whatIfSeq.current += 1;
+    setBaseline(null);
+    setInterventions([]);
+    setWhatIf(null);
+    setWhatIfLoading(false);
+  }
+
+  function toggleIntervention(id: string) {
+    setInterventions((current) =>
+      current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]
+    );
+  }
+
+  const interventionValues = useMemo(() => {
+    if (!baseline) return null;
+    const next = { ...baseline.values };
+    for (const id of interventions) {
+      const item = INTERVENTIONS.find((entry) => entry.id === id);
+      if (!item) continue;
+      const feature = FEATURES.find((entry) => entry.key === item.feature);
+      if (!feature) continue;
+      next[item.feature] = Math.max(
+        feature.min,
+        Math.min(feature.max, next[item.feature] + item.delta)
+      );
+    }
+    return next;
+  }, [baseline, interventions]);
+
+  useEffect(() => {
+    if (!baseline || !interventionValues || interventions.length === 0) {
+      whatIfSeq.current += 1;
+      setWhatIf(null);
+      setWhatIfLoading(false);
+      return;
+    }
+    const seq = ++whatIfSeq.current;
+    setWhatIfLoading(true);
+    const models: ModelKey[] = ["cardiovascular", "diabetes"];
+    Promise.all(
+      models.map((key) =>
+        api.diseasePredict({
+          model_key: key,
+          features: interventionValues,
+          include_pubmed: false,
+          include_llm: false,
+        })
+      )
+    )
+      .then(([cvd, diabetes]) => {
+        if (whatIfSeq.current !== seq) return;
+        setWhatIf({ cardiovascular: cvd.prediction.risk, diabetes: diabetes.prediction.risk });
+      })
+      .catch(() => {
+        if (whatIfSeq.current === seq) setWhatIf(null);
+      })
+      .finally(() => {
+        if (whatIfSeq.current === seq) setWhatIfLoading(false);
+      });
+  }, [baseline, interventionValues, interventions.length]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => predict(false), 280);
@@ -233,6 +361,71 @@ export function DiseaseTriagePage() {
                   </button>
                 </div>
               </div>
+              <div className="rounded-lg border border-hairline bg-canvas/50 p-3" data-testid="whatif-controls">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="eyebrow flex items-center gap-1.5">
+                    <FlaskConical className="h-3 w-3 text-accent" /> Clinical What-If
+                  </div>
+                  {baseline && (
+                    <button
+                      type="button"
+                      data-testid="unlock-baseline"
+                      onClick={unlockBaseline}
+                      className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink"
+                    >
+                      Unlock
+                    </button>
+                  )}
+                </div>
+                {!baseline ? (
+                  <>
+                    <p className="mt-2 text-[10px] leading-4 text-muted">
+                      Freeze this patient snapshot, then toggle realistic interventions.
+                    </p>
+                    <Button
+                      data-testid="lock-baseline"
+                      size="sm"
+                      className="mt-2.5 w-full"
+                      onClick={() => void lockBaseline()}
+                      disabled={!prediction}
+                    >
+                      <Lock className="h-3.5 w-3.5" /> Lock Baseline &amp; Simulate Interventions
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-1.5 font-mono text-[9px] text-muted">
+                      Baseline locked · {interventions.length} active
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {INTERVENTIONS.map((item) => {
+                        const active = interventions.includes(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-testid={"intervention-" + item.id}
+                            aria-pressed={active}
+                            title={item.note}
+                            onClick={() => toggleIntervention(item.id)}
+                            className={cn(
+                              "rounded-full border px-2.5 py-1 font-mono text-[8.5px] uppercase tracking-[0.06em] transition-colors",
+                              active
+                                ? "border-safe/45 bg-safe/15 text-safe"
+                                : "border-hairline bg-panel text-muted hover:text-ink"
+                            )}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 font-mono text-[8px] leading-4 text-muted">
+                      Interventions apply to the locked snapshot only.
+                    </p>
+                  </>
+                )}
+              </div>
               {FEATURES.map((feature) => (
                 <div key={feature.key}>
                   <div className="flex items-baseline justify-between gap-2">
@@ -248,6 +441,7 @@ export function DiseaseTriagePage() {
                     max={feature.max}
                     step={feature.step}
                     value={[values[feature.key]]}
+                    disabled={baseline !== null}
                     onValueChange={(next) => setValues((current) => ({ ...current, [feature.key]: next[0] }))}
                   />
                 </div>
@@ -336,6 +530,86 @@ export function DiseaseTriagePage() {
               </CardContent>
             </Card>
           </div>
+
+          {baseline && (
+            <Card data-testid="whatif-panel">
+              <CardHeader className="flex-row items-center justify-between">
+                <CardTitle>Baseline vs Post-Intervention</CardTitle>
+                <Badge tone={interventions.length ? "accent" : "neutral"}>
+                  {whatIfLoading ? "recalculating" : interventions.length + " active"}
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="rounded-lg border border-hairline bg-canvas/50 px-3 py-2 font-mono text-[9px] leading-4 text-muted">
+                  Locked snapshot · toggling chips recalculates both models live. Δ is exact
+                  post − baseline in percentage points. Tree ensembles can be locally
+                  non-monotonic at out-of-distribution corners.
+                </p>
+                {(["cardiovascular", "diabetes"] as ModelKey[]).map((key) => {
+                  const base = baseline.risks[key];
+                  const post = interventions.length ? whatIf?.[key] ?? null : base;
+                  const delta = base != null && post != null ? (post - base) * 100 : null;
+                  const improved = delta != null && delta < 0;
+                  return (
+                    <div key={key} data-testid={"whatif-" + key}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="text-[11px] font-medium text-ink">{MODEL_LABELS[key]}</span>
+                        <span
+                          data-testid={"whatif-" + key + "-delta"}
+                          className={cn(
+                            "font-mono text-[11px]",
+                            improved ? "text-safe" : delta != null && delta > 0 ? "text-alert" : "text-muted"
+                          )}
+                        >
+                          {base == null || post == null
+                            ? "--"
+                            : pct(base) +
+                              " → " +
+                              pct(post) +
+                              " (Δ " +
+                              (delta! >= 0 ? "+" : "") +
+                              delta!.toFixed(1) +
+                              "%)"}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="w-14 shrink-0 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
+                            Baseline
+                          </span>
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800/80">
+                            <div
+                              className="h-full rounded-full bg-muted/50"
+                              style={{ width: Math.max(0, Math.min(100, (base ?? 0) * 100)) + "%" }}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-14 shrink-0 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
+                            Post
+                          </span>
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800/80">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all duration-500",
+                                improved ? "bg-safe" : "bg-alert"
+                              )}
+                              style={{ width: Math.max(0, Math.min(100, (post ?? 0) * 100)) + "%" }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                {interventions.length > 0 && (
+                  <p className="border-t border-hairline pt-2 font-mono text-[8px] leading-4 text-muted">
+                    Active: {interventions.map((id) => INTERVENTIONS.find((item) => item.id === id)?.label).join(" · ")}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardContent className="pt-5">

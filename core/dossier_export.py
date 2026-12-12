@@ -920,6 +920,8 @@ def _spec_mutation_docking(ctx: dict[str, Any]) -> dict[str, Any]:
         ],
     }
     notes = _clean(ctx.get("notes"), 220)
+    protparam = _dict(ctx.get("protparam"))
+    protparam_ok = bool(protparam.get("ok"))
     references = _references(
         [
             (f"RCSB {pdb_id}", ctx.get("source") or f"https://www.rcsb.org/structure/{pdb_id}"),
@@ -957,6 +959,18 @@ def _spec_mutation_docking(ctx: dict[str, Any]) -> dict[str, Any]:
         "secondary_tables": [
             secondary,
             {
+                "title": "Developability · ProtParam",
+                "note": "BioPython ProteinAnalysis",
+                "headers": ["Metric", "Value", "Metric", "Value"],
+                "widths": [1.1, 1.0, 1.1, 1.0],
+                "rows": [
+                    ["MW (kDa)", _num(protparam.get("mw_kda"), 2) if protparam_ok else "--", "pI", _num(protparam.get("isoelectric_point"), 2) if protparam_ok else "--"],
+                    ["GRAVY", _num(protparam.get("gravy"), 3) if protparam_ok else "--", "Instability", _num(protparam.get("instability_index"), 1) if protparam_ok else "--"],
+                    ["Stable", ("yes" if protparam.get("is_stable") else "no") if protparam_ok else "--", "Aromaticity", _num(protparam.get("aromaticity"), 3) if protparam_ok else "--"],
+                    ["Helix", _pct(protparam.get("helix_frac")) if protparam_ok else "--", "Sheet", _pct(protparam.get("sheet_frac")) if protparam_ok else "--"],
+                ],
+            },
+            {
                 "title": "Preset metadata",
                 "note": pdb_id,
                 "headers": ["Field", "Value", "Field", "Value"],
@@ -975,6 +989,7 @@ def _spec_mutation_docking(ctx: dict[str, Any]) -> dict[str, Any]:
             "Contacts are computed from heavy-atom coordinates with BioPython/RDKit; the closest interaction per residue is retained.",
             "Hydrogen bonds are donor-acceptor N/O pairs <= 3.5 A; hydrophobic contacts are C-C pairs <= 4.0 A; clashes are < 2.5 A.",
             "Covalent C-S contacts <= 2.05 A are classified as covalent rather than steric clashes. BRAF WT uses a docked Vemurafenib pose in 4MNE chain B.",
+            "Developability metrics are computed with BioPython ProtParam; instability index < 40 is predicted stable in vitro.",
         ],
         "references": references,
         "limitations": "Cached coordinates and geometric rules are approximations. Contact classification does not replace a curated structural or biochemical assay.",
