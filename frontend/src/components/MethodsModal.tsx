@@ -69,7 +69,7 @@ export function MethodsModal({ open, tab, onClose, onTab }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label="Methods and validation"
-        className="relative flex max-h-[86vh] w-[min(94vw,820px)] flex-col overflow-hidden rounded-2xl border border-hairline bg-panel shadow-2xl"
+        className="relative flex max-h-[86vh] w-[min(94vw,820px)] flex-col overflow-hidden rounded-xl border border-hairline bg-panel shadow-panel"
       >
         <header className="flex items-start justify-between gap-3 border-b border-hairline px-5 py-4">
           <div>
@@ -119,7 +119,7 @@ export function MethodsModal({ open, tab, onClose, onTab }: Props) {
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full min-w-[560px] text-left text-[11px]">
                     <thead>
-                      <tr className="border-b border-hairline font-mono text-[8px] uppercase tracking-[0.14em] text-muted">
+                      <tr className="border-b border-hairline text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">
                         <th className="py-2 pr-3">Dataset</th>
                         <th className="py-2 pr-3">Coverage</th>
                         <th className="py-2 pr-3">Access</th>
@@ -145,9 +145,9 @@ export function MethodsModal({ open, tab, onClose, onTab }: Props) {
                 <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {BENCHMARKS.map(([label, value, note]) => (
                     <div key={label} className="rounded-lg border border-hairline bg-canvas/50 px-3 py-2">
-                      <div className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted">{label}</div>
+                      <div className="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">{label}</div>
                       <div className="mt-1 font-mono text-sm font-semibold text-ink">{value}</div>
-                      <div className="font-mono text-[8px] text-muted">{note}</div>
+                      <div className="text-[9px] text-muted">{note}</div>
                     </div>
                   ))}
                 </div>

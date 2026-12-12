@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Compass, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const STEPS = [
   {
@@ -76,12 +77,12 @@ export function GuidedTour({ variant = "studio" }: { variant?: "studio" | "landi
         onClick={start}
         title="30-second guided tour"
         className={cn(
-          "inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-panel/70 px-3 text-[10px] font-medium text-muted transition-colors hover:border-accent/40 hover:text-accent",
-          variant === "landing" && "h-9 px-3.5 text-[11px]"
+          "inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline bg-panel px-2.5 text-[11px] font-semibold text-muted transition-colors hover:border-hairline-hover hover:text-ink",
+          variant === "landing" && "px-3"
         )}
       >
-        <Compass className="h-3.5 w-3.5" />
-        Quick Tour
+        <Compass className="h-4 w-4" strokeWidth={1.5} />
+        <span className="hidden xl:inline">Quick Tour</span>
       </button>
 
       {open && (
@@ -89,63 +90,50 @@ export function GuidedTour({ variant = "studio" }: { variant?: "studio" | "landi
           data-testid="guided-tour"
           role="dialog"
           aria-label="Guided tour"
-          className="fixed bottom-4 right-4 z-[130] w-[min(92vw,380px)] rounded-2xl border border-hairline bg-panel p-4 shadow-2xl"
+          className="fixed bottom-5 right-5 z-[130] w-[min(92vw,390px)] rounded-xl border border-hairline bg-panel p-5 shadow-panel"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="font-mono text-[8px] uppercase tracking-[0.18em] text-accent">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-accent">
               Step {index + 1} / {STEPS.length} · {step.tag}
             </div>
             <button
               type="button"
               aria-label="Dismiss tour"
               onClick={() => setOpen(false)}
-              className="grid h-6 w-6 place-items-center rounded border border-hairline text-muted transition-colors hover:text-ink"
+              className="grid h-6 w-6 place-items-center rounded-md border border-hairline text-muted transition-colors hover:bg-elevated hover:text-ink"
             >
-              <X className="h-3 w-3" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="mt-2 flex gap-1">
+          <div className="mt-3 flex gap-1">
             {STEPS.map((item, stepIndex) => (
               <span
                 key={item.route}
-                className={cn(
-                  "h-1 flex-1 rounded-full",
-                  stepIndex <= index ? "bg-accent" : "bg-hairline"
-                )}
+                className={cn("h-1 flex-1 rounded-full", stepIndex <= index ? "bg-accent" : "bg-hairline")}
               />
             ))}
           </div>
 
-          <h3 className="mt-3 text-sm font-semibold tracking-tight text-ink">{step.title}</h3>
-          <p className="mt-1 text-[11px] leading-5 text-muted">{step.body}</p>
+          <h3 className="mt-4 text-base font-semibold tracking-tight text-ink">{step.title}</h3>
+          <p className="mt-1.5 text-xs leading-6 text-muted">{step.body}</p>
 
-          <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="mt-4 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink"
+              className="text-[11px] font-medium text-muted transition-colors hover:text-ink"
             >
               Skip tour
             </button>
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={back}
-                disabled={index === 0}
-                className="rounded-md border border-hairline px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink disabled:opacity-40"
-              >
+              <Button type="button" variant="secondary" size="sm" onClick={back} disabled={index === 0}>
                 Back
-              </button>
-              <button
-                type="button"
-                data-testid="tour-next"
-                onClick={next}
-                className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-canvas transition-transform hover:-translate-y-0.5"
-              >
+              </Button>
+              <Button type="button" size="sm" data-testid="tour-next" onClick={next}>
                 {index === STEPS.length - 1 ? "Finish" : "Next"}
                 {index < STEPS.length - 1 && <ArrowRight className="h-3 w-3" />}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

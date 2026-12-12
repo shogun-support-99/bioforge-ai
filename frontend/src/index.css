@@ -3,70 +3,77 @@
 @tailwind utilities;
 
 /* ============================================================
-   BioForge AI · UI v5 — True Carbon Dark + Crisp Porcelain Light
-   Anti-Slop Design System: zero neon, zero fake data, surgical precision
+   BioForge AI · UI v7 — Precision Workstation
+   Carbon dark + Porcelain light. One cobalt accent. No glow.
    ============================================================ */
 
 :root {
   color-scheme: light;
 
-  /* Crisp Porcelain Light (default) */
-  --bf-bg: #F7F8FA;
-  --bf-surface: #FFFFFF;
-  --bf-border: #E4E4E7;
-  --bf-ink: #09090B;
-  --bf-muted: #71717A;
-  --bf-grid: rgba(9, 9, 11, 0.04);
-  --bf-teal: #0F766E;
-  --bf-violet: #7C6CF6;
-  --bf-radius: 14px;
+  --bf-bg: #fafafa;
+  --bf-surface: #ffffff;
+  --bf-elevated: #f4f4f5;
+  --bf-border: #e4e4e7;
+  --bf-ink: #09090b;
+  --bf-muted: #52525b;
+  --bf-accent: #3b82f6;
+  --bf-safe: #10b981;
+  --bf-alert: #e11d48;
+  --bf-amber: #d97706;
+  --bf-teal: #10b981;
+  --bf-radius: 12px;
 
-  /* channel values for Tailwind /alpha modifiers */
-  --bf-canvas-rgb: 247 248 250;
+  --bf-canvas-rgb: 250 250 250;
   --bf-surface-rgb: 255 255 255;
+  --bf-elevated-rgb: 244 244 245;
   --bf-border-rgb: 228 228 231;
   --bf-ink-rgb: 9 9 11;
-  --bf-muted-rgb: 113 113 122;
-  --bf-accent-rgb: 20 184 166;
+  --bf-muted-rgb: 82 82 91;
+  --bf-accent-rgb: 59 130 246;
   --bf-violet-rgb: 124 108 246;
-  --bf-sunken-rgb: 239 239 242;
+  --bf-sunken-rgb: 244 244 245;
   --bf-hairline-hover-rgb: 212 212 216;
-  --bf-glass: rgba(255, 255, 255, 0.8);
-  --bf-shadow: 0 2px 12px -4px rgba(9, 9, 11, 0.06);
+  --bf-glass: rgba(255, 255, 255, 0.86);
+  --bf-shadow: 0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px -18px rgba(9, 9, 11, 0.18);
 }
 
 [data-theme="carbon"] {
   color-scheme: dark;
 
-  /* True Carbon Dark (zero neon) */
-  --bf-bg: #09090B;
+  --bf-bg: #09090b;
   --bf-surface: #111113;
-  --bf-border: #27272A;
-  --bf-ink: #FAFAFA;
-  --bf-muted: #71717A;
-  --bf-grid: rgba(250, 250, 250, 0.04);
-  --bf-teal: #14B8A6;
-  --bf-violet: #818CF8;
+  --bf-elevated: #18181b;
+  --bf-border: #27272a;
+  --bf-ink: #fafafa;
+  --bf-muted: #a1a1aa;
+  --bf-accent: #3b82f6;
+  --bf-safe: #10b981;
+  --bf-alert: #e11d48;
+  --bf-amber: #d97706;
+  --bf-teal: #10b981;
 
   --bf-canvas-rgb: 9 9 11;
   --bf-surface-rgb: 17 17 19;
+  --bf-elevated-rgb: 24 24 27;
   --bf-border-rgb: 39 39 42;
   --bf-ink-rgb: 250 250 250;
-  --bf-muted-rgb: 113 113 122;
-  --bf-accent-rgb: 20 184 166;
+  --bf-muted-rgb: 161 161 170;
+  --bf-accent-rgb: 59 130 246;
   --bf-violet-rgb: 129 140 248;
-  --bf-sunken-rgb: 17 17 19;
+  --bf-sunken-rgb: 24 24 27;
   --bf-hairline-hover-rgb: 63 63 70;
-  --bf-glass: rgba(17, 17, 19, 0.8);
-  --bf-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.4);
+  --bf-glass: rgba(17, 17, 19, 0.86);
+  --bf-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 14px 40px -24px rgba(0, 0, 0, 0.7);
 }
 
 * {
   border-color: rgb(var(--bf-border-rgb));
+  box-sizing: border-box;
 }
 
 html {
   scroll-behavior: smooth;
+  background: var(--bf-bg);
 }
 
 body {
@@ -74,15 +81,45 @@ body {
   min-height: 100vh;
   background-color: var(--bf-bg);
   color: var(--bf-ink);
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "ss01" on, "cv11" on;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
 ::selection {
-  background: rgb(var(--bf-accent-rgb) / 0.26);
+  background: rgb(var(--bf-accent-rgb) / 0.2);
   color: var(--bf-ink);
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--bf-accent-rgb) / 0.7);
+  outline-offset: 2px;
 }
 
 ::-webkit-scrollbar {
@@ -90,47 +127,30 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: rgb(var(--bf-canvas-rgb));
+  background: var(--bf-bg);
 }
 ::-webkit-scrollbar-thumb {
   background: rgb(var(--bf-border-rgb));
   border-radius: 999px;
-  border: 2px solid rgb(var(--bf-canvas-rgb));
+  border: 2px solid var(--bf-bg);
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgb(var(--bf-hairline-hover-rgb));
 }
 
-/* ---------- Swiss FUI grid + spatial primitives ---------- */
-
-.fui-grid {
-  background-image:
-    linear-gradient(to right, var(--bf-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--bf-grid) 1px, transparent 1px);
-  background-size: 28px 28px;
+kbd {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-.fui-grid-lg {
-  background-image:
-    linear-gradient(to right, var(--bf-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--bf-grid) 1px, transparent 1px);
-  background-size: 112px 112px;
-}
-
-.studio-grid {
-  background-image:
-    linear-gradient(to right, var(--bf-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--bf-grid) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-.bento-shell {
+option {
   background: var(--bf-surface);
-  border: 1px solid var(--bf-border);
-  border-radius: var(--bf-radius);
-  box-shadow: var(--bf-shadow);
+  color: var(--bf-ink);
 }
 
+/* ---------- Surfaces ---------- */
+
+.bento-shell,
 .hairline-card {
   background: var(--bf-surface);
   border: 1px solid var(--bf-border);
@@ -140,131 +160,68 @@ body {
 
 .glass {
   background: var(--bf-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--bf-border);
 }
 
-/* corner registration brackets: <CornerBrackets /> wraps a canvas */
-.bf-corner {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border-color: rgb(var(--bf-accent-rgb) / 0.55);
-  border-style: solid;
-  pointer-events: none;
-}
-
-/* axis tick ruler */
-.bf-axis-x {
-  background-image: repeating-linear-gradient(
-    to right,
-    rgb(var(--bf-muted-rgb) / 0.45) 0 1px,
-    transparent 1px 14px
-  );
-}
-.bf-axis-y {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgb(var(--bf-muted-rgb) / 0.45) 0 1px,
-    transparent 1px 14px
-  );
-}
-
-@keyframes bf-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.bf-marquee {
-  animation: bf-marquee 42s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .bf-marquee { animation: none; }
-}
-
-@keyframes bf-pulse-node {
-  0%, 100% { opacity: 0.35; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.35); }
-}
-.bf-node-pulse { animation: bf-pulse-node 3.2s ease-in-out infinite; }
+/* ---------- Type ---------- */
 
 @layer components {
   .mono-num {
     font-family: "JetBrains Mono", ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
   }
 
   .eyebrow {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-size: 0.64rem;
-    letter-spacing: 0.24em;
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--bf-muted);
   }
 
-  .border-beam {
-    position: relative;
-    isolation: isolate;
-  }
-  .border-beam::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1px;
-    background: conic-gradient(
-      from var(--beam-angle, 0deg),
-      transparent 0deg,
-      transparent 300deg,
-      rgb(var(--bf-accent-rgb)) 330deg,
-      rgb(var(--bf-accent-rgb) / 0.55) 345deg,
-      transparent 360deg
-    );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 240ms ease;
-    animation: beam-spin 4.5s linear infinite;
-    pointer-events: none;
-  }
-  .border-beam:hover::before {
-    opacity: 1;
+  .display-serif {
+    font-family: "Instrument Serif", ui-serif, Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
   }
 
-  @keyframes beam-spin {
-    to {
-      --beam-angle: 360deg;
-    }
-  }
-
-  .metric-ticker {
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-@property --beam-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@layer utilities {
   .text-balance {
     text-wrap: balance;
   }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
 }
 
-/* ---------- Legacy zinc utilities re-bound to v5 tokens ----------
-   v3/v4 pages used zinc ramp and black overlays. Re-bind for v5 tokens. */
+/* ---------- Data tables ---------- */
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+thead th {
+  color: var(--bf-muted);
+  font-weight: 600;
+}
+
+tbody tr {
+  transition: background-color 140ms ease;
+}
+
+tbody tr:hover {
+  background-color: rgb(var(--bf-elevated-rgb) / 0.55);
+}
+
+td,
+th {
+  vertical-align: middle;
+}
+
+/* ---------- Compatibility for older zinc utilities ---------- */
+
 .text-zinc-400,
 .text-zinc-500,
 .text-zinc-600,
@@ -284,49 +241,166 @@ body {
 .bg-white\/5,
 .bg-white\/\[0\.03\],
 .bg-white\/\[0\.04\] {
-  background-color: rgb(var(--bf-surface-rgb) / 0.55);
+  background-color: rgb(var(--bf-elevated-rgb) / 0.7);
 }
+
 [data-theme="carbon"] .bg-white\/5,
 [data-theme="carbon"] .bg-white\/\[0\.03\],
 [data-theme="carbon"] .bg-white\/\[0\.04\] {
-  background-color: rgb(255 255 255 / 0.045);
+  background-color: rgb(255 255 255 / 0.04);
 }
 
-[cmdk-overlay] {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  background: rgb(9 9 11 / 0.55);
-  backdrop-filter: blur(6px);
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-[cmdk-dialog] {
-  z-index: 100;
+/* ---------- Workstation page rhythm ---------- */
+
+.workstation-page {
+  font-size: 13px;
 }
 
-kbd {
+.workstation-page > header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--bf-border);
+}
+
+.workstation-page > header h1 {
+  margin-top: 0.35rem;
+  font-size: clamp(1.5rem, 2vw, 1.75rem) !important;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.workstation-page > header p {
+  margin-top: 0.45rem;
+  max-width: 680px;
+  font-size: 12.5px !important;
+  line-height: 1.7;
+}
+
+.workstation-page .eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.workstation-page table thead th {
+  font-size: 9.5px !important;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+
+.workstation-page table tbody td {
+  font-size: 11px !important;
+  line-height: 1.5;
+}
+
+.workstation-page table tbody th {
+  font-size: 10px !important;
+}
+
+.workstation-page [class*="text-[8px]"] {
+  font-size: 9px !important;
+}
+
+.workstation-page [class*="text-[9px]"] {
+  font-size: 10px !important;
+}
+
+.workstation-page [class*="text-[10px]"] {
+  font-size: 11px !important;
+}
+
+.workstation-page [class*="text-[11px]"] {
+  font-size: 11.5px !important;
+}
+
+.workstation-page [class*="text-[11.5px]"] {
+  font-size: 12px !important;
+}
+
+.workstation-page .bento-shell {
+  overflow: hidden;
+}
+
+.workstation-page input,
+.workstation-page select,
+.workstation-page textarea {
+  border-radius: 8px;
+}
+
+.workstation-page ::selection {
+  background: rgb(var(--bf-accent-rgb) / 0.2);
+}
+
+@media (max-width: 767px) {
+  .workstation-page > header {
+    padding-bottom: 0.75rem;
+  }
+}
+
+
+/* Typography discipline: mono is reserved for values, not chrome. */
+body {
+  word-spacing: 0.055em;
+}
+
+.workstation-page button.font-mono,
+.workstation-page a.font-mono,
+.workstation-page table thead th,
+.workstation-page table tbody th {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif !important;
+}
+
+.workstation-page button.font-mono {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.workstation-page table tbody td.font-mono,
+.workstation-page [class*="font-mono"] .mono-num {
   font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 
-/* ---------- Anti-Slop Enforcement ----------
-   Every neon glow, radial teal fog and glowing text-shadow is neutralised.
-   Selectors use attribute matching so no escaped arbitrary-class syntax is
-   emitted (keeps the CSS build warning-free). */
-[class*="shadow-glow"],
-[class*="neon-glow"] {
-  box-shadow: none !important;
+[data-testid="compare-drawer"] table th,
+[data-testid="methods-modal"] table th {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  text-transform: none;
 }
 
-[class*="radial-gradient"][class*="teal"],
-[class*="bg-gradient-radial"] {
-  background-image: none !important;
+[data-testid="compare-drawer"] header h2 {
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
 }
 
-[class*="text-shadow"] {
-  text-shadow: none !important;
+
+
+h1,
+h2,
+h3 {
+  word-spacing: 0.1em;
 }
 
-.nav-active-indicator {
-  background: rgb(var(--bf-accent-rgb));
-  box-shadow: none;
+button,
+a {
+  word-spacing: 0.08em;
+}
+
+.workstation-page > header h1 {
+  letter-spacing: -0.015em !important;
+  word-spacing: 0.18em;
+}
+
+.display-serif {
+  word-spacing: 0.06em;
 }

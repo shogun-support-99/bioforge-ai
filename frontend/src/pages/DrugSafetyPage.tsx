@@ -400,7 +400,7 @@ export function DrugSafetyPage() {
       setInteraction(data);
       setBrief(data.llm);
       if (data.llm && !data.llm.ok) {
-        setError(data.llm.error ?? "The free-LLM fleet did not return a synthesis.");
+        setError(data.llm.error ?? "The model service did not return a synthesis.");
       }
     } catch (exc) {
       setError(exc instanceof Error ? exc.message : "AI synthesis failed.");
@@ -413,7 +413,7 @@ export function DrugSafetyPage() {
     summary?.risk_level === "high" ? "alert" : summary?.risk_level === "moderate" ? "amber" : "safe";
 
   return (
-    <div className="space-y-5">
+    <div className="workstation-page space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="eyebrow">Module 04 · Pharmacovigilance</div>
@@ -882,7 +882,7 @@ export function DrugSafetyPage() {
               </div>
             ) : (
               <p className="text-[11px] leading-6 text-muted">
-                Ask the free-model fleet for a four-to-six sentence safety brief grounded in the
+                Ask the model service for a four-to-six sentence safety brief grounded in the
                 curated CYP450 and CPIC findings shown above.
               </p>
             )}

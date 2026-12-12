@@ -148,7 +148,7 @@ export function CompareDrawer({ open, onClose }: Props) {
                 {count} / {BENCH_LIMIT}
               </Badge>
             </div>
-            <p className="mt-1 max-w-xl text-[11px] leading-5 text-muted">
+            <p className="mt-1 max-w-xl text-xs leading-5 text-muted">
               Pinned molecules persist in this browser. Best QED, SA score, Tox21, hERG and PAINS = 0
               are highlighted in emerald.
             </p>
@@ -205,7 +205,7 @@ export function CompareDrawer({ open, onClose }: Props) {
             <table className="w-full min-w-[720px] border-collapse text-left">
               <thead className="sticky top-0 z-10 bg-panel">
                 <tr className="border-b border-hairline">
-                  <th className="w-28 px-3 py-2 font-mono text-[8px] uppercase tracking-[0.14em] text-muted">
+                  <th className="w-28 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">
                     Metric
                   </th>
                   {entries.map((entry) => (
@@ -256,7 +256,7 @@ export function CompareDrawer({ open, onClose }: Props) {
                 {METRICS.map((metric) => (
                   <tr key={metric.key} className="border-b border-hairline/60">
                     <th
-                      className="px-3 py-2 text-left font-mono text-[9px] uppercase tracking-[0.12em] text-muted"
+                      className="px-3 py-2 text-left text-[10px] font-semibold text-muted"
                       title={metric.title}
                     >
                       {metric.label}
@@ -278,7 +278,7 @@ export function CompareDrawer({ open, onClose }: Props) {
                   </tr>
                 ))}
                 <tr className="border-b border-hairline/60">
-                  <th className="px-3 py-2 text-left font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                  <th className="px-3 py-2 text-left text-[10px] font-semibold text-muted">
                     SMILES
                   </th>
                   {entries.map((entry) => (
@@ -294,7 +294,7 @@ export function CompareDrawer({ open, onClose }: Props) {
           </div>
         )}
 
-        <footer className="border-t border-hairline px-4 py-2 font-mono text-[8px] text-muted">
+        <footer className="border-t border-hairline px-4 py-2 text-[10px] text-muted">
           Drug-likeness comparison only · computational hypotheses, not assay results.
         </footer>
       </section>

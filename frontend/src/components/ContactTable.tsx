@@ -172,7 +172,7 @@ export function ContactTable({
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-2">
-                      <div className="hidden h-1 w-16 overflow-hidden rounded-full bg-zinc-800 md:block">
+                      <div className="hidden h-1 w-16 overflow-hidden rounded-full bg-elevated md:block">
                         <div
                           className={cn(
                             "h-full rounded-full",

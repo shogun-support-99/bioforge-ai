@@ -166,7 +166,7 @@ def check_bench(browser: Browser, width: int, height: int, theme: str) -> tuple[
         wait_text(page, "closest-fda", r"Gefitinib", timeout=40)
         page.get_by_test_id("pin-bench").click()
         page.get_by_test_id("pin-notice").wait_for(state="visible", timeout=10000)
-        wait_text(page, "bench-pill", r"Bench \(1\)", timeout=10000)
+        wait_text(page, "bench-pill", r"Lab Bench\s*1\b", timeout=15)
 
         page.goto(
             BASE + HIT_TO_LEAD + "?smiles=" + quote(ASPIRIN) + "&name=Aspirin",
@@ -175,7 +175,7 @@ def check_bench(browser: Browser, width: int, height: int, theme: str) -> tuple[
         wait_text(page, "closest-fda", r"Aspirin", timeout=40)
         page.get_by_test_id("pin-bench").click()
         page.get_by_test_id("pin-notice").wait_for(state="visible", timeout=10000)
-        wait_text(page, "bench-pill", r"Bench \(2\)", timeout=10000)
+        wait_text(page, "bench-pill", r"Lab Bench\s*2\b", timeout=15)
 
         page.get_by_test_id("bench-pill").click()
         page.get_by_test_id("compare-drawer").wait_for(state="visible", timeout=10000)

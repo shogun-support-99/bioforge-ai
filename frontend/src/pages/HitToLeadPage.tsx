@@ -421,14 +421,14 @@ export function HitToLeadPage() {
 
   const chartPoints = rows.map((row) => ({
     ...row,
-    fill: row.herg > 0.6 ? "var(--bf-alert)" : row.herg > 0.3 ? "var(--bf-amber)" : "var(--bf-safe)",
+    fill: row.herg > 0.6 ? "#E11D48" : row.herg > 0.3 ? "#D97706" : "#10B981",
   }));
 
   const ranking = [...rows].sort((a, b) => b.score - a.score).slice(0, 6);
   const workbenchPoints = rows.map((row) => ({
     ...row,
     current: false,
-    fill: row.herg > 0.6 ? "var(--bf-alert)" : row.herg > 0.3 ? "var(--bf-amber)" : "var(--bf-safe)",
+    fill: row.herg > 0.6 ? "#E11D48" : row.herg > 0.3 ? "#D97706" : "#10B981",
   }));
   if (inspection) {
     workbenchPoints.push({
@@ -439,7 +439,7 @@ export function HitToLeadPage() {
       tox21: inspection.admet.tox21 ?? 0,
       herg: inspection.admet.herg ?? 0,
       current: true,
-      fill: "var(--bf-accent)",
+      fill: "#3B82F6",
     });
   }
 
@@ -497,7 +497,7 @@ export function HitToLeadPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="workstation-page space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="eyebrow">Module 01 · Screening</div>
@@ -507,14 +507,14 @@ export function HitToLeadPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-full border border-hairline bg-canvas/60 p-0.5 font-mono text-[9px] uppercase tracking-[0.12em]">
+          <div className="flex items-center rounded-lg border border-hairline bg-elevated p-0.5 text-[11px] font-semibold">
             <button
               type="button"
               data-testid="mode-single"
               onClick={() => setScreenMode("single")}
               className={cn(
-                "rounded-full px-2.5 py-1 transition-colors",
-                screenMode === "single" ? "bg-accent text-canvas" : "text-muted hover:text-ink"
+                "rounded-md px-3 py-1.5 transition-colors",
+                screenMode === "single" ? "bg-accent text-white" : "text-muted hover:text-ink"
               )}
             >
               Single
@@ -524,8 +524,8 @@ export function HitToLeadPage() {
               data-testid="mode-batch"
               onClick={() => setScreenMode("batch")}
               className={cn(
-                "rounded-full px-2.5 py-1 transition-colors",
-                screenMode === "batch" ? "bg-accent text-canvas" : "text-muted hover:text-ink"
+                "rounded-md px-3 py-1.5 transition-colors",
+                screenMode === "batch" ? "bg-accent text-white" : "text-muted hover:text-ink"
               )}
             >
               Batch (25)
@@ -768,7 +768,7 @@ export function HitToLeadPage() {
                         <Cell
                           key={String(point.name) + index}
                           fill={point.fill}
-                          stroke={point.current ? "var(--bf-accent)" : "transparent"}
+                          stroke={point.current ? "#3B82F6" : "transparent"}
                           strokeWidth={point.current ? 2 : 0}
                         />
                       ))}
@@ -1075,7 +1075,7 @@ export function HitToLeadPage() {
                           }}
                         />
                         <ReferenceLine x={0.5} stroke="var(--bf-muted)" strokeDasharray="4 4" />
-                        <ReferenceLine y={0.3} stroke="var(--bf-alert)" strokeDasharray="4 4" opacity={0.5} />
+                        <ReferenceLine y={0.3} stroke="#E11D48" strokeDasharray="4 4" opacity={0.5} />
                         <Scatter data={chartPoints} name="Analogs">
                           {chartPoints.map((point) => (
                             <Cell key={point.name} fill={point.fill} />
@@ -1094,7 +1094,7 @@ export function HitToLeadPage() {
                 <TabsContent value="critique">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="max-w-xl text-[11px] leading-5 text-muted">
-                      A free model reviews the top analogs with the same quantitative context used by the v1 page.
+                      The model reviews the top analogs with the same quantitative context used by the v1 page.
                     </p>
                     <Button size="sm" onClick={askCritic} disabled={critiquing || !preset}>
                       {critiquing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}

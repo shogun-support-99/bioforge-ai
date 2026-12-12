@@ -7,7 +7,7 @@ export function Badge({
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & { tone?: "neutral" | "accent" | "safe" | "alert" | "amber" }) {
   const tones = {
-    neutral: "border-hairline bg-white/[0.03] text-muted",
+    neutral: "border-hairline bg-elevated text-muted",
     accent: "border-accent/30 bg-accent/10 text-accent",
     safe: "border-safe/30 bg-safe/10 text-safe",
     alert: "border-alert/30 bg-alert/10 text-alert",
@@ -16,7 +16,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em]",
+        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-semibold",
         tones[tone],
         className
       )}

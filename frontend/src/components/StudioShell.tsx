@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Command } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
-  Activity,
   BookOpen,
-  Command as CommandIcon,
   Copy,
   Dna,
   FlaskConical,
@@ -27,6 +25,8 @@ import { DossierExport } from "@/components/DossierExport";
 import { GuidedTour } from "@/components/GuidedTour";
 import { MethodsModal, type MethodsTab } from "@/components/MethodsModal";
 import { ThemeToggle, type BfTheme } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLabBench } from "@/context/LabBenchContext";
 import { useAgentContext } from "@/lib/agentContext";
 
@@ -174,279 +174,296 @@ export function StudioShell() {
   }
 
   return (
-    <div data-theme={theme} className="relative min-h-screen bg-canvas">
-      <div className="pointer-events-none fixed inset-0 fui-grid opacity-50" />
-
-      <aside
-        className={cn(
-          "fixed bottom-3 left-3 top-3 z-40 flex w-[68px] flex-col rounded-[14px] bento-shell p-2 transition-[width] duration-300 md:w-[212px]",
-          collapsed && "md:w-[76px]"
-        )}
-      >
-        <Link to="/" className="flex h-[56px] items-center gap-2.5 px-1.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-canvas/60">
-            <Dna className="h-5 w-5 text-ink" strokeWidth={1.5} />
-          </span>
-          <div className={cn("hidden min-w-0 md:block", collapsed && "md:hidden")}>
-            <div className="truncate text-[13px] font-bold tracking-[0.01em]">BIOFORGE AI</div>
-            <div className="truncate font-mono text-[8px] uppercase tracking-[0.14em] text-muted">
-              Spatial clinical platform
-            </div>
-          </div>
-        </Link>
-
-        <nav className="flex flex-col gap-1.5 mt-2">
-          <NavLink
-            to="/"
-            className="group flex items-center gap-2.5 rounded-full border border-transparent px-2.5 py-2.5 text-[12px] text-muted transition-colors hover:border-hairline hover:text-ink md:px-3.5"
-          >
-            <Home className="h-4 w-4 shrink-0" />
-            <span className={cn("hidden md:inline", collapsed && "md:hidden")}>Landing</span>
-          </NavLink>
-
-          {NAV.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  cn(
-                    "group relative flex items-center gap-2.5 rounded-full px-2.5 py-2.5 text-[12px] transition-all md:px-3.5",
-                    isActive
-                      ? "bg-accent text-canvas"
-                      : "border border-hairline bg-canvas/50 text-muted hover:border-hairline-hover hover:text-ink"
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span
-                      className={cn(
-                        "grid h-5 w-5 shrink-0 place-items-center rounded-full border font-mono text-[8px]",
-                        isActive ? "border-canvas/40" : "border-hairline text-muted"
-                      )}
-                    >
-                      {item.code}
-                    </span>
-                    <span className={cn("hidden truncate md:inline", collapsed && "md:hidden")}>{item.label}</span>
-                    <Icon className={cn("ml-auto hidden h-3.5 w-3.5 shrink-0 md:block", isActive ? "opacity-90" : "opacity-45", collapsed && "md:hidden")} />
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className={cn("mt-auto hidden space-y-2 md:block", collapsed && "md:hidden")}>
-          <div className="flex items-center gap-1.5 rounded-full border border-hairline bg-panel/70 px-2.5 py-1.5 font-mono text-[8px] text-muted">
-            <span className="flex items-center gap-1.5">
-              <span className={cn("h-1.5 w-1.5 rounded-full", health ? "bg-safe" : "bg-alert")} />
-              {health ? health.free_models + " models" : "API offline"}
+    <TooltipProvider delayDuration={250}>
+      <div data-theme={theme} className="relative min-h-screen bg-canvas">
+        <aside
+          className={cn(
+            "fixed inset-y-0 left-0 z-40 flex w-[68px] flex-col border-r border-hairline bg-panel transition-[width] duration-200 md:w-[236px]",
+            collapsed && "md:w-[76px]"
+          )}
+        >
+          <Link to="/" className="flex h-16 shrink-0 items-center gap-2.5 border-b border-hairline px-4">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-hairline bg-elevated">
+              <Dna className="h-[18px] w-[18px] text-ink" strokeWidth={1.5} />
             </span>
-          </div>
-        </div>
-
-        <div className="mt-auto flex flex-col gap-1 border-t border-hairline pt-2 md:mt-2">
-          <a
-            href="https://github.com/shogun-support-99/bioforge-ai"
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-2.5 rounded-full px-2.5 py-2 text-[11px] text-muted transition-colors hover:text-ink md:px-3"
-          >
-            <Github className="h-4 w-4 shrink-0" />
-            <span className={cn("hidden md:inline", collapsed && "md:hidden")}>Source</span>
-          </a>
-          <button
-            type="button"
-            onClick={() => setCollapsed((value) => !value)}
-            className="flex items-center gap-2.5 rounded-full px-2.5 py-2 text-[11px] text-muted transition-colors hover:text-ink md:px-3"
-            aria-label={collapsed ? "Expand rail" : "Collapse rail"}
-          >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4 shrink-0" /> : <PanelLeftClose className="h-4 w-4 shrink-0" />}
-            <span className={cn("hidden md:inline", collapsed && "md:hidden")}>Collapse rail</span>
-          </button>
-        </div>
-      </aside>
-
-      <div className={cn("relative min-h-screen pl-[80px] transition-[padding] duration-300 md:pl-[228px]", collapsed && "md:pl-[92px]")}>
-        <header className="sticky top-0 z-30 flex h-12 items-center gap-3 bg-canvas/85 px-3 backdrop-blur-xl lg:px-5">
-          <div className="flex min-w-0 items-center gap-2">
-            <Link to="/" className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted hover:text-ink">
-              Studio
-            </Link>
-            <span className="font-mono text-[9px] text-muted/50">/</span>
-            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">{current.code}</span>
-            <span className="font-mono text-[9px] text-muted/50">/</span>
-            <span className="truncate font-mono text-[9px] uppercase tracking-[0.16em] text-ink">{current.label}</span>
-          </div>
-
-          <div className="ml-auto flex items-center gap-2">
-            <div className="hidden items-center gap-3 rounded-full border border-hairline bg-panel/70 px-3 py-1.5 font-mono text-[8px] text-muted lg:flex">
-              <span className="flex items-center gap-1.5">
-                <span className={cn("h-1.5 w-1.5 rounded-full", health ? "bg-safe" : "bg-alert")} />
-                {health ? health.free_models + " models" : "API offline"}
-              </span>
+            <div className={cn("hidden min-w-0 md:block", collapsed && "md:hidden")}>
+              <div className="truncate text-[12px] font-bold tracking-[0.08em]">BIOFORGE AI</div>
+              <div className="truncate text-[9px] font-medium text-muted">Discovery workstation</div>
             </div>
+          </Link>
 
-            <GuidedTour variant="studio" />
-
-            <button
-              type="button"
-              data-testid="methods-button"
-              onClick={() => {
-                setMethodsTab("methods");
-                setMethodsOpen(true);
-              }}
-              title="Methods, datasets and validation"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-panel/70 px-3 text-[10px] font-medium text-muted transition-colors hover:text-ink"
+          <nav className="flex-1 px-2 py-3 md:px-3" aria-label="Studio modules">
+            <div className={cn("hidden px-2 pb-2 pt-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted md:block", collapsed && "md:hidden")}>
+              Workspace
+            </div>
+            <NavLink
+              to="/"
+              className="group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-muted transition-colors hover:bg-elevated hover:text-ink"
             >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Methods</span>
-            </button>
+              <Home className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+              <span className={cn("hidden md:inline", collapsed && "md:hidden")}>Landing</span>
+            </NavLink>
 
-            <button
-              type="button"
-              data-testid="copy-link"
-              onClick={() => void copyShareLink()}
-              title="Copy a shareable link to this screen"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-panel/70 px-3 text-[10px] font-medium text-muted transition-colors hover:text-ink"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Copy Link</span>
-            </button>
+            <div className={cn("mt-4 hidden px-2 pb-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted md:block", collapsed && "md:hidden")}>
+              Modules
+            </div>
+            <div className="mt-1 space-y-1">
+              {NAV.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={({ isActive }) =>
+                      cn(
+                        "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-colors",
+                        isActive
+                          ? "border border-accent/20 bg-accent/10 text-ink"
+                          : "border border-transparent text-muted hover:bg-elevated hover:text-ink"
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-accent" : "text-muted")} strokeWidth={1.5} />
+                        <span className={cn("hidden truncate md:inline", collapsed && "md:hidden")}>{item.label}</span>
+                        <span
+                          className={cn(
+                            "mono-num ml-auto hidden text-[9px] md:inline",
+                            isActive ? "text-accent" : "text-muted/70",
+                            collapsed && "md:hidden"
+                          )}
+                        >
+                          {item.code}
+                        </span>
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          </nav>
 
+          <div className="mt-auto border-t border-hairline p-2 md:p-3">
             <button
               type="button"
               data-testid="bench-pill"
               onClick={() => setCompareOpen(true)}
               title="Open the pinned Lab Bench comparison"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-panel/70 px-3 text-[10px] font-medium text-muted transition-colors hover:border-accent/40 hover:text-accent"
+              className="flex h-9 w-full items-center gap-2 rounded-lg border border-hairline bg-elevated/60 px-2.5 text-[11px] font-medium text-muted transition-colors hover:border-accent/30 hover:text-ink"
             >
-              <Pin className="h-3.5 w-3.5" />
-              <span>Bench ({bench.count})</span>
+              <Pin className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+              <span className={cn("hidden truncate md:inline", collapsed && "md:hidden")}>Lab Bench</span>
+              <span className="mono-num ml-auto rounded bg-panel px-1.5 py-0.5 text-[9px] text-ink">
+                {bench.count}
+              </span>
             </button>
 
-            <button
-              type="button"
-              aria-label="BioAgent copilot"
-              aria-expanded={agentOpen}
-              onClick={() => setAgentOpen((value) => !value)}
-              className="flex h-9 items-center gap-2 rounded-full bg-accent px-3.5 text-[11px] font-medium text-canvas transition-transform hover:-translate-y-0.5"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">BioAgent</span>
-              <kbd className="hidden rounded border border-canvas/25 bg-canvas/15 px-1.5 py-0.5 font-mono text-[9px] sm:inline">⌘J</kbd>
-            </button>
-
-            <ThemeToggle theme={theme} onToggle={() => setTheme((value) => (value === "carbon" ? "porcelain" : "carbon"))} />
-
-            <div className="hidden sm:block">
-              <DossierExport
-                lab={current.lab}
-                formats={["pdf"]}
-                title={current.label + " dossier"}
-                context={{}}
-                className="[&_button]:h-9 [&_button]:rounded-full [&_button]:px-3.5 [&_button]:text-[11px]"
-              />
+            <div className={cn("mt-2 hidden items-center gap-2 px-2 py-1 text-[9px] font-medium text-muted md:flex", collapsed && "md:hidden")}>
+              <span className={cn("h-1.5 w-1.5 rounded-full", health ? "bg-safe" : "bg-amber")} />
+              {health ? "Science API online" : "Science API unavailable"}
             </div>
 
-            <button
-              type="button"
-              aria-label="Quick jump"
-              onClick={() => setOpen(true)}
-              className="grid h-9 w-9 place-items-center rounded-full border border-hairline bg-panel/70 text-muted transition-colors hover:text-ink"
-            >
-              <Search className="h-3.5 w-3.5" />
-            </button>
+            <div className="mt-2 flex items-center justify-between gap-1">
+              <a
+                href="https://github.com/shogun-support-99/bioforge-ai"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Source on GitHub"
+                className="grid h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-elevated hover:text-ink"
+              >
+                <Github className="h-4 w-4" strokeWidth={1.5} />
+              </a>
+              <button
+                type="button"
+                onClick={() => setCollapsed((value) => !value)}
+                className="hidden h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-elevated hover:text-ink md:grid"
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
-        </header>
+        </aside>
 
-        <main className="px-3 pb-8 pt-2 lg:px-5">
-          <Outlet />
-        </main>
-      </div>
+        <div className={cn("relative min-h-screen pl-[68px] transition-[padding] duration-200 md:pl-[236px]", collapsed && "md:pl-[76px]")}>
+          <header className="sticky top-0 z-30 border-b border-hairline bg-canvas/90 backdrop-blur-xl">
+            <div className="flex h-14 items-center gap-2 px-4 lg:px-6">
+              <div className="flex min-w-0 items-center gap-2">
+                <Link to="/" className="hidden text-[11px] font-medium text-muted transition-colors hover:text-ink sm:inline">
+                  Studio
+                </Link>
+                <span className="hidden text-muted/50 sm:inline">/</span>
+                <span className="truncate text-[13px] font-semibold tracking-tight text-ink">{current.label}</span>
+              </div>
 
-      <Command.Dialog
-        open={open}
-        onOpenChange={setOpen}
-        label="Command palette"
-        className="fixed left-1/2 top-[14%] z-[100] w-[min(92vw,520px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-hairline bg-panel shadow-2xl"
-      >
-        <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
-        <DialogPrimitive.Description className="sr-only">
-          Jump to a module or load a preset.
-        </DialogPrimitive.Description>
-        <div className="flex items-center gap-2 border-b border-hairline px-4">
-          <Search className="h-4 w-4 text-muted" />
-          <Command.Input
-            placeholder="Jump to a module or load a preset..."
-            className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
-          />
-          <kbd className="rounded border border-hairline bg-canvas px-1.5 py-0.5 font-mono text-[9px] text-muted">ESC</kbd>
+              <div className="ml-auto flex items-center gap-1.5">
+                <GuidedTour variant="studio" />
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-testid="methods-button"
+                  onClick={() => {
+                    setMethodsTab("methods");
+                    setMethodsOpen(true);
+                  }}
+                  title="Methods, datasets and validation"
+                  className="h-9 px-2.5"
+                >
+                  <BookOpen className="h-4 w-4" strokeWidth={1.5} />
+                  <span className="hidden xl:inline">Methods</span>
+                </Button>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      data-testid="copy-link"
+                      onClick={() => void copyShareLink()}
+                      aria-label="Copy a shareable link to this screen"
+                      className="h-9 px-2.5"
+                    >
+                      <Copy className="h-4 w-4" strokeWidth={1.5} />
+                      <span className="hidden xl:inline">Copy Link</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Copy a shareable link</TooltipContent>
+                </Tooltip>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  aria-label="BioAgent copilot"
+                  aria-expanded={agentOpen}
+                  onClick={() => setAgentOpen((value) => !value)}
+                  className="h-9 px-3"
+                >
+                  <Sparkles className="h-4 w-4" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">BioAgent</span>
+                </Button>
+
+                <ThemeToggle theme={theme} onToggle={() => setTheme((value) => (value === "carbon" ? "porcelain" : "carbon"))} />
+
+                <div className="hidden lg:block">
+                  <DossierExport
+                    lab={current.lab}
+                    formats={["pdf"]}
+                    title={current.label + " dossier"}
+                    context={{}}
+                    className="[&_button]:h-9 [&_button]:px-3"
+                  />
+                </div>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      aria-label="Command palette"
+                      onClick={() => setOpen(true)}
+                      className="h-9 w-9"
+                    >
+                      <Search className="h-4 w-4" strokeWidth={1.5} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Jump to a module · ⌘K</TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+          </header>
+
+          <main className="px-4 pb-10 pt-5 lg:px-6">
+            <Outlet />
+          </main>
         </div>
-        <Command.List className="max-h-[320px] overflow-y-auto p-2">
-          <Command.Empty className="px-3 py-8 text-center text-xs text-muted">No matches.</Command.Empty>
-          <Command.Group heading="Modules" className="px-1 py-1 text-[9px] uppercase tracking-[0.18em] text-muted">
-            {NAV.map((item) => {
-              const Icon = item.icon;
-              return (
+
+        <Command.Dialog
+          open={open}
+          onOpenChange={setOpen}
+          label="Command palette"
+          className="fixed left-1/2 top-[14%] z-[120] w-[min(92vw,540px)] -translate-x-1/2 overflow-hidden rounded-xl border border-hairline bg-panel shadow-panel"
+        >
+          <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
+          <DialogPrimitive.Description className="sr-only">
+            Jump to a module or load a preset.
+          </DialogPrimitive.Description>
+          <div className="flex items-center gap-2 border-b border-hairline px-4">
+            <Search className="h-4 w-4 text-muted" />
+            <Command.Input
+              placeholder="Jump to a module or load a preset..."
+              className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
+            />
+            <kbd className="rounded border border-hairline bg-elevated px-1.5 py-0.5 text-[9px] text-muted">ESC</kbd>
+          </div>
+          <Command.List className="max-h-[340px] overflow-y-auto p-2">
+            <Command.Empty className="px-3 py-8 text-center text-xs text-muted">No matches.</Command.Empty>
+            <Command.Group heading="Modules" className="px-1 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+              {NAV.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Command.Item
+                    key={item.to}
+                    value={item.code + " // " + item.label}
+                    onSelect={() => {
+                      navigate(item.to);
+                      setOpen(false);
+                    }}
+                    className="mt-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-muted data-[selected=true]:bg-elevated data-[selected=true]:text-ink"
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={1.5} />
+                    <span className="mono-num text-[9px] text-muted">{item.code}</span>
+                    <span>{item.label}</span>
+                  </Command.Item>
+                );
+              })}
+            </Command.Group>
+            <Command.Separator className="my-1 h-px bg-hairline" />
+            <Command.Group heading="Presets" className="px-1 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+              {PRESETS.map((preset) => (
                 <Command.Item
-                  key={item.to}
-                  value={item.code + " // " + item.label}
+                  key={preset.to}
+                  value={preset.label}
                   onSelect={() => {
-                    navigate(item.to);
+                    navigate(preset.to);
                     setOpen(false);
                   }}
-                  className="mt-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-muted data-[selected=true]:bg-accent/10 data-[selected=true]:text-ink"
+                  className="mt-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-muted data-[selected=true]:bg-elevated data-[selected=true]:text-ink"
                 >
-                  <Icon className="h-4 w-4" />
-                  <span className="font-mono text-[9px] text-muted">{item.code} //</span>
-                  <span>{item.label}</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                  {preset.label}
                 </Command.Item>
-              );
-            })}
-          </Command.Group>
-          <Command.Separator className="my-1 h-px bg-hairline" />
-          <Command.Group heading="Presets" className="px-1 py-1 text-[9px] uppercase tracking-[0.18em] text-muted">
-            {PRESETS.map((preset) => (
-              <Command.Item
-                key={preset.to}
-                value={preset.label}
-                onSelect={() => {
-                  navigate(preset.to);
-                  setOpen(false);
-                }}
-                className="mt-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-muted data-[selected=true]:bg-accent/10 data-[selected=true]:text-ink"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-accent/70" />
-                {preset.label}
-              </Command.Item>
-            ))}
-          </Command.Group>
-        </Command.List>
-      </Command.Dialog>
+              ))}
+            </Command.Group>
+          </Command.List>
+        </Command.Dialog>
 
-      <CompareDrawer open={compareOpen} onClose={() => setCompareOpen(false)} />
+        <CompareDrawer open={compareOpen} onClose={() => setCompareOpen(false)} />
 
-      <MethodsModal
-        open={methodsOpen}
-        tab={methodsTab}
-        onClose={() => setMethodsOpen(false)}
-        onTab={setMethodsTab}
-      />
+        <MethodsModal
+          open={methodsOpen}
+          tab={methodsTab}
+          onClose={() => setMethodsOpen(false)}
+          onTab={setMethodsTab}
+        />
 
-      {copyNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-4 right-4 z-[120] max-w-[min(92vw,420px)] truncate rounded-full border border-safe/40 bg-panel px-3.5 py-2 font-mono text-[10px] text-safe shadow-2xl"
-        >
-          {copyNotice}
-        </div>
-      )}
+        {copyNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-4 right-4 z-[120] max-w-[min(92vw,420px)] truncate rounded-lg border border-safe/30 bg-panel px-3.5 py-2 text-[11px] font-medium text-safe shadow-panel"
+          >
+            {copyNotice}
+          </div>
+        )}
 
-      <BioAgentDrawer open={agentOpen} onClose={() => setAgentOpen(false)} />
-    </div>
+        <BioAgentDrawer open={agentOpen} onClose={() => setAgentOpen(false)} />
+      </div>
+    </TooltipProvider>
   );
 }

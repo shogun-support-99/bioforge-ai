@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Atom, Box, Download, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
 import type { ContactRow } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { CornerBrackets } from "@/components/CornerBrackets";
 
 type Vec3 = [number, number, number];
 
@@ -356,8 +355,6 @@ export function MolViewer3D({
   return (
     <div className={cn("relative overflow-hidden rounded-[18px] border border-hairline bg-canvas", className)} style={{ height }}>
       <div ref={hostRef} className="absolute inset-0" />
-      <CornerBrackets inset={12} size={15} tone="accent" />
-      <div className="pointer-events-none absolute bottom-16 left-2 top-16 w-[3px] bf-axis-y opacity-60" />
 
       {!ready && !error && (
         <div className="absolute inset-0 grid place-items-center">

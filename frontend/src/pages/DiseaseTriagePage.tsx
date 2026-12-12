@@ -78,7 +78,7 @@ function RiskGauge({ value, color }: { value: number; color: string }) {
 
   return (
     <div className="relative">
-      <svg viewBox="0 0 220 132" className="w-full">
+      <svg viewBox="0 0 220 132" className="w-full text-ink">
         <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="var(--bf-border)" strokeWidth="14" strokeLinecap="round" />
         <path
           d="M 20 110 A 90 90 0 0 1 200 110"
@@ -95,12 +95,12 @@ function RiskGauge({ value, color }: { value: number; color: string }) {
           y1="110"
           x2={x}
           y2={y}
-          stroke="#FAFAFA"
+          stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           style={{ transition: "all 700ms cubic-bezier(0.22,1,0.36,1)" }}
         />
-        <circle cx="110" cy="110" r="5" fill="#FAFAFA" />
+        <circle cx="110" cy="110" r="5" fill="currentColor" />
       </svg>
       <div className="pointer-events-none absolute inset-x-0 bottom-1 text-center">
         <div className="text-4xl font-semibold tracking-tight mono-num" style={{ color }}>
@@ -279,14 +279,14 @@ export function DiseaseTriagePage() {
   const topDriver = prediction?.top_factors?.[0];
 
   return (
-    <div className="space-y-5">
+    <div className="workstation-page space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="eyebrow">Module 02 · Explainability</div>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Explainable Disease Triage</h1>
           <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">
             Calibrated cardiometabolic models with exact SHAP attribution, PubMed grounding, and a
-            cited free-LLM synthesis.
+            cited model synthesis.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -309,7 +309,7 @@ export function DiseaseTriagePage() {
                 type="button"
                 onClick={() => setModelKey(key)}
                 className={cn(
-                  "rounded-md px-3 py-1.5 font-mono text-[10px] uppercase tracking-wide transition-colors",
+                  "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors",
                   modelKey === key ? "bg-accent/15 text-accent" : "text-muted hover:text-ink"
                 )}
               >
@@ -341,21 +341,21 @@ export function DiseaseTriagePage() {
                   <button
                     type="button"
                     onClick={() => setValues(HEALTHY)}
-                    className="rounded-full border border-safe/30 bg-safe/10 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-safe transition-colors hover:bg-safe/15"
+                    className="rounded-lg border border-safe/30 bg-safe/10 px-3 py-1.5 text-[11px] font-medium text-safe transition-colors hover:bg-safe/15"
                   >
                     Healthy Baseline
                   </button>
                   <button
                     type="button"
                     onClick={() => setValues(PRE_DIABETIC)}
-                    className="rounded-full border border-amber/30 bg-amber/10 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-amber transition-colors hover:bg-amber/15"
+                    className="rounded-lg border border-amber/30 bg-amber/10 px-3 py-1.5 text-[11px] font-medium text-amber transition-colors hover:bg-amber/15"
                   >
                     Pre-Diabetic Metabolic
                   </button>
                   <button
                     type="button"
                     onClick={() => setValues(HIGH)}
-                    className="rounded-full border border-alert/30 bg-alert/10 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-alert transition-colors hover:bg-alert/15"
+                    className="rounded-lg border border-alert/30 bg-alert/10 px-3 py-1.5 text-[11px] font-medium text-alert transition-colors hover:bg-alert/15"
                   >
                     High-Risk CVD + T2D
                   </button>
@@ -385,7 +385,7 @@ export function DiseaseTriagePage() {
                     <Button
                       data-testid="lock-baseline"
                       size="sm"
-                      className="mt-2.5 w-full"
+                      className="mt-2.5 h-auto min-h-8 w-full whitespace-normal px-3 py-2 text-center leading-tight"
                       onClick={() => void lockBaseline()}
                       disabled={!prediction}
                     >
@@ -409,7 +409,7 @@ export function DiseaseTriagePage() {
                             title={item.note}
                             onClick={() => toggleIntervention(item.id)}
                             className={cn(
-                              "rounded-full border px-2.5 py-1 font-mono text-[8.5px] uppercase tracking-[0.06em] transition-colors",
+                              "rounded-lg border px-2.5 py-1 text-[10px] font-medium transition-colors",
                               active
                                 ? "border-safe/45 bg-safe/15 text-safe"
                                 : "border-hairline bg-panel text-muted hover:text-ink"
@@ -521,7 +521,7 @@ export function DiseaseTriagePage() {
                       <ReferenceLine x={0} stroke="#3F3F46" />
                       <Bar dataKey="shap" barSize={10} radius={[2, 2, 2, 2]}>
                         {drivers.map((driver) => (
-                          <Cell key={driver.feature} fill={driver.shap >= 0 ? "var(--bf-alert)" : "var(--bf-safe)"} />
+                          <Cell key={driver.feature} fill={driver.shap >= 0 ? "#E11D48" : "#10B981"} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -577,7 +577,7 @@ export function DiseaseTriagePage() {
                           <span className="w-14 shrink-0 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
                             Baseline
                           </span>
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800/80">
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-elevated">
                             <div
                               className="h-full rounded-full bg-muted/50"
                               style={{ width: Math.max(0, Math.min(100, (base ?? 0) * 100)) + "%" }}
@@ -588,7 +588,7 @@ export function DiseaseTriagePage() {
                           <span className="w-14 shrink-0 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
                             Post
                           </span>
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800/80">
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-elevated">
                             <div
                               className={cn(
                                 "h-full rounded-full transition-all duration-500",

@@ -291,7 +291,7 @@ export function MutationDockingPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="workstation-page space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="eyebrow">Module 03 · Specimen view</div>
@@ -349,7 +349,7 @@ export function MutationDockingPage() {
             aria-selected={activeView === "benchmark"}
             onClick={() => setActiveView("benchmark")}
             className={cn(
-              "rounded-md px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors",
+              "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors",
               activeView === "benchmark" ? "bg-accent/10 text-accent" : "text-muted hover:text-ink"
             )}
           >
@@ -361,7 +361,7 @@ export function MutationDockingPage() {
             aria-selected={activeView === "rfd4"}
             onClick={() => setActiveView("rfd4")}
             className={cn(
-              "rounded-md px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors",
+              "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors",
               activeView === "rfd4" ? "bg-accent/10 text-accent" : "text-muted hover:text-ink"
             )}
           >
@@ -730,14 +730,14 @@ export function MutationDockingPage() {
                         {fixed(row.value, 2)} Å
                       </span>
                     </div>
-                    <div className="relative mt-5 h-2 rounded-full bg-zinc-800">
+                    <div className="relative mt-5 h-2 rounded-full bg-elevated">
                       <div
                         className="absolute inset-y-0 left-0 rounded-full"
                         style={{ width: (row.value / 6) * 100 + "%", background: row.color, opacity: 0.7 }}
                       />
                       <div
                         className="absolute top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded"
-                        style={{ left: (row.value / 6) * 100 + "%", background: "#FAFAFA" }}
+                        style={{ left: (row.value / 6) * 100 + "%", background: "var(--bf-ink)" }}
                       />
                     </div>
                     <div className="mt-2 flex justify-between font-mono text-[9px] text-muted">
@@ -757,7 +757,7 @@ export function MutationDockingPage() {
             <TabsContent value="mechanism">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-xl text-[11px] leading-5 text-muted">
-                  A free model explains the resistance mechanism using the measured scores and contact
+                  The model explains the resistance mechanism using the measured scores and contact
                   geometry. The prompt enforces the established ATP-affinity direction.
                 </p>
                 <Button size="sm" onClick={analyzeMechanism} disabled={analyzing}>

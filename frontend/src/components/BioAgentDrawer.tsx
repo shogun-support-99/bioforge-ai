@@ -243,7 +243,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
       aria-label="BioAgent panel"
       aria-hidden={!open}
       className={cn(
-        "fixed bottom-0 right-0 top-0 z-50 flex w-full flex-col border-l border-hairline bg-panel shadow-2xl transition-transform duration-300 sm:bottom-3 sm:right-3 sm:top-3 sm:w-[440px] sm:rounded-[26px] sm:border",
+        "fixed bottom-0 right-0 top-0 z-50 flex w-full flex-col border-l border-hairline bg-panel shadow-2xl transition-transform duration-300 sm:bottom-3 sm:right-3 sm:top-3 sm:w-[440px] sm:rounded-xl sm:border",
         open ? "translate-x-0" : "pointer-events-none translate-x-full"
       )}
     >
@@ -253,7 +253,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
         </span>
         <div className="min-w-0">
           <div className="text-sm font-semibold tracking-tight">BioAgent</div>
-          <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-muted/75">
+          <div className="text-[10px] font-medium text-muted">
             4-step tool loop · cited answers
           </div>
         </div>
@@ -263,7 +263,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
               type="button"
               onClick={reset}
               disabled={busy}
-              className="rounded-md px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted transition-colors hover:bg-canvas/60 hover:text-ink disabled:opacity-40"
+              className="rounded-md px-2 py-1 text-[10px] font-semibold text-muted transition-colors hover:bg-elevated hover:text-ink disabled:opacity-40"
             >
               Reset
             </button>
@@ -290,7 +290,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
                 <div className="mt-1 truncate text-xs font-medium text-ink">
                   {agentContext.active_name ?? "Active lead"}
                 </div>
-                <div className="mt-0.5 truncate font-mono text-[8px] text-muted" title={agentContext.active_smiles}>
+                <div className="mt-0.5 truncate font-mono text-[9px] text-muted" title={agentContext.active_smiles}>
                   {agentContext.active_smiles}
                 </div>
               </div>
@@ -299,14 +299,14 @@ export function BioAgentDrawer({ open, onClose }: Props) {
                 data-testid="auto-optimize"
                 onClick={() => void runOptimize()}
                 disabled={optimizing}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-medium text-canvas transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-accent/90 disabled:opacity-60"
               >
                 {optimizing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
                 {optimizing ? "Verifying..." : "Auto-Optimize Active Lead"}
               </button>
             </div>
             {optimizeError && (
-              <div className="mt-2 rounded-md border border-alert/30 bg-alert/10 px-2 py-1.5 text-[9px] leading-4 text-alert">
+              <div className="mt-2 rounded-md border border-alert/30 bg-alert/10 px-2 py-1.5 text-[10px] leading-4 text-alert">
                 {optimizeError}
               </div>
             )}
@@ -330,7 +330,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
                 {["ChEMBL", "RDKit", "PubMed", "OpenFDA", "Presets"].map((label) => (
                   <span
                     key={label}
-                    className="rounded border border-hairline bg-canvas/40 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted"
+                    className="rounded border border-hairline bg-elevated px-1.5 py-0.5 text-[9px] font-medium text-muted"
                   >
                     {label}
                   </span>
@@ -374,7 +374,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
             {busy && (
               <div className="flex items-center gap-2 rounded-lg border border-hairline bg-canvas/50 px-3 py-2.5">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+                <span className="text-[10px] font-medium text-muted">
                   Planning · executing tools · synthesizing
                 </span>
               </div>
@@ -402,7 +402,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
             className="w-full resize-none bg-transparent px-3 pt-2.5 text-xs leading-5 text-ink placeholder:text-muted/75 focus:outline-none"
           />
           <div className="flex items-center justify-between px-2.5 pb-2">
-            <span className="font-mono text-[8px] text-muted/75">
+            <span className="text-[9px] text-muted">
               Enter send · Shift+Enter newline · ⌘J toggle
             </span>
             <button
@@ -410,7 +410,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
               onClick={() => void send(input)}
               disabled={!input.trim() || busy}
               aria-label="Send to BioAgent"
-              className="grid h-7 w-7 place-items-center rounded-md bg-accent text-canvas transition-colors hover:bg-sky-300 disabled:bg-zinc-800 disabled:text-muted/75"
+              className="grid h-7 w-7 place-items-center rounded-md bg-accent text-white transition-colors hover:bg-accent/90 disabled:bg-elevated disabled:text-muted"
             >
               {busy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -420,7 +420,7 @@ export function BioAgentDrawer({ open, onClose }: Props) {
             </button>
           </div>
         </div>
-        <p className="mt-1.5 text-center font-mono text-[8px] text-zinc-700">
+        <p className="mt-1.5 text-center text-[9px] text-muted">
           Research demo · cached public data · not medical advice
         </p>
       </div>
@@ -514,7 +514,7 @@ function TracePanel({
             steps.every((step) => step.ok) ? "bg-safe" : "bg-amber"
           )}
         />
-        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+        <span className="text-[10px] font-medium text-muted">
           Tool trace · {steps.length} {steps.length === 1 ? "step" : "steps"}
         </span>
         <span className="ml-auto flex items-center gap-1">
@@ -562,7 +562,7 @@ function StepPill({
       >
         <Icon className="h-3 w-3 text-accent/80" />
         <span className="text-[10px] text-ink">{step.label}</span>
-        <span className="font-mono text-[8px] text-muted/75">{step.latency_ms} ms</span>
+        <span className="text-[9px] text-muted">{step.latency_ms} ms</span>
         {step.ok ? (
           <Check className="h-3 w-3 text-safe" />
         ) : (
@@ -610,7 +610,7 @@ function CitationChip({
   const citation = citations.find((item) => item.id === id);
   if (!citation) {
     return (
-      <span className="font-mono text-[8px] text-muted/75">[{id}]</span>
+      <span className="text-[9px] text-muted">[{id}]</span>
     );
   }
   return (
