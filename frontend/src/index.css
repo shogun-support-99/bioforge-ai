@@ -1,0 +1,559 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   BioForge AI · UI v7 — Precision Workstation
+   Carbon dark + Porcelain light. One cobalt accent. No glow.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --bf-bg: #f8fafc;
+  --bf-surface: #ffffff;
+  --bf-elevated: #f1f5f9;
+  --bf-border: #e2e8f0;
+  --bf-ink: #0f172a;
+  --bf-muted: #475569;
+  --bf-accent: #3b82f6;
+  --bf-safe: #065f46;
+  --bf-alert: #be123c;
+  --bf-amber: #92400e;
+  --bf-safe-rgb: 6 95 70;
+  --bf-alert-rgb: 190 18 60;
+  --bf-amber-rgb: 146 64 14;
+  --bf-teal: #10b981;
+  --bf-accent-strong-rgb: 29 78 216;
+  --bf-radius: 12px;
+
+  --bf-canvas-rgb: 248 250 252;
+  --bf-surface-rgb: 255 255 255;
+  --bf-elevated-rgb: 241 245 249;
+  --bf-border-rgb: 226 232 240;
+  --bf-ink-rgb: 15 23 42;
+  --bf-muted-rgb: 71 85 105;
+  --bf-accent-rgb: 59 130 246;
+  --bf-violet-rgb: 124 108 246;
+  --bf-sunken-rgb: 241 245 249;
+  --bf-hairline-hover-rgb: 203 213 225;
+  --bf-overlay-rgb: 15 23 42;
+  --bf-glass: rgba(255, 255, 255, 0.86);
+  --bf-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -18px rgba(15, 23, 42, 0.18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bf-bg: #09090b;
+  --bf-surface: #111113;
+  --bf-elevated: #18181b;
+  --bf-border: #27272a;
+  --bf-ink: #fafafa;
+  --bf-muted: #a1a1aa;
+  --bf-accent: #3b82f6;
+  --bf-safe: #34d399;
+  --bf-alert: #fb7185;
+  --bf-amber: #fbbf24;
+  --bf-safe-rgb: 52 211 153;
+  --bf-alert-rgb: 251 113 133;
+  --bf-amber-rgb: 251 191 36;
+  --bf-teal: #10b981;
+  --bf-accent-strong-rgb: 96 165 250;
+
+  --bf-canvas-rgb: 9 9 11;
+  --bf-surface-rgb: 17 17 19;
+  --bf-elevated-rgb: 24 24 27;
+  --bf-border-rgb: 39 39 42;
+  --bf-ink-rgb: 250 250 250;
+  --bf-muted-rgb: 161 161 170;
+  --bf-accent-rgb: 59 130 246;
+  --bf-violet-rgb: 129 140 248;
+  --bf-sunken-rgb: 24 24 27;
+  --bf-hairline-hover-rgb: 63 63 70;
+  --bf-overlay-rgb: 0 0 0;
+  --bf-glass: rgba(17, 17, 19, 0.86);
+  --bf-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 14px 40px -24px rgba(0, 0, 0, 0.7);
+}
+
+* {
+  border-color: rgb(var(--bf-border-rgb));
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bf-bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bf-bg);
+  color: var(--bf-ink);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01" on, "cv11" on;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgb(var(--bf-accent-rgb) / 0.2);
+  color: var(--bf-ink);
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--bf-accent-rgb) / 0.7);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bf-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--bf-border-rgb));
+  border-radius: 999px;
+  border: 2px solid var(--bf-bg);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--bf-hairline-hover-rgb));
+}
+
+kbd {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+option {
+  background: var(--bf-surface);
+  color: var(--bf-ink);
+}
+
+
+/* Semantic aliases: one vocabulary for canvas, surface and text. */
+:root,
+[data-theme="light"] {
+  --bg-canvas: var(--bf-bg);
+  --bg-surface: var(--bf-surface);
+  --bg-elevated: var(--bf-elevated);
+  --border-subtle: var(--bf-border);
+  --text-primary: var(--bf-ink);
+  --text-secondary: var(--bf-muted);
+  --viewer-bg: #f8fafc;
+}
+
+[data-theme="dark"] {
+  --viewer-bg: #09090b;
+}
+
+/* ---------- Surfaces ---------- */
+
+.bento-shell,
+.hairline-card {
+  background: var(--bf-surface);
+  border: 1px solid var(--bf-border);
+  border-radius: var(--bf-radius);
+  box-shadow: var(--bf-shadow);
+}
+
+.glass {
+  background: var(--bf-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--bf-border);
+}
+
+/* ---------- Type ---------- */
+
+@layer components {
+  .mono-num {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+
+  .eyebrow {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bf-muted);
+  }
+
+  .display-serif {
+    font-family: "Instrument Serif", ui-serif, Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* ---------- Data tables ---------- */
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+thead th {
+  color: var(--bf-muted);
+  font-weight: 600;
+}
+
+tbody tr {
+  transition: background-color 140ms ease;
+}
+
+tbody tr:hover {
+  background-color: rgb(var(--bf-elevated-rgb) / 0.55);
+}
+
+td,
+th {
+  vertical-align: middle;
+}
+
+/* ---------- Compatibility: legacy utility colors resolve to theme tokens ---------- */
+
+.text-zinc-300,
+.text-zinc-400,
+.text-zinc-500,
+.text-zinc-600,
+.text-zinc-700 {
+  color: var(--bf-muted);
+}
+
+.text-white {
+  color: var(--bf-ink);
+}
+
+.bg-white {
+  background-color: var(--bf-surface);
+}
+
+.bg-zinc-950,
+.bg-zinc-900,
+.bg-\[\#09090B\],
+.bg-\[\#09090b\] {
+  background-color: var(--bf-bg);
+}
+
+.bg-black\/5 { background-color: rgb(var(--bf-sunken-rgb) / 0.5); }
+.bg-black\/10 { background-color: rgb(var(--bf-sunken-rgb) / 0.75); }
+.bg-black\/20 { background-color: rgb(var(--bf-sunken-rgb) / 0.8); }
+
+.bg-white\/5,
+.bg-white\/\[0\.03\],
+.bg-white\/\[0\.04\] {
+  background-color: rgb(var(--bf-elevated-rgb) / 0.9);
+}
+
+[data-theme="dark"] .bg-white\/5,
+[data-theme="dark"] .bg-white\/\[0\.03\],
+[data-theme="dark"] .bg-white\/\[0\.04\] {
+  background-color: rgb(255 255 255 / 0.04);
+}
+
+/* ---------- Micro-motion (all disabled for prefers-reduced-motion below) ---------- */
+
+@keyframes bf-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bf-drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.bf-reveal {
+  animation: bf-rise 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--bf-delay, 0ms);
+}
+
+.bf-float {
+  animation: bf-drift 6s ease-in-out infinite;
+  animation-delay: var(--bf-delay, 0ms);
+}
+
+.bf-hero-tilt {
+  transform-style: preserve-3d;
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), border-color 300ms ease, box-shadow 300ms ease;
+  will-change: transform;
+}
+
+.bf-search-shell {
+  position: relative;
+  isolation: isolate;
+  transition: border-color 250ms ease, box-shadow 300ms ease, transform 300ms ease;
+}
+
+.bf-search-shell::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(110deg, rgb(var(--bf-accent-rgb) / 0.85), rgb(var(--bf-accent-rgb) / 0.08) 45%, rgb(var(--bf-teal-rgb, 16 185 129) / 0.6));
+  opacity: 0;
+  transition: opacity 280ms ease;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.bf-search-shell:hover,
+.bf-search-shell:focus-within {
+  border-color: rgb(var(--bf-accent-rgb) / 0.45);
+  box-shadow: 0 0 0 4px rgb(var(--bf-accent-rgb) / 0.08), var(--bf-shadow);
+}
+
+.bf-search-shell:hover::after,
+.bf-search-shell:focus-within::after {
+  opacity: 1;
+}
+
+/* Sliding active pill used by mode switchers + sidebar. */
+.bf-pill-group {
+  position: relative;
+  isolation: isolate;
+}
+
+.bf-pill-group > :not(.bf-active-pill) {
+  position: relative;
+  z-index: 1;
+}
+
+.bf-active-pill {
+  position: absolute;
+  z-index: 0;
+  border-radius: 7px;
+  border: 1px solid rgb(var(--bf-accent-rgb) / 0.24);
+  background: rgb(var(--bf-accent-rgb) / 0.12);
+  box-shadow: inset 0 1px 0 rgb(var(--bf-ink-rgb) / 0.03);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  pointer-events: none;
+}
+
+.bf-nav-item {
+  position: relative;
+  isolation: isolate;
+}
+
+.bf-nav-item > * {
+  position: relative;
+  z-index: 1;
+}
+
+.bf-mobile-drawer {
+  animation: bf-drawer-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bf-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.bf-overlay-fade {
+  animation: bf-fade-in 220ms ease both;
+}
+
+@keyframes bf-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Workstation page rhythm ---------- */
+
+.workstation-page {
+  font-size: 13px;
+}
+
+.workstation-page > header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--bf-border);
+}
+
+.workstation-page > header h1 {
+  margin-top: 0.35rem;
+  font-size: clamp(1.5rem, 2vw, 1.75rem) !important;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.workstation-page > header p {
+  margin-top: 0.45rem;
+  max-width: 680px;
+  font-size: 12.5px !important;
+  line-height: 1.7;
+}
+
+.workstation-page .eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.workstation-page table thead th {
+  font-size: 9.5px !important;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+
+.workstation-page table tbody td {
+  font-size: 11px !important;
+  line-height: 1.5;
+}
+
+.workstation-page table tbody th {
+  font-size: 10px !important;
+}
+
+.workstation-page [class*="text-[8px]"] {
+  font-size: 9px !important;
+}
+
+.workstation-page [class*="text-[9px]"] {
+  font-size: 10px !important;
+}
+
+.workstation-page [class*="text-[10px]"] {
+  font-size: 11px !important;
+}
+
+.workstation-page [class*="text-[11px]"] {
+  font-size: 11.5px !important;
+}
+
+.workstation-page [class*="text-[11.5px]"] {
+  font-size: 12px !important;
+}
+
+.workstation-page .bento-shell {
+  overflow: hidden;
+}
+
+.workstation-page input,
+.workstation-page select,
+.workstation-page textarea {
+  border-radius: 8px;
+}
+
+.workstation-page ::selection {
+  background: rgb(var(--bf-accent-rgb) / 0.2);
+}
+
+@media (max-width: 767px) {
+  .workstation-page > header {
+    padding-bottom: 0.75rem;
+  }
+}
+
+
+/* Typography discipline: mono is reserved for values, not chrome. */
+body {
+  word-spacing: 0.055em;
+}
+
+.workstation-page button.font-mono,
+.workstation-page a.font-mono,
+.workstation-page table thead th,
+.workstation-page table tbody th {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif !important;
+}
+
+.workstation-page button.font-mono {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.workstation-page table tbody td.font-mono,
+.workstation-page [class*="font-mono"] .mono-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+[data-testid="compare-drawer"] table th,
+[data-testid="methods-modal"] table th {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  text-transform: none;
+}
+
+[data-testid="compare-drawer"] header h2 {
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+}
+
+
+
+h1,
+h2,
+h3 {
+  word-spacing: 0.1em;
+}
+
+button,
+a {
+  word-spacing: 0.08em;
+}
+
+.workstation-page > header h1 {
+  letter-spacing: -0.015em !important;
+  word-spacing: 0.18em;
+}
+
+.display-serif {
+  word-spacing: 0.06em;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bf-hero-tilt:hover {
+    transform: perspective(1200px) rotateX(0.8deg) rotateY(-0.9deg) translateY(-2px);
+    border-color: rgb(var(--bf-accent-rgb) / 0.34);
+  }
+}

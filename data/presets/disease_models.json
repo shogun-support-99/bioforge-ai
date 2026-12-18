@@ -1,0 +1,72 @@
+{
+  "trained_at": "2026-12-06T08:06:20.667386+00:00",
+  "features": [
+    "age",
+    "systolic_bp",
+    "cholesterol",
+    "glucose",
+    "bmi",
+    "max_hr"
+  ],
+  "feature_meta": {
+    "age": {
+      "label": "Age",
+      "unit": "years",
+      "normal": "30-80",
+      "hint": "Advancing age is the strongest non-modifiable risk factor."
+    },
+    "systolic_bp": {
+      "label": "Systolic BP",
+      "unit": "mmHg",
+      "normal": "<120",
+      "hint": "Pressure in the arteries when the heart contracts."
+    },
+    "cholesterol": {
+      "label": "Total cholesterol",
+      "unit": "mg/dL",
+      "normal": "<200",
+      "hint": "Higher LDL-containing cholesterol accelerates atherogenesis."
+    },
+    "glucose": {
+      "label": "Fasting glucose",
+      "unit": "mg/dL",
+      "normal": "70-99",
+      "hint": "Impaired fasting glucose is a hallmark of dysglycemia."
+    },
+    "bmi": {
+      "label": "Body-mass index",
+      "unit": "kg/m2",
+      "normal": "18.5-24.9",
+      "hint": "Adiposity drives insulin resistance and vascular risk."
+    },
+    "max_hr": {
+      "label": "Max heart rate",
+      "unit": "bpm",
+      "normal": "age-predicted",
+      "hint": "Lower exercise capacity is associated with higher risk."
+    }
+  },
+  "models": {
+    "cardiovascular": {
+      "n_total": 7000,
+      "n_train": 5600,
+      "n_test": 1400,
+      "prevalence": 0.1217,
+      "auc": 0.7636,
+      "accuracy": 0.8671,
+      "model_file": "disease_cvd.txt"
+    },
+    "diabetes": {
+      "n_total": 7000,
+      "n_train": 5600,
+      "n_test": 1400,
+      "prevalence": 0.0994,
+      "auc": 0.7184,
+      "accuracy": 0.8921,
+      "model_file": "disease_diabetes.txt"
+    }
+  },
+  "cohort": "synthetic cardiometabolic cohort (n=7000)",
+  "disclaimer": "Synthetic teaching cohort; not a clinical device and not medical advice.",
+  "source": "BioForge AI synthetic cohort"
+}

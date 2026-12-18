@@ -1,0 +1,23 @@
+[package]
+name = "bioforge_accel"
+version = "1.0.0"
+edition = "2021"
+description = "BioForge AI native compute kernels (PyO3 + Rayon)"
+license = "MIT"
+
+[lib]
+name = "bioforge_accel"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.22", features = ["extension-module"] }
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

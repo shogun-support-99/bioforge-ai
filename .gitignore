@@ -1,0 +1,47 @@
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+biotech-env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Runtime data / model artifacts ---
+data/cache/
+data/cache/**
+data/tdc/
+*.pkl
+*.joblib
+*.pdbqt
+*.sdf
+*.mol
+*.mol2
+*.log
+
+# --- Test artifacts ---
+tests/audit_artifacts/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# --- Rust native extension ---
+target/
+*.so
+*.pyd
+rust/**/target/

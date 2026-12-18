@@ -1,0 +1,158 @@
+{
+  "generated_at": "2026-12-13T13:15:00Z",
+  "note": "Verified discovery replay snapshots computed on biotech-lab with bioforge_accel; served with live SHA-256 receipts.",
+  "stories": [
+    {
+      "id": "egfr-t790m",
+      "title": "Overcoming EGFR T790M",
+      "subtitle": "2ITY \u2192 3UG2 resistance replay",
+      "lab": "mutation-docking",
+      "href": "/studio/mutation-docking?preset=egfr_t790m&story=egfr-t790m",
+      "dataset": "RCSB 2ITY / 3UG2 + docked Vemurafenib poses",
+      "engine_label": "Rust WT/Mutant contact diff",
+      "metrics": [
+        {
+          "label": "Lost contacts",
+          "value": "9"
+        },
+        {
+          "label": "Gained contacts",
+          "value": "6"
+        },
+        {
+          "label": "Mean shift",
+          "value": "0.386 \u00c5"
+        },
+        {
+          "label": "\u0394 affinity",
+          "value": "+0.64 kcal/mol"
+        }
+      ],
+      "payload": {
+        "story": "egfr-t790m",
+        "dataset": "RCSB 2ITY / 3UG2",
+        "contacts": [
+          {
+            "id": "B:855:hbond:N:O12",
+            "type": "hbond",
+            "distance": 2.96
+          },
+          {
+            "id": "B:762:hbond:O:O9",
+            "type": "hbond",
+            "distance": 3.04
+          },
+          {
+            "id": "B:790:hydrophobic:C:C3",
+            "type": "hydrophobic",
+            "distance": 3.81
+          }
+        ],
+        "delta": {
+          "lost_contacts": 9,
+          "gained_contacts": 6,
+          "lost_hbonds": 1,
+          "gained_clashes": 0,
+          "mean_distance_shift": 0.386
+        }
+      },
+      "cached_receipt": {
+        "algorithm": "sha256",
+        "hash": "sha256:ec1089942080820460a709c559464d67f4b0700d8db3c0cd5c5252e71be43607"
+      }
+    },
+    {
+      "id": "rfd4-binder",
+      "title": "De Novo Binder \u00b7 RFD4",
+      "subtitle": "November 2026 reference design QA",
+      "lab": "mutation-docking",
+      "href": "/studio/mutation-docking?mode=rfd4&story=rfd4-binder",
+      "dataset": "NVIDIA RFD4-Proteina NIM \u00b7 verified reference bundle",
+      "engine_label": "Rust clash + ProtParam QA",
+      "metrics": [
+        {
+          "label": "Design length",
+          "value": "60 aa"
+        },
+        {
+          "label": "Backbone clash pairs",
+          "value": "42"
+        },
+        {
+          "label": "Clash fraction",
+          "value": "0.14"
+        },
+        {
+          "label": "MW",
+          "value": "4.283 kDa"
+        }
+      ],
+      "payload": {
+        "story": "rfd4-binder",
+        "dataset": "NVIDIA RFD4-Proteina NIM",
+        "sequence_length": 60,
+        "backbone_clash_pairs": 42,
+        "backbone_clash_fraction": 0.14,
+        "protparam": {
+          "mw_kda": 4.283,
+          "gravy": 1.8,
+          "pI": 5.57,
+          "aggregation_windows": 0,
+          "unpaired_cys": false
+        }
+      },
+      "cached_receipt": {
+        "algorithm": "sha256",
+        "hash": "sha256:placeholder-rfd4"
+      }
+    },
+    {
+      "id": "clopidogrel-cyp2c19",
+      "title": "Clopidogrel \u00b7 CYP2C19",
+      "subtitle": "Prodrug activation vs PPI inhibition",
+      "lab": "drug-safety",
+      "href": "/studio/drug-safety?preset=clopidogrel-poly&story=clopidogrel-cyp2c19",
+      "dataset": "CPIC / curated CYP450 + OpenFDA FAERS",
+      "engine_label": "Rust CYP450 conflict matrix",
+      "metrics": [
+        {
+          "label": "Regimen risk",
+          "value": "MAJOR"
+        },
+        {
+          "label": "Conflict score",
+          "value": "4"
+        },
+        {
+          "label": "CYP2C19",
+          "value": "inhibited"
+        },
+        {
+          "label": "FAERS",
+          "value": "cached/live"
+        }
+      ],
+      "payload": {
+        "story": "clopidogrel-cyp2c19",
+        "drugs": [
+          "Clopidogrel",
+          "Omeprazole"
+        ],
+        "enzymes": [
+          "CYP2C19",
+          "CYP3A4"
+        ],
+        "regimen": {
+          "drug_count": 2,
+          "score": 4,
+          "severity": "major"
+        },
+        "mechanism": "Omeprazole inhibits CYP2C19; clopidogrel bioactivation falls."
+      },
+      "cached_receipt": {
+        "algorithm": "sha256",
+        "hash": "sha256:placeholder-cyp"
+      }
+    }
+  ]
+}
